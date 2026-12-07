@@ -1,20 +1,25 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, lazy, Suspense } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { getPrefs, pushPrefs } from "@/lib/noirPrefs";
 import { NoirTitlebar, type Destination, DESTS_WITH_PANEL } from "./NoirTitlebar";
 import { WorkspaceSidebar } from "./WorkspaceSidebar";
 import { FileTreePanel } from "./FileTreePanel";
-import { FileEditorMain } from "./FileEditorMain";
 import { AgentGrid } from "./AgentGrid";
-import { ThreadView } from "./ThreadView";
-import { DashboardView } from "./DashboardView";
-import { Settings } from "./Settings";
-import { CCAgents } from "./CCAgents";
-import { UsageDashboard } from "./UsageDashboard";
-import { MCPManager } from "./MCPManager";
-import { SlashCommandsManager } from "./SlashCommandsManager";
 import type { Project, Session } from "@/lib/api";
+
+// Non-default destinations load on demand — this keeps the heavy editor/syntax
+// vendors (pulled in by Agents and Files) out of the initial bundle.
+const FileEditorMain = lazy(() => import("./FileEditorMain").then((m) => ({ default: m.FileEditorMain })));
+const ThreadView = lazy(() => import("./ThreadView").then((m) => ({ default: m.ThreadView })));
+const DashboardView = lazy(() => import("./DashboardView").then((m) => ({ default: m.DashboardView })));
+const Settings = lazy(() => import("./Settings").then((m) => ({ default: m.Settings })));
+const CCAgents = lazy(() => import("./CCAgents").then((m) => ({ default: m.CCAgents })));
+const UsageDashboard = lazy(() => import("./UsageDashboard").then((m) => ({ default: m.UsageDashboard })));
+const MCPManager = lazy(() => import("./MCPManager").then((m) => ({ default: m.MCPManager })));
+const SlashCommandsManager = lazy(() =>
+  import("./SlashCommandsManager").then((m) => ({ default: m.SlashCommandsManager }))
+);
 
 /**
  * noir's shell: a top icon-nav bar selects the destination; a contextual left
@@ -142,6 +147,14 @@ export function NoirShell() {
           <div className={dest === "code" ? "h-full" : "hidden"}>
             <AgentGrid cwd={workspace?.path} onPickWorkspace={pickWorkspace} />
           </div>
+          {dest !== "code" && (
+            <Suspense
+              fallback={
+                <div className="h-full flex items-center justify-center text-sm text-muted-foreground">
+                  Loading…
+                </div>
+              }
+            >
           {dest === "threads" && (
             <ThreadView
               session={session}
@@ -176,6 +189,8 @@ export function NoirShell() {
             />
           )}
           {dest === "settings" && <Settings onBack={() => setDest("code")} />}
+            </Suspense>
+          )}
         </div>
       </div>
     </div>
