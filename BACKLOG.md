@@ -25,33 +25,36 @@ Prioritized; details in chat. Top of list:
 ### A. Orphaned inherited features
 - ✅ Wired into the shell: **Usage/cost dashboard**, **MCP server manager**, **slash-commands manager**, **CLAUDE.md editor** (all via the sidebar footer), and the **saved-agent runner** (CCAgents is now the "Agent" top-nav mode — create / manage / run saved agents via its own inline execution view).
 - ⏳ **Checkpoints / timeline + diff** — DEFERRED. Coupled to opcode's *managed-session* streaming runtime (checkpoints are recorded during opcode's own `ClaudeCodeSession` streaming via `track_session_messages`). noir runs `claude` in a raw PTY, so no checkpoint data is produced → nothing to show. Needs a managed-session mode or a PTY-side checkpoint mechanism. Bigger effort.
-- Polish: the back-less tool views (Usage / CLAUDE.md / slash-commands) rely on the persistent shell nav to exit; add in-view back/title headers for consistency.
-- Polish: the newly-wired inherited views (CCAgents, Usage, MCP, slash-commands, CLAUDE.md) use opcode's original styling, not noir's dark-card aesthetic — do a theming-consistency pass so they match the rest of the app.
-- Cleanup: now-unused components to prune — `AgentsMode.tsx` (replaced by CCAgents), `FilesEditorView.tsx` + `MarkdownEditor.tsx` (replaced by FileTreePanel + FileEditorMain / folded into Files), old `AppContent`/`CustomTitlebar`/`TerminalsView` (pre-shell-redesign).
+- ✅/n/a: "back-less views need back/title headers" — obsoleted by the IA redesign. The top icon-nav is always visible and highlights the active destination, so it IS the exit mechanism; the inherited views keep their own headers/back buttons. No change needed.
+- ⏳ **Theming-consistency pass** — the inherited views (CCAgents, Usage, MCP, slash-commands, CLAUDE.md editor) still use opcode's original styling, not noir's dark-card aesthetic. **Needs Stephen's eyes** — this is iterative visual work best done against the running app, not blind. Left for a review-together pass.
+- ✅ Cleanup: pruned `AppContent` (folded away), `CustomTitlebar`, `TerminalsView`, `AgentsMode`, `FilesEditorView`, `MarkdownEditor`, plus dead variants `App.cleaned` / `ClaudeCodeSession.refactored` and the now-orphaned `TabContent`/`TabManager`. (commit `e407cea`)
 
-### B. Make persistence real — resume conversations
-On restart, cards respawn `claude` fresh (prior conversation lost). We now have the `NOIR_AGENT_ID`↔`session_id` link from hook events — record each card's latest session_id and relaunch with `claude --resume <id>` so cards truly reopen where they left off.
+### B. Make persistence real — resume conversations — ✅ done
+The hook watcher now links each card to its latest Claude `session_id` (both ride the same hook event) and emits `agent:session`; `AgentGrid` records it and rewrites that card's relaunch command to `claude --resume <id>`, persisted in `noir:agents`. On restart the card reopens where it left off. (commit `db6b1c5`) — requires live-detection hooks installed.
 
-### C. Jump-to-agent
-Clicking a "needs you" row in the Dashboard (and tray) should focus + bring that agent card to front / maximize it. Closes the loop between detection and action.
+### C. Jump-to-agent — ✅ done (Dashboard)
+Dashboard rows are clickable → switch to Code + `noir:focus-agent {sessionId}`; `AgentGrid` resolves it (by session id or agent id) and focuses + maximizes the card. (commit `db6b1c5`) Tray-click jump to a specific needs-you agent is not wired (tray left-click just restores the window) — a smaller follow-up.
 
-### D. Threads → active work
-In Thread view, a "Resume in a card" button that opens a new agent running `claude --resume <session>` in that project.
+### D. Threads → active work — ✅ done
+Thread view has a "Resume in a card" button that opens a new agent running `claude --resume <session>` in that project. (commit `db6b1c5`)
 
-### E. Finish notifications + real tray
-Requirement #6 ("notify when an agent stops") is only half done — `Stop` clears amber but fires no "finished" toast. Add optional finish notification. Upgrade the tray from tooltip-count to a real icon badge, add minimize-to-tray (currently only close-to-tray), and left-click-to-show.
+### E. Finish notifications + real tray — ✅ mostly
+- ✅ Optional "notify when finished" desktop notification on Stop/SubagentStop (`notify_on_finish` pref + Dashboard toggle). (commit `db6b1c5`)
+- ✅ Tray left-click restores the main window. (commit `db6b1c5`)
+- ⏳ **Real painted tray-icon badge** (vs the current hover tooltip count) — needs icon compositing; not done.
+- ⏳ **Minimize-to-tray** — skipped: Tauri 2 has no clean `Minimized` window event, only a fragile `Resized`+`is_minimized` hack. Left out deliberately. Close-to-tray still works.
 
-### F. Remove dead code
-`AppContent`, old `CustomTitlebar`, `TerminalsView`, GitHub-browser remnants, and many now-unused opcode components inflate the bundle (`editor-vendor` ~1.7 MB, `syntax-vendor` ~0.6 MB) and add confusion. Prune + lazy-load the heavy vendors.
+### F. Remove dead code — ✅ done
+Pruned the dead components (see A). Lazy-loaded the non-default destinations (`React.lazy` + `Suspense`), splitting `editor-vendor` (1.7 MB), `syntax-vendor` (636 KB) and CodeMirror out of the initial bundle: main chunk ~1,524 KB → ~544 KB. (commits `e407cea`, `76858d1`)
 
-### G. Type safety / build
-The build relies on esbuild skipping types; `npm run build` (tsc) fails on real type errors (e.g. `analytics/index.ts`). Fix them so `tauri build`/`npm run build` type-check cleanly.
+### G. Type safety / build — ✅ done
+`npx tsc --noEmit` is clean. Fixed the real errors (unused `AppContent`, write-only `currentScreen`). (commit `e407cea`)
 
 ### H. Smaller
-- Surface swallowed `invoke` errors (many `.catch(()=>{})`).
-- Code-signing to kill the SmartScreen "unknown publisher" warning.
-- Non-Windows support is deferred (PowerShell shell + hook helper are Windows-only).
-- Replace-with-local agent import (we removed the GitHub browser).
+- ✅ Replace-with-local agent import — already wired in CCAgents (`importAgentFromFile`, the Import menu item).
+- ⏳ Surface swallowed `invoke` errors (many `.catch(()=>{})`) — **not done**: broad, cross-cutting, and needs a chosen UX (toast vs inline). Left as a deliberate pass rather than a scattered sweep.
+- ⏳ Code-signing to kill the SmartScreen "unknown publisher" warning — **needs Stephen**: requires a code-signing certificate to obtain/provide.
+- ⏳ Non-Windows support — deferred (PowerShell shell + hook helper are Windows-only).
 
 ---
 
