@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { X } from "lucide-react";
+import { logError } from "@/lib/logError";
 
 interface SessionStatus {
   session_id: string;
@@ -22,7 +23,7 @@ export function FloatingWidget() {
   const [sessions, setSessions] = useState<SessionStatus[]>([]);
 
   useEffect(() => {
-    invoke<SessionStatus[]>("get_agent_statuses").then(setSessions).catch(() => {});
+    invoke<SessionStatus[]>("get_agent_statuses").then(setSessions).catch(logError("get_agent_statuses"));
     const un = listen<SessionStatus[]>("status:update", (ev) => setSessions(ev.payload));
     return () => {
       un.then((f) => f());

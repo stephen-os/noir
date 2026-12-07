@@ -10,6 +10,15 @@ import "./assets/shimmer.css";
 import "./styles.css";
 import AppIcon from "./assets/noir-logo.png";
 
+// Safety net: surface otherwise-unhandled promise rejections / errors in the
+// console instead of letting them vanish silently.
+window.addEventListener("unhandledrejection", (e) => {
+  console.error("[noir] unhandled rejection:", e.reason);
+});
+window.addEventListener("error", (e) => {
+  console.error("[noir] uncaught error:", e.error ?? e.message);
+});
+
 // Initialize analytics before rendering
 analytics.initialize();
 

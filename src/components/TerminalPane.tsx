@@ -6,6 +6,7 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import "@xterm/xterm/css/xterm.css";
 import "@/assets/terminal.css";
 import { noirTerminalOptions } from "@/lib/terminalTheme";
+import { logError } from "@/lib/logError";
 
 interface TerminalPaneProps {
   /** Stable backend PTY id. Generated if omitted. Pass it to address the PTY (e.g. to inject text). */
@@ -152,7 +153,7 @@ export function TerminalPane({
       onResize.dispose();
       unlistenData?.();
       unlistenExit?.();
-      invoke("terminal_close", { id }).catch(() => {});
+      invoke("terminal_close", { id }).catch(logError("terminal_close"));
       term.dispose();
       termRef.current = null;
       fitRef.current = null;

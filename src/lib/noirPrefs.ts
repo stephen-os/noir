@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { logError } from "@/lib/logError";
 
 export interface NoirPrefs {
   cardHighlight: boolean;
@@ -34,7 +35,7 @@ export function pushPrefs(p: NoirPrefs) {
       card_highlight: p.cardHighlight,
       notify_on_finish: p.notifyFinish,
     },
-  }).catch(() => {});
+  }).catch(logError("set_noir_prefs"));
 }
 
 export function setPrefs(p: NoirPrefs) {
