@@ -1,23 +1,24 @@
 [package]
-name = "opcode"
-version = "0.2.1"
-description = "GUI app and Toolkit for Claude Code"
-authors = ["mufeedvh", "123vviekr"]
+name = "noir"
+version = "0.1.0"
+description = "noir — a local-first desktop dashboard for Claude Code agents"
+authors = ["Stephen <imstephen.1sw@gmail.com>"]
 license = "AGPL-3.0"
 edition = "2021"
+default-run = "noir"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [[bin]]
-name = "opcode"
+name = "noir"
 path = "src/main.rs"
 
 [lib]
-name = "opcode_lib"
+name = "noir_lib"
 crate-type = ["lib", "cdylib", "staticlib"]
 
 [[bin]]
-name = "opcode-web"
+name = "noir-web"
 path = "src/web_main.rs"
 
 [build-dependencies]
@@ -29,7 +30,6 @@ tauri-plugin-shell = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-fs = "2"
 tauri-plugin-process = "2"
-tauri-plugin-updater = "2"
 tauri-plugin-notification = "2"
 tauri-plugin-clipboard-manager = "2"
 tauri-plugin-global-shortcut = "2"
@@ -47,8 +47,9 @@ regex = "1"
 glob = "0.3"
 base64 = "0.22"
 libc = "0.2"
-reqwest = { version = "0.12", features = ["json", "native-tls-vendored"] }
 futures = "0.3"
+portable-pty = "0.8"
+arboard = "3"
 async-trait = "0.1"
 tempfile = "3"
 which = "7"
@@ -67,7 +68,7 @@ image = "=0.25.1"
 
 
 [target.'cfg(target_os = "macos")'.dependencies]
-tauri = { version = "2", features = ["macos-private-api"] }
+tauri = { version = "2", features = ["protocol-asset", "macos-private-api"] }
 window-vibrancy = "0.5"
 cocoa = "0.26"
 objc = "0.2"

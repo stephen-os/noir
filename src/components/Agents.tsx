@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bot, Loader2, Play, Clock, CheckCircle, XCircle, Trash2, Import, ChevronDown, ChevronRight, FileJson, Globe, Download, Plus, History, Edit } from 'lucide-react';
+import { Bot, Loader2, Play, Clock, CheckCircle, XCircle, Trash2, Import, ChevronDown, ChevronRight, FileJson, Download, Plus, History, Edit } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,7 +15,6 @@ import { Toast } from '@/components/ui/toast';
 import { api, type Agent, type AgentRunWithMetrics } from '@/lib/api';
 import { open as openDialog, save } from '@tauri-apps/plugin-dialog';
 import { invoke } from '@tauri-apps/api/core';
-import { GitHubAgentBrowser } from '@/components/GitHubAgentBrowser';
 import { CreateAgent } from '@/components/CreateAgent';
 import { useTabState } from '@/hooks/useTabState';
 
@@ -29,7 +28,6 @@ export const Agents: React.FC = () => {
   const [agentToDelete, setAgentToDelete] = useState<Agent | null>(null);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
-  const [showGitHubBrowser, setShowGitHubBrowser] = useState(false);
   const { createAgentTab } = useTabState();
 
   // Load agents on mount
@@ -225,10 +223,6 @@ export const Agents: React.FC = () => {
                     <FileJson className="w-4 h-4 mr-2" />
                     From File
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setShowGitHubBrowser(true)}>
-                    <Globe className="w-4 h-4 mr-2" />
-                    From GitHub
-                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
 
@@ -257,18 +251,6 @@ export const Agents: React.FC = () => {
             </motion.div>
           )}
         </AnimatePresence>
-
-      {showGitHubBrowser && (
-        <GitHubAgentBrowser
-          isOpen={showGitHubBrowser}
-          onClose={() => setShowGitHubBrowser(false)}
-          onImportSuccess={() => {
-            loadAgents();
-            setShowGitHubBrowser(false);
-            setToast({ message: 'Agent imported successfully', type: 'success' });
-          }}
-        />
-      )}
 
       <AnimatePresence>
         {showDeleteDialog && agentToDelete && (

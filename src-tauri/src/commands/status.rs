@@ -1,0 +1,377 @@
+//! Agent/session status backbone.
+//!
+//! Scans `~/.claude/projects` (read-only) for coarse per-session status, overlays
+//! hook-fed "attention" (needs-you) state, and additionally correlates hook
+//! events back to a specific noir agent card via the `noir_agent_id` the hooks
+//! stamp in (from the `NOIR_AGENT_ID` env var we set per card). Drives the
+//! dashboard, per-card highlight, desktop notifications, and the tray badge.
+
+use std::collections::HashMap;
+use std::io::{Read, Seek, SeekFrom};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, Emitter, Manager, State};
+
+const ACTIVE_WINDOW_MS: u64 = 15_000;
+const SCAN_INTERVAL_SECS: u64 = 4;
+
+#[derive(Clone, Serialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum AgentState {
+    Active,
+    Idle,
+}
+
+#[derive(Clone, Serialize, PartialEq)]
+pub struct SessionStatus {
+    pub session_id: String,
+    pub project: String,
+    pub title: String,
+    pub last_modified_ms: u64,
+    pub message_count: usize,
+    pub state: AgentState,
+    pub attention: bool,
+}
+
+/// User-tunable attention behaviours (pushed from the frontend).
+#[derive(Clone, Serialize, Deserialize)]
+pub struct NoirPrefs {
+    pub notify_on_attention: bool,
+    pub tray_badge: bool,
+    pub card_highlight: bool,
+}
+
+impl Default for NoirPrefs {
+    fn default() -> Self {
+        Self {
+            notify_on_attention: true,
+            tray_badge: true,
+            card_highlight: true,
+        }
+    }
+}
+
+#[derive(Default)]
+pub struct StatusState {
+    pub sessions: Arc<Mutex<Vec<SessionStatus>>>,
+    /// session_id -> needs-attention (drives the dashboard; all sessions).
+    pub attention: Arc<Mutex<HashMap<String, bool>>>,
+    /// noir agent card id -> needs-attention (drives per-card highlight).
+    pub agent_attention: Arc<Mutex<HashMap<String, bool>>>,
+    /// noir agent card id -> display name (for notifications).
+    pub agent_names: Arc<Mutex<HashMap<String, String>>>,
+    pub prefs: Arc<Mutex<NoirPrefs>>,
+}
+
+#[derive(Deserialize)]
+pub struct AgentInfo {
+    pub id: String,
+    pub name: String,
+}
+
+fn claude_projects_dir() -> Option<PathBuf> {
+    dirs::home_dir().map(|h| h.join(".claude").join("projects"))
+}
+
+fn now_ms() -> u64 {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+fn snippet(s: &str) -> String {
+    let t = s.trim().replace('\n', " ");
+    if t.chars().count() > 60 {
+        format!("{}…", t.chars().take(60).collect::<String>())
+    } else {
+        t
+    }
+}
+
+fn first_message_title(path: &Path) -> String {
+    use std::io::{BufRead, BufReader};
+    if let Ok(file) = std::fs::File::open(path) {
+        let reader = BufReader::new(file);
+        for line in reader.lines().map_while(Result::ok).take(50) {
+            if let Ok(v) = serde_json::from_str::<serde_json::Value>(&line) {
+                let content = v.get("message").and_then(|m| m.get("content"));
+                if let Some(text) = content.and_then(|c| c.as_str()) {
+                    return snippet(text);
+                }
+                if let Some(arr) = content.and_then(|c| c.as_array()) {
+                    for block in arr {
+                        if let Some(t) = block.get("text").and_then(|t| t.as_str()) {
+                            return snippet(t);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    "(session)".to_string()
+}
+
+fn count_lines(path: &Path) -> usize {
+    use std::io::{BufRead, BufReader};
+    std::fs::File::open(path)
+        .map(|f| BufReader::new(f).lines().count())
+        .unwrap_or(0)
+}
+
+pub fn scan_statuses() -> Vec<SessionStatus> {
+    let mut out = Vec::new();
+    let Some(projects) = claude_projects_dir() else {
+        return out;
+    };
+    let now = now_ms();
+    let Ok(entries) = std::fs::read_dir(&projects) else {
+        return out;
+    };
+    for proj in entries.flatten() {
+        let proj_path = proj.path();
+        if !proj_path.is_dir() {
+            continue;
+        }
+        let project_name = proj_path
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_default();
+        let Ok(files) = std::fs::read_dir(&proj_path) else {
+            continue;
+        };
+        for f in files.flatten() {
+            let p = f.path();
+            if p.extension().and_then(|e| e.to_str()) != Some("jsonl") {
+                continue;
+            }
+            let session_id = p
+                .file_stem()
+                .map(|s| s.to_string_lossy().to_string())
+                .unwrap_or_default();
+            let modified_ms = f
+                .metadata()
+                .ok()
+                .and_then(|m| m.modified().ok())
+                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .map(|d| d.as_millis() as u64)
+                .unwrap_or(0);
+            let state = if now.saturating_sub(modified_ms) < ACTIVE_WINDOW_MS {
+                AgentState::Active
+            } else {
+                AgentState::Idle
+            };
+            out.push(SessionStatus {
+                session_id,
+                project: project_name.clone(),
+                title: first_message_title(&p),
+                last_modified_ms: modified_ms,
+                message_count: count_lines(&p),
+                state,
+                attention: false,
+            });
+        }
+    }
+    out.sort_by(|a, b| b.last_modified_ms.cmp(&a.last_modified_ms));
+    out
+}
+
+fn snapshot_with_attention(state: &StatusState) -> Vec<SessionStatus> {
+    let mut snap = scan_statuses();
+    if let Ok(att) = state.attention.lock() {
+        for s in &mut snap {
+            if let Some(&a) = att.get(&s.session_id) {
+                s.attention = a;
+            }
+        }
+    }
+    snap
+}
+
+#[tauri::command]
+pub fn get_agent_statuses(state: State<'_, StatusState>) -> Result<Vec<SessionStatus>, String> {
+    let snapshot = snapshot_with_attention(&state);
+    if let Ok(mut guard) = state.sessions.lock() {
+        *guard = snapshot.clone();
+    }
+    Ok(snapshot)
+}
+
+/// Frontend registers the current agent cards so notifications can use their names.
+#[tauri::command]
+pub fn register_agents(state: State<'_, StatusState>, agents: Vec<AgentInfo>) -> Result<(), String> {
+    if let Ok(mut names) = state.agent_names.lock() {
+        names.clear();
+        for a in agents {
+            names.insert(a.id, a.name);
+        }
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn set_noir_prefs(state: State<'_, StatusState>, prefs: NoirPrefs) -> Result<(), String> {
+    if let Ok(mut p) = state.prefs.lock() {
+        *p = prefs;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn get_noir_prefs(state: State<'_, StatusState>) -> Result<NoirPrefs, String> {
+    Ok(state.prefs.lock().map(|p| p.clone()).unwrap_or_default())
+}
+
+fn update_tray_attention(app: &AppHandle, count: usize) {
+    if let Some(tray) = app.tray_by_id("main-tray") {
+        let tip = if count > 0 {
+            format!("noir — {} agent{} need you", count, if count == 1 { "" } else { "s" })
+        } else {
+            "noir".to_string()
+        };
+        let _ = tray.set_tooltip(Some(tip.as_str()));
+    }
+}
+
+/// Periodic scanner: refreshes status every few seconds and emits `status:update`.
+pub fn spawn_status_watcher(app: AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        loop {
+            if let Some(state) = app.try_state::<StatusState>() {
+                let snapshot = snapshot_with_attention(&state);
+                if let Ok(mut guard) = state.sessions.lock() {
+                    *guard = snapshot.clone();
+                }
+                let _ = app.emit("status:update", &snapshot);
+            }
+            tokio::time::sleep(Duration::from_secs(SCAN_INTERVAL_SECS)).await;
+        }
+    });
+}
+
+/// Watches ~/.noir/hook-events.jsonl and drives needs-you state: updates session
+/// attention (dashboard) and per-agent attention (cards), emits `agent:attention`
+/// + `status:update`, and fires notifications / updates the tray per prefs.
+pub fn spawn_hook_watcher(app: AppHandle) {
+    use tauri_plugin_notification::NotificationExt;
+    tauri::async_runtime::spawn(async move {
+        let path = match dirs::home_dir() {
+            Some(h) => h.join(".noir").join("hook-events.jsonl"),
+            None => return,
+        };
+        let mut offset: u64 = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+        loop {
+            tokio::time::sleep(Duration::from_millis(600)).await;
+            let len = match std::fs::metadata(&path) {
+                Ok(m) => m.len(),
+                Err(_) => continue,
+            };
+            if len < offset {
+                offset = 0;
+            }
+            if len == offset {
+                continue;
+            }
+            let mut buf = String::new();
+            {
+                let mut f = match std::fs::File::open(&path) {
+                    Ok(f) => f,
+                    Err(_) => continue,
+                };
+                if f.seek(SeekFrom::Start(offset)).is_err() {
+                    continue;
+                }
+                if f.read_to_string(&mut buf).is_err() {
+                    continue;
+                }
+            }
+            offset = len;
+
+            let Some(state) = app.try_state::<StatusState>() else {
+                continue;
+            };
+
+            let mut session_changed = false;
+            let mut agent_events: Vec<(String, bool)> = Vec::new();
+            {
+                let mut sess_att = state.attention.lock().ok();
+                let mut agent_att = state.agent_attention.lock().ok();
+                for line in buf.lines() {
+                    let line = line.trim();
+                    if line.is_empty() {
+                        continue;
+                    }
+                    let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
+                        continue;
+                    };
+                    let event = v.get("hook_event_name").and_then(|x| x.as_str()).unwrap_or("");
+                    let needs = match event {
+                        "Notification" => true,
+                        "Stop" | "SubagentStop" | "UserPromptSubmit" | "PreToolUse" => false,
+                        _ => continue,
+                    };
+                    if let Some(sid) = v.get("session_id").and_then(|x| x.as_str()) {
+                        if !sid.is_empty() {
+                            if let Some(a) = sess_att.as_mut() {
+                                a.insert(sid.to_string(), needs);
+                                session_changed = true;
+                            }
+                        }
+                    }
+                    if let Some(aid) = v.get("noir_agent_id").and_then(|x| x.as_str()) {
+                        if !aid.is_empty() {
+                            if let Some(a) = agent_att.as_mut() {
+                                a.insert(aid.to_string(), needs);
+                            }
+                            agent_events.push((aid.to_string(), needs));
+                        }
+                    }
+                }
+            }
+
+            let prefs = state.prefs.lock().map(|p| p.clone()).unwrap_or_default();
+
+            for (aid, needs) in &agent_events {
+                let _ = app.emit(
+                    "agent:attention",
+                    serde_json::json!({ "agentId": aid, "needs": needs }),
+                );
+                if *needs && prefs.notify_on_attention {
+                    let name = state
+                        .agent_names
+                        .lock()
+                        .ok()
+                        .and_then(|n| n.get(aid).cloned())
+                        .unwrap_or_else(|| "An agent".to_string());
+                    let _ = app
+                        .notification()
+                        .builder()
+                        .title("noir — agent needs you")
+                        .body(format!("{} needs your input", name))
+                        .show();
+                }
+            }
+
+            if prefs.tray_badge && !agent_events.is_empty() {
+                let count = state
+                    .agent_attention
+                    .lock()
+                    .map(|m| m.values().filter(|&&b| b).count())
+                    .unwrap_or(0);
+                update_tray_attention(&app, count);
+            }
+
+            if session_changed {
+                let snapshot = snapshot_with_attention(&state);
+                if let Ok(mut guard) = state.sessions.lock() {
+                    *guard = snapshot.clone();
+                }
+                let _ = app.emit("status:update", &snapshot);
+            }
+        }
+    });
+}

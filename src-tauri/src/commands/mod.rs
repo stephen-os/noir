@@ -1,7 +1,12 @@
 pub mod agents;
 pub mod claude;
+pub mod floating;
+pub mod hooks;
 pub mod mcp;
 pub mod proxy;
+pub mod screenshot;
 pub mod slash_commands;
+pub mod status;
 pub mod storage;
+pub mod terminal;
 pub mod usage;

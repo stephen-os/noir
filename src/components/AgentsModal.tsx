@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bot, Plus, Loader2, Play, Clock, CheckCircle, XCircle, Trash2, Import, ChevronDown, FileJson, Globe, Download } from 'lucide-react';
+import { Bot, Plus, Loader2, Play, Clock, CheckCircle, XCircle, Trash2, Import, ChevronDown, FileJson, Download } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -24,7 +24,6 @@ import { useTabState } from '@/hooks/useTabState';
 import { formatISOTimestamp } from '@/lib/date-utils';
 import { open as openDialog, save } from '@tauri-apps/plugin-dialog';
 import { invoke } from '@tauri-apps/api/core';
-import { GitHubAgentBrowser } from '@/components/GitHubAgentBrowser';
 
 interface AgentsModalProps {
   open: boolean;
@@ -39,7 +38,6 @@ export const AgentsModal: React.FC<AgentsModalProps> = ({ open, onOpenChange }) 
   const [agentToDelete, setAgentToDelete] = useState<Agent | null>(null);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
-  const [showGitHubBrowser, setShowGitHubBrowser] = useState(false);
   const { createAgentTab, createCreateAgentTab } = useTabState();
 
   // Load agents when modal opens
@@ -175,10 +173,6 @@ export const AgentsModal: React.FC<AgentsModalProps> = ({ open, onOpenChange }) 
     }
   };
 
-  const handleImportFromGitHub = () => {
-    setShowGitHubBrowser(true);
-  };
-
   const handleExportAgent = async (agent: Agent) => {
     try {
       const exportData = await api.exportAgent(agent.id!);
@@ -261,10 +255,6 @@ export const AgentsModal: React.FC<AgentsModalProps> = ({ open, onOpenChange }) 
                       <DropdownMenuItem onClick={handleImportFromFile}>
                         <FileJson className="w-4 h-4 mr-2" />
                         From File
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={handleImportFromGitHub}>
-                        <Globe className="w-4 h-4 mr-2" />
-                        From GitHub
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -434,16 +424,6 @@ export const AgentsModal: React.FC<AgentsModalProps> = ({ open, onOpenChange }) 
       </DialogContent>
     </Dialog>
 
-    {/* GitHub Agent Browser */}
-    <GitHubAgentBrowser
-      isOpen={showGitHubBrowser}
-      onClose={() => setShowGitHubBrowser(false)}
-      onImportSuccess={() => {
-        setShowGitHubBrowser(false);
-        loadAgents(); // Refresh the agents list
-        setToast({ message: "Agent imported successfully", type: "success" });
-      }}
-    />
 
     {/* Toast notifications */}
     {toast && (

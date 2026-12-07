@@ -7,8 +7,8 @@ mod process;
 mod web_server;
 
 #[derive(Parser)]
-#[command(name = "opcode-web")]
-#[command(about = "Opcode Web Server - Access Opcode from your phone")]
+#[command(name = "noir-web")]
+#[command(about = "noir web server - access noir from your phone")]
 struct Args {
     /// Port to run the web server on
     #[arg(short, long, default_value = "8080")]
@@ -25,7 +25,7 @@ async fn main() {
 
     let args = Args::parse();
 
-    println!("🚀 Starting Opcode Web Server...");
+    println!("🚀 Starting noir web server...");
     println!(
         "📱 Will be accessible from phones at: http://{}:{}",
         args.host, args.port

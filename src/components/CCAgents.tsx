@@ -10,7 +10,6 @@ import {
   History,
   Download,
   Upload,
-  Globe,
   FileJson,
   ChevronDown
 } from "lucide-react";
@@ -38,7 +37,6 @@ import { Toast, ToastContainer } from "@/components/ui/toast";
 import { CreateAgent } from "./CreateAgent";
 import { AgentExecution } from "./AgentExecution";
 import { AgentRunsList } from "./AgentRunsList";
-import { GitHubAgentBrowser } from "./GitHubAgentBrowser";
 import { ICON_MAP } from "./IconPicker";
 
 interface CCAgentsProps {
@@ -74,7 +72,6 @@ export const CCAgents: React.FC<CCAgentsProps> = ({ onBack, className }) => {
   const [view, setView] = useState<"list" | "create" | "edit" | "execute">("list");
   const [selectedAgent, setSelectedAgent] = useState<Agent | null>(null);
   // const [selectedRunId, setSelectedRunId] = useState<number | null>(null);
-  const [showGitHubBrowser, setShowGitHubBrowser] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [agentToDelete, setAgentToDelete] = useState<Agent | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -332,10 +329,6 @@ export const CCAgents: React.FC<CCAgentsProps> = ({ onBack, className }) => {
                     <FileJson className="h-4 w-4 mr-2" />
                     From File
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setShowGitHubBrowser(true)}>
-                    <Globe className="h-4 w-4 mr-2" />
-                    From GitHub
-                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
               <Button
@@ -522,17 +515,6 @@ export const CCAgents: React.FC<CCAgentsProps> = ({ onBack, className }) => {
           />
         )}
       </ToastContainer>
-
-      {/* GitHub Agent Browser */}
-      <GitHubAgentBrowser
-        isOpen={showGitHubBrowser}
-        onClose={() => setShowGitHubBrowser(false)}
-        onImportSuccess={async () => {
-          setShowGitHubBrowser(false);
-          await loadAgents();
-          setToast({ message: "Agent imported successfully from GitHub", type: "success" });
-        }}
-      />
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>

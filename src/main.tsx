@@ -1,13 +1,14 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import { FloatingWidget } from "./components/FloatingWidget";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { AnalyticsErrorBoundary } from "./components/AnalyticsErrorBoundary";
 import { analytics, resourceMonitor } from "./lib/analytics";
-import { PostHogProvider } from "posthog-js/react";
 import "./assets/shimmer.css";
 import "./styles.css";
-import AppIcon from "./assets/nfo/asterisk-logo.png";
+import AppIcon from "./assets/noir-logo.png";
 
 // Initialize analytics before rendering
 analytics.initialize();
@@ -42,22 +43,25 @@ resourceMonitor.startMonitoring(120000);
   }
 })();
 
+// The floating status widget reuses this same bundle in a separate window.
+const isFloating = (() => {
+  try {
+    return getCurrentWindow().label === "floating";
+  } catch {
+    return false;
+  }
+})();
+
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
-    <PostHogProvider
-      apiKey={import.meta.env.VITE_PUBLIC_POSTHOG_KEY}
-      options={{
-        api_host: import.meta.env.VITE_PUBLIC_POSTHOG_HOST,
-        defaults: '2025-05-24',
-        capture_exceptions: true,
-        debug: import.meta.env.MODE === "development",
-      }}
-    >
+    {isFloating ? (
+      <FloatingWidget />
+    ) : (
       <ErrorBoundary>
         <AnalyticsErrorBoundary>
           <App />
         </AnalyticsErrorBoundary>
       </ErrorBoundary>
-    </PostHogProvider>
+    )}
   </React.StrictMode>,
 );

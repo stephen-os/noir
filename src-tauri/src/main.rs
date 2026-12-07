@@ -9,10 +9,10 @@ mod process;
 use checkpoint::state::CheckpointState;
 use commands::agents::{
     cleanup_finished_processes, create_agent, delete_agent, execute_agent, export_agent,
-    export_agent_to_file, fetch_github_agent_content, fetch_github_agents, get_agent,
+    export_agent_to_file, get_agent,
     get_agent_run, get_agent_run_with_real_time_metrics, get_claude_binary_path,
     get_live_session_output, get_session_output, get_session_status, import_agent,
-    import_agent_from_file, import_agent_from_github, init_database, kill_agent_session,
+    import_agent_from_file, init_database, kill_agent_session,
     list_agent_runs, list_agent_runs_with_metrics, list_agents, list_claude_installations,
     list_running_sessions, load_agent_session_history, set_claude_binary_path,
     stream_session_output, update_agent, AgentDb,
@@ -44,8 +44,21 @@ use commands::storage::{
 use commands::usage::{
     get_session_stats, get_usage_by_date_range, get_usage_details, get_usage_stats,
 };
+use commands::terminal::{
+    terminal_close, terminal_create, terminal_list, terminal_resize, terminal_write,
+    TerminalRegistry,
+};
+use commands::status::{
+    get_agent_statuses, get_noir_prefs, register_agents, set_noir_prefs, spawn_hook_watcher,
+    spawn_status_watcher, StatusState,
+};
+use commands::hooks::{install_status_hooks, status_hooks_installed, uninstall_status_hooks};
+use commands::floating::toggle_floating;
+use commands::screenshot::capture_snip;
 use process::ProcessRegistryState;
 use std::sync::Mutex;
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::TrayIconBuilder;
 use tauri::Manager;
 
 #[cfg(target_os = "macos")]
@@ -58,6 +71,9 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .setup(|app| {
             // Initialize agents database
             let conn = init_database(&app.handle()).expect("Failed to initialize agents database");
@@ -144,8 +160,56 @@ fn main() {
             // Initialize process registry
             app.manage(ProcessRegistryState::default());
 
+            // Initialize terminal registry (PTY-backed integrated terminals)
+            app.manage(TerminalRegistry::default());
+
+            // Initialize agent status store + background watcher (read-only JSONL)
+            app.manage(StatusState::default());
+            spawn_status_watcher(app.handle().clone());
+            spawn_hook_watcher(app.handle().clone());
+
             // Initialize Claude process state
             app.manage(ClaudeProcessState::default());
+
+            // System tray + background behavior.
+            let show_item = MenuItem::with_id(app, "show", "Show noir", true, None::<&str>)?;
+            let widget_item =
+                MenuItem::with_id(app, "toggle_widget", "Toggle status widget", true, None::<&str>)?;
+            let quit_item = MenuItem::with_id(app, "quit", "Quit noir", true, None::<&str>)?;
+            let tray_menu = Menu::with_items(app, &[&show_item, &widget_item, &quit_item])?;
+            let _tray = TrayIconBuilder::with_id("main-tray")
+                .icon(
+                    app.default_window_icon()
+                        .cloned()
+                        .expect("failed to get default window icon"),
+                )
+                .tooltip("noir")
+                .menu(&tray_menu)
+                .on_menu_event(|app, event| match event.id.as_ref() {
+                    "show" => {
+                        if let Some(window) = app.get_webview_window("main") {
+                            let _ = window.show();
+                            let _ = window.set_focus();
+                        }
+                    }
+                    "toggle_widget" => commands::floating::toggle_floating_window(app),
+                    "quit" => app.exit(0),
+                    _ => {}
+                })
+                .build(app)?;
+
+            // Close-to-tray: hide the main window instead of quitting, so agents
+            // and the status watcher keep running in the background. Quit via the
+            // tray menu.
+            if let Some(main_window) = app.get_webview_window("main") {
+                let mw = main_window.clone();
+                main_window.on_window_event(move |event| {
+                    if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                        api.prevent_close();
+                        let _ = mw.hide();
+                    }
+                });
+            }
 
             // Apply window vibrancy with rounded corners on macOS
             #[cfg(target_os = "macos")]
@@ -252,9 +316,6 @@ fn main() {
             export_agent_to_file,
             import_agent,
             import_agent_from_file,
-            fetch_github_agents,
-            fetch_github_agent_content,
-            import_agent_from_github,
             // Usage & Analytics
             get_usage_stats,
             get_usage_by_date_range,
@@ -289,6 +350,25 @@ fn main() {
             // Proxy Settings
             get_proxy_settings,
             save_proxy_settings,
+            // Terminals (PTY-backed)
+            terminal_create,
+            terminal_write,
+            terminal_resize,
+            terminal_close,
+            terminal_list,
+            // Agent status (read-only JSONL)
+            get_agent_statuses,
+            register_agents,
+            set_noir_prefs,
+            get_noir_prefs,
+            // Status hooks (blocked/needs-you detection)
+            install_status_hooks,
+            uninstall_status_hooks,
+            status_hooks_installed,
+            // Floating status widget
+            toggle_floating,
+            // Screenshot snip
+            capture_snip,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

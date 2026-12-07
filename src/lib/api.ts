@@ -137,14 +137,6 @@ export interface AgentExport {
   };
 }
 
-export interface GitHubAgentFile {
-  name: string;
-  path: string;
-  download_url: string;
-  size: number;
-  sha: string;
-}
-
 export interface AgentRun {
   id?: number;
   agent_id: number;
@@ -498,47 +490,6 @@ export const api = {
       return await apiCall<Session[]>('get_project_sessions', { projectId });
     } catch (error) {
       console.error("Failed to get project sessions:", error);
-      throw error;
-    }
-  },
-
-  /**
-   * Fetch list of agents from GitHub repository
-   * @returns Promise resolving to list of available agents on GitHub
-   */
-  async fetchGitHubAgents(): Promise<GitHubAgentFile[]> {
-    try {
-      return await apiCall<GitHubAgentFile[]>('fetch_github_agents');
-    } catch (error) {
-      console.error("Failed to fetch GitHub agents:", error);
-      throw error;
-    }
-  },
-
-  /**
-   * Fetch and preview a specific agent from GitHub
-   * @param downloadUrl - The download URL for the agent file
-   * @returns Promise resolving to the agent export data
-   */
-  async fetchGitHubAgentContent(downloadUrl: string): Promise<AgentExport> {
-    try {
-      return await apiCall<AgentExport>('fetch_github_agent_content', { downloadUrl });
-    } catch (error) {
-      console.error("Failed to fetch GitHub agent content:", error);
-      throw error;
-    }
-  },
-
-  /**
-   * Import an agent directly from GitHub
-   * @param downloadUrl - The download URL for the agent file
-   * @returns Promise resolving to the imported agent
-   */
-  async importAgentFromGitHub(downloadUrl: string): Promise<Agent> {
-    try {
-      return await apiCall<Agent>('import_agent_from_github', { downloadUrl });
-    } catch (error) {
-      console.error("Failed to import agent from GitHub:", error);
       throw error;
     }
   },

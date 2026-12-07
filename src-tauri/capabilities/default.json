@@ -2,7 +2,7 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Capability for the main window",
-  "windows": ["main"],
+  "windows": ["main", "floating"],
   "permissions": [
     "core:default",
     "dialog:default",
@@ -49,7 +49,6 @@
     "notification:default",
     "clipboard-manager:default",
     "global-shortcut:default",
-    "updater:default",
     "core:window:allow-minimize",
     "core:window:allow-maximize",
     "core:window:allow-unmaximize", 

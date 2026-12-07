@@ -18,6 +18,10 @@ import { CCAgents } from "@/components/CCAgents";
 import { UsageDashboard } from "@/components/UsageDashboard";
 import { MCPManager } from "@/components/MCPManager";
 import { NFOCredits } from "@/components/NFOCredits";
+import { TerminalsView } from "@/components/TerminalsView";
+import { DashboardView } from "@/components/DashboardView";
+import { FilesEditorView } from "@/components/FilesEditorView";
+import { NoirShell } from "@/components/NoirShell";
 import { ClaudeBinaryDialog } from "@/components/ClaudeBinaryDialog";
 import { Toast, ToastContainer } from "@/components/ui/toast";
 import { ProjectSettings } from '@/components/ProjectSettings';
@@ -41,6 +45,9 @@ type View =
   | "mcp"
   | "usage-dashboard"
   | "project-settings"
+  | "terminals"
+  | "dashboard"
+  | "files"
   | "tabs"; // New view for tab-based interface
 
 /**
@@ -247,7 +254,7 @@ function AppContent() {
               >
                 <h1 className="text-4xl font-bold tracking-tight">
                   <span className="rotating-symbol"></span>
-                  Welcome to opcode
+                  Welcome to noir
                 </h1>
               </motion.div>
 
@@ -336,6 +343,15 @@ function AppContent() {
           />
         ) : null;
       
+      case "terminals":
+        return <TerminalsView onBack={() => handleViewChange("tabs")} />;
+
+      case "dashboard":
+        return <DashboardView onBack={() => handleViewChange("tabs")} />;
+
+      case "files":
+        return <FilesEditorView onBack={() => handleViewChange("tabs")} />;
+
       case "tabs":
         return (
           <div className="h-full flex flex-col">
@@ -379,6 +395,9 @@ function AppContent() {
     <div className="h-screen flex flex-col">
       {/* Custom Titlebar */}
       <CustomTitlebar
+        onTerminalsClick={() => handleViewChange("terminals")}
+        onDashboardClick={() => handleViewChange("dashboard")}
+        onFilesClick={() => handleViewChange("files")}
         onAgentsClick={() => createAgentsTab()}
         onUsageClick={() => createUsageTab()}
         onClaudeClick={() => createClaudeMdTab()}
@@ -530,7 +549,7 @@ function App() {
     <ThemeProvider>
       <OutputCacheProvider>
         <TabProvider>
-          <AppContent />
+          <NoirShell />
           <StartupIntro visible={showIntro} />
         </TabProvider>
       </OutputCacheProvider>

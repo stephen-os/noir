@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Settings, Minus, Square, X, Bot, BarChart3, FileText, Network, Info, MoreVertical } from 'lucide-react';
+import { Settings, Minus, Square, X, Bot, BarChart3, FileText, Network, Info, MoreVertical, SquareTerminal, LayoutDashboard, FolderTree } from 'lucide-react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { TooltipProvider, TooltipSimple } from '@/components/ui/tooltip-modern';
 
@@ -11,6 +11,9 @@ interface CustomTitlebarProps {
   onClaudeClick?: () => void;
   onMCPClick?: () => void;
   onInfoClick?: () => void;
+  onTerminalsClick?: () => void;
+  onDashboardClick?: () => void;
+  onFilesClick?: () => void;
 }
 
 export const CustomTitlebar: React.FC<CustomTitlebarProps> = ({
@@ -19,7 +22,10 @@ export const CustomTitlebar: React.FC<CustomTitlebarProps> = ({
   onUsageClick,
   onClaudeClick,
   onMCPClick,
-  onInfoClick
+  onInfoClick,
+  onTerminalsClick,
+  onDashboardClick,
+  onFilesClick
 }) => {
   const [isHovered, setIsHovered] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -139,6 +145,45 @@ export const CustomTitlebar: React.FC<CustomTitlebarProps> = ({
       <div className="flex items-center pr-5 gap-3 tauri-no-drag">
         {/* Primary actions group */}
         <div className="flex items-center gap-1">
+          {onTerminalsClick && (
+            <TooltipSimple content="Terminals" side="bottom">
+              <motion.button
+                onClick={onTerminalsClick}
+                whileTap={{ scale: 0.97 }}
+                transition={{ duration: 0.15 }}
+                className="p-2 rounded-md hover:bg-accent hover:text-accent-foreground transition-colors tauri-no-drag"
+              >
+                <SquareTerminal size={16} />
+              </motion.button>
+            </TooltipSimple>
+          )}
+
+          {onDashboardClick && (
+            <TooltipSimple content="Agents dashboard" side="bottom">
+              <motion.button
+                onClick={onDashboardClick}
+                whileTap={{ scale: 0.97 }}
+                transition={{ duration: 0.15 }}
+                className="p-2 rounded-md hover:bg-accent hover:text-accent-foreground transition-colors tauri-no-drag"
+              >
+                <LayoutDashboard size={16} />
+              </motion.button>
+            </TooltipSimple>
+          )}
+
+          {onFilesClick && (
+            <TooltipSimple content=".claude editor" side="bottom">
+              <motion.button
+                onClick={onFilesClick}
+                whileTap={{ scale: 0.97 }}
+                transition={{ duration: 0.15 }}
+                className="p-2 rounded-md hover:bg-accent hover:text-accent-foreground transition-colors tauri-no-drag"
+              >
+                <FolderTree size={16} />
+              </motion.button>
+            </TooltipSimple>
+          )}
+
           {onAgentsClick && (
             <TooltipSimple content="Agents" side="bottom">
               <motion.button

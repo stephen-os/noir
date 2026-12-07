@@ -1,0 +1,25 @@
+/* noir terminal chrome — make xterm feel part of the app */
+.noir-term {
+  background: #0b0b0e;
+  padding: 8px 10px;
+}
+
+.noir-term .xterm {
+  height: 100%;
+}
+
+/* Slim, theme-matched scrollbar */
+.noir-term .xterm-viewport::-webkit-scrollbar {
+  width: 10px;
+}
+.noir-term .xterm-viewport::-webkit-scrollbar-thumb {
+  background: #3f3f46;
+  border-radius: 5px;
+  border: 2px solid #0b0b0e;
+}
+.noir-term .xterm-viewport::-webkit-scrollbar-thumb:hover {
+  background: #52525b;
+}
+.noir-term .xterm-viewport::-webkit-scrollbar-track {
+  background: transparent;
+}

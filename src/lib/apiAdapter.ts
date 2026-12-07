@@ -170,9 +170,6 @@ function mapCommandToEndpoint(command: string, _params?: any): string {
     
     // Agent commands
     'list_agents': '/api/agents',
-    'fetch_github_agents': '/api/agents/github',
-    'fetch_github_agent_content': '/api/agents/github/content',
-    'import_agent_from_github': '/api/agents/import/github',
     'create_agent': '/api/agents',
     'update_agent': '/api/agents/{id}',
     'delete_agent': '/api/agents/{id}',
