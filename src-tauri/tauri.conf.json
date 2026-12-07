@@ -71,7 +71,7 @@
     "copyright": "© 2025 Asterisk. All rights reserved.",
     "category": "DeveloperTool",
     "shortDescription": "GUI app and Toolkit for Claude Code",
-    "longDescription": "opcode is a comprehensive GUI application and toolkit for working with Claude Code, providing an intuitive interface for AI-assisted development.",
+    "longDescription": "noir is a Windows dashboard for running and watching multiple Claude Code agents at once.",
     "linux": {
       "appimage": {
         "bundleMediaFramework": true

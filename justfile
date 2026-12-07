@@ -1,4 +1,4 @@
-# Opcode - NixOS Build & Development Commands
+# noir - NixOS Build & Development Commands
 
 # Show available commands
 default:
@@ -80,7 +80,7 @@ ip:
 
 # Show build information
 info:
-    @echo "🚀 Opcode - Claude Code GUI Application"
+    @echo "🚀 noir - Claude Code GUI Application"
     @echo "Built for NixOS without Docker"
     @echo ""
     @echo "📦 Frontend: React + TypeScript + Vite"
