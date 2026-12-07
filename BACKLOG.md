@@ -2,6 +2,8 @@
 
 Running list of planned work. Not in priority order within sections.
 
+**Status (2026-12-07): fully resolved.** Every item is either ✅ done or ✗ deliberately won't-do (checkpoints, code-signing, non-Windows — see rationale inline). Nothing open. Shipped through **v0.1.1** (released on GitHub). New ideas go below as they come up.
+
 ---
 
 ## 1. New logo / brand art — ✅ done
@@ -26,7 +28,7 @@ Prioritized; details in chat. Top of list:
 
 ### A. Orphaned inherited features
 - ✅ Wired into the shell: **Usage/cost dashboard**, **MCP server manager**, **slash-commands manager**, **CLAUDE.md editor** (all via the sidebar footer), and the **saved-agent runner** (CCAgents is now the "Agent" top-nav mode — create / manage / run saved agents via its own inline execution view).
-- ⏳ **Checkpoints / timeline + diff** — DEFERRED. Coupled to opcode's *managed-session* streaming runtime (checkpoints are recorded during opcode's own `ClaudeCodeSession` streaming via `track_session_messages`). noir runs `claude` in a raw PTY, so no checkpoint data is produced → nothing to show. Needs a managed-session mode or a PTY-side checkpoint mechanism. Bigger effort.
+- ✗ **Checkpoints / timeline + diff** — WON'T DO (Stephen's call). opcode recorded these via its managed-session streaming (`track_session_messages`); noir's raw-PTY model has no stream to checkpoint. And Claude Code now has native checkpoint/rewind (double-Esc / `/rewind`) that restores conversation *and* file edits, so reimplementing it in noir would be redundant. Dropped.
 - ✅/n/a: "back-less views need back/title headers" — obsoleted by the IA redesign. The top icon-nav is always visible and highlights the active destination, so it IS the exit mechanism; the inherited views keep their own headers/back buttons. No change needed.
 - ✅ **Theming-consistency pass** — noir's own components (shell, titlebar, agent grid, workspace + file panels, thread view) hardcoded near-black hex that ignored the theme; now mapped to the semantic tokens (`bg-background`/`bg-card`) the inherited views use, so the whole app follows the dark/gray/light theme setting. (commit `4800f0b`) The inherited views keep opcode's theme tokens — which Stephen likes — so they're consistent by construction now.
 - ✅ Cleanup: pruned `AppContent` (folded away), `CustomTitlebar`, `TerminalsView`, `AgentsMode`, `FilesEditorView`, `MarkdownEditor`, plus dead variants `App.cleaned` / `ClaudeCodeSession.refactored` and the now-orphaned `TabContent`/`TabManager`. (commit `e407cea`)
@@ -56,8 +58,8 @@ Pruned the dead components (see A). Lazy-loaded the non-default destinations (`R
 ### H. Smaller
 - ✅ Replace-with-local agent import — already wired in CCAgents (`importAgentFromFile`, the Import menu item).
 - ✅ Surface swallowed `invoke` errors — added a `logError` helper + a global unhandledrejection/error listener; routed the meaningful silent catches through it (left best-effort/high-frequency ones quiet). (commit `87881cb`)
-- ⏳ Code-signing to kill the SmartScreen "unknown publisher" warning — **needs Stephen**: requires a code-signing certificate to obtain/provide.
-- ⏳ Non-Windows support — deferred (PowerShell shell + hook helper are Windows-only).
+- ✗ Code-signing to kill the SmartScreen "unknown publisher" warning — WON'T DO (Stephen's call). Private tool he installs himself; "Run anyway" once is fine. Revisit only if noir is ever distributed widely (Azure Trusted Signing or an OV/EV cert then).
+- ✗ Non-Windows support — WON'T DO (Stephen doesn't need it). PowerShell shell + hook helper are Windows-only by design.
 
 ---
 
