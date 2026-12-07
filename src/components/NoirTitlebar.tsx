@@ -118,8 +118,8 @@ export function NoirTitlebar({ active, onNavigate, onToggleSidebar, onToggleWidg
         </div>
         <div className="flex items-stretch">
           <button
-            onClick={stop(() => win.minimize())}
-            title="Minimize"
+            onClick={stop(() => win.hide())}
+            title="Minimize to tray"
             className="w-11 flex items-center justify-center text-muted-foreground hover:bg-white/10 hover:text-foreground"
           >
             <Minus size={15} />

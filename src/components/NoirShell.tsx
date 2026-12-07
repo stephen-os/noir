@@ -1,5 +1,6 @@
 import { useEffect, useState, lazy, Suspense } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { getPrefs, pushPrefs } from "@/lib/noirPrefs";
 import { logError } from "@/lib/logError";
@@ -68,6 +69,16 @@ export function NoirShell() {
   }, [extraWorkspaces]);
   useEffect(() => {
     pushPrefs(getPrefs());
+  }, []);
+  // Tray "Go to a waiting agent" → jump to that card in Code view.
+  useEffect(() => {
+    const un = listen<string>("tray:focus-needs-you", (ev) => {
+      setDest("code");
+      window.dispatchEvent(new CustomEvent("noir:focus-agent", { detail: { agentId: ev.payload } }));
+    });
+    return () => {
+      un.then((f) => f());
+    };
   }, []);
 
   const addWorkspace = (path: string) => {

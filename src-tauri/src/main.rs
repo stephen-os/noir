@@ -59,7 +59,7 @@ use process::ProcessRegistryState;
 use std::sync::Mutex;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 #[cfg(target_os = "macos")]
 use window_vibrancy::{apply_vibrancy, NSVisualEffectMaterial};
@@ -173,10 +173,13 @@ fn main() {
 
             // System tray + background behavior.
             let show_item = MenuItem::with_id(app, "show", "Show noir", true, None::<&str>)?;
+            let focus_item =
+                MenuItem::with_id(app, "focus_needs_you", "Go to a waiting agent", true, None::<&str>)?;
             let widget_item =
                 MenuItem::with_id(app, "toggle_widget", "Toggle status widget", true, None::<&str>)?;
             let quit_item = MenuItem::with_id(app, "quit", "Quit noir", true, None::<&str>)?;
-            let tray_menu = Menu::with_items(app, &[&show_item, &widget_item, &quit_item])?;
+            let tray_menu =
+                Menu::with_items(app, &[&show_item, &focus_item, &widget_item, &quit_item])?;
             let _tray = TrayIconBuilder::with_id("main-tray")
                 .icon(
                     app.default_window_icon()
@@ -190,6 +193,21 @@ fn main() {
                         if let Some(window) = app.get_webview_window("main") {
                             let _ = window.show();
                             let _ = window.set_focus();
+                        }
+                    }
+                    "focus_needs_you" => {
+                        if let Some(window) = app.get_webview_window("main") {
+                            let _ = window.show();
+                            let _ = window.set_focus();
+                        }
+                        // Tell the UI to jump to the first agent that's waiting.
+                        if let Some(state) = app.try_state::<StatusState>() {
+                            let aid = state.agent_attention.lock().ok().and_then(|m| {
+                                m.iter().find(|(_, &v)| v).map(|(k, _)| k.clone())
+                            });
+                            if let Some(aid) = aid {
+                                let _ = app.emit("tray:focus-needs-you", aid);
+                            }
                         }
                     }
                     "toggle_widget" => commands::floating::toggle_floating_window(app),

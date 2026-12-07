@@ -240,7 +240,42 @@ fn update_tray_attention(app: &AppHandle, count: usize) {
             "noir".to_string()
         };
         let _ = tray.set_tooltip(Some(tip.as_str()));
+        // Paint an amber dot on the tray icon while agents are waiting; restore
+        // the plain icon once nothing needs attention.
+        if count > 0 {
+            if let Some(icon) = badged_icon(app) {
+                let _ = tray.set_icon(Some(icon));
+            }
+        } else if let Some(icon) = app.default_window_icon().cloned() {
+            let _ = tray.set_icon(Some(icon));
+        }
     }
+}
+
+/// Overlay an amber "needs you" dot (dark-rimmed for contrast) in the
+/// lower-right corner of the app icon.
+fn badged_icon(app: &AppHandle) -> Option<tauri::image::Image<'static>> {
+    let base = app.default_window_icon()?;
+    let (w, h) = (base.width(), base.height());
+    let mut img = image::RgbaImage::from_raw(w, h, base.rgba().to_vec())?;
+    let r = ((w.min(h) as f32) * 0.30) as i32;
+    let cx = w as i32 - r - 2;
+    let cy = h as i32 - r - 2;
+    for y in (cy - r).max(0)..(cy + r).min(h as i32) {
+        for x in (cx - r).max(0)..(cx + r).min(w as i32) {
+            let (dx, dy) = (x - cx, y - cy);
+            let d2 = dx * dx + dy * dy;
+            if d2 <= r * r {
+                let px = if d2 >= (r - 1) * (r - 1) {
+                    image::Rgba([0x10, 0x10, 0x12, 0xff])
+                } else {
+                    image::Rgba([0xf5, 0x9e, 0x0b, 0xff])
+                };
+                img.put_pixel(x as u32, y as u32, px);
+            }
+        }
+    }
+    Some(tauri::image::Image::new_owned(img.into_raw(), w, h))
 }
 
 /// Periodic scanner: refreshes status every few seconds and emits `status:update`.
