@@ -142,13 +142,39 @@ export function NoirShell() {
           <div className={dest === "code" ? "h-full" : "hidden"}>
             <AgentGrid cwd={workspace?.path} onPickWorkspace={pickWorkspace} />
           </div>
-          {dest === "threads" && <ThreadView session={session} onBack={() => setDest("code")} />}
+          {dest === "threads" && (
+            <ThreadView
+              session={session}
+              onBack={() => setDest("code")}
+              onResume={
+                session
+                  ? () =>
+                      resumeInTerminal(session, {
+                        id: session.project_id,
+                        path: session.project_path,
+                        sessions: [],
+                        created_at: 0,
+                      })
+                  : undefined
+              }
+            />
+          )}
           {dest === "agents" && <CCAgents onBack={() => setDest("code")} />}
           {dest === "files" && <FileEditorMain path={selectedFile} />}
           {dest === "usage" && <UsageDashboard onBack={() => setDest("code")} />}
           {dest === "mcp" && <MCPManager onBack={() => setDest("code")} />}
           {dest === "commands" && <SlashCommandsManager />}
-          {dest === "dashboard" && <DashboardView onBack={() => setDest("code")} />}
+          {dest === "dashboard" && (
+            <DashboardView
+              onBack={() => setDest("code")}
+              onJump={(sessionId) => {
+                setDest("code");
+                window.dispatchEvent(
+                  new CustomEvent("noir:focus-agent", { detail: { sessionId } })
+                );
+              }}
+            />
+          )}
           {dest === "settings" && <Settings onBack={() => setDest("code")} />}
         </div>
       </div>

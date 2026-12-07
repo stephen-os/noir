@@ -42,6 +42,9 @@ pub struct NoirPrefs {
     pub notify_on_attention: bool,
     pub tray_badge: bool,
     pub card_highlight: bool,
+    /// Fire a desktop notification when an agent finishes its turn (Stop).
+    #[serde(default)]
+    pub notify_on_finish: bool,
 }
 
 impl Default for NoirPrefs {
@@ -50,6 +53,7 @@ impl Default for NoirPrefs {
             notify_on_attention: true,
             tray_badge: true,
             card_highlight: true,
+            notify_on_finish: false,
         }
     }
 }
@@ -63,6 +67,8 @@ pub struct StatusState {
     pub agent_attention: Arc<Mutex<HashMap<String, bool>>>,
     /// noir agent card id -> display name (for notifications).
     pub agent_names: Arc<Mutex<HashMap<String, String>>>,
+    /// noir agent card id -> latest Claude session_id (drives resume + jump-to-agent).
+    pub agent_sessions: Arc<Mutex<HashMap<String, String>>>,
     pub prefs: Arc<Mutex<NoirPrefs>>,
 }
 
@@ -297,9 +303,14 @@ pub fn spawn_hook_watcher(app: AppHandle) {
 
             let mut session_changed = false;
             let mut agent_events: Vec<(String, bool)> = Vec::new();
+            // (agent_id, session_id) pairs seen this batch, for resume + jump.
+            let mut session_links: Vec<(String, String)> = Vec::new();
+            // Agent ids that finished their turn this batch (Stop/SubagentStop).
+            let mut finished_agents: Vec<String> = Vec::new();
             {
                 let mut sess_att = state.attention.lock().ok();
                 let mut agent_att = state.agent_attention.lock().ok();
+                let mut agent_sess = state.agent_sessions.lock().ok();
                 for line in buf.lines() {
                     let line = line.trim();
                     if line.is_empty() {
@@ -314,12 +325,11 @@ pub fn spawn_hook_watcher(app: AppHandle) {
                         "Stop" | "SubagentStop" | "UserPromptSubmit" | "PreToolUse" => false,
                         _ => continue,
                     };
-                    if let Some(sid) = v.get("session_id").and_then(|x| x.as_str()) {
-                        if !sid.is_empty() {
-                            if let Some(a) = sess_att.as_mut() {
-                                a.insert(sid.to_string(), needs);
-                                session_changed = true;
-                            }
+                    let sid = v.get("session_id").and_then(|x| x.as_str()).unwrap_or("");
+                    if !sid.is_empty() {
+                        if let Some(a) = sess_att.as_mut() {
+                            a.insert(sid.to_string(), needs);
+                            session_changed = true;
                         }
                     }
                     if let Some(aid) = v.get("noir_agent_id").and_then(|x| x.as_str()) {
@@ -328,6 +338,15 @@ pub fn spawn_hook_watcher(app: AppHandle) {
                                 a.insert(aid.to_string(), needs);
                             }
                             agent_events.push((aid.to_string(), needs));
+                            if !sid.is_empty() {
+                                if let Some(m) = agent_sess.as_mut() {
+                                    m.insert(aid.to_string(), sid.to_string());
+                                }
+                                session_links.push((aid.to_string(), sid.to_string()));
+                            }
+                            if event == "Stop" || event == "SubagentStop" {
+                                finished_agents.push(aid.to_string());
+                            }
                         }
                     }
                 }
@@ -335,23 +354,45 @@ pub fn spawn_hook_watcher(app: AppHandle) {
 
             let prefs = state.prefs.lock().map(|p| p.clone()).unwrap_or_default();
 
+            // Name lookup used by both attention and finish notifications.
+            let agent_name = |aid: &str| -> String {
+                state
+                    .agent_names
+                    .lock()
+                    .ok()
+                    .and_then(|n| n.get(aid).cloned())
+                    .unwrap_or_else(|| "An agent".to_string())
+            };
+
+            for (aid, sid) in &session_links {
+                let _ = app.emit(
+                    "agent:session",
+                    serde_json::json!({ "agentId": aid, "sessionId": sid }),
+                );
+            }
+
             for (aid, needs) in &agent_events {
                 let _ = app.emit(
                     "agent:attention",
                     serde_json::json!({ "agentId": aid, "needs": needs }),
                 );
                 if *needs && prefs.notify_on_attention {
-                    let name = state
-                        .agent_names
-                        .lock()
-                        .ok()
-                        .and_then(|n| n.get(aid).cloned())
-                        .unwrap_or_else(|| "An agent".to_string());
                     let _ = app
                         .notification()
                         .builder()
                         .title("noir — agent needs you")
-                        .body(format!("{} needs your input", name))
+                        .body(format!("{} needs your input", agent_name(aid)))
+                        .show();
+                }
+            }
+
+            if prefs.notify_on_finish {
+                for aid in &finished_agents {
+                    let _ = app
+                        .notification()
+                        .builder()
+                        .title("noir — agent finished")
+                        .body(format!("{} finished its turn", agent_name(aid)))
                         .show();
                 }
             }

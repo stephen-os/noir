@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Wrench, CornerDownRight } from "lucide-react";
+import { ArrowLeft, Wrench, CornerDownRight, SquareTerminal } from "lucide-react";
 import { api, type Session } from "@/lib/api";
 
 interface Part {
@@ -63,7 +63,15 @@ function renderEntry(e: any): { role: string; parts: Part[] } | null {
   return { role, parts };
 }
 
-export function ThreadView({ session, onBack }: { session: Session | null; onBack: () => void }) {
+export function ThreadView({
+  session,
+  onBack,
+  onResume,
+}: {
+  session: Session | null;
+  onBack: () => void;
+  onResume?: () => void;
+}) {
   const [entries, setEntries] = useState<any[] | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -98,10 +106,19 @@ export function ThreadView({ session, onBack }: { session: Session | null; onBac
         <button onClick={onBack} className="p-1 rounded hover:bg-accent/50" title="Back">
           <ArrowLeft size={16} />
         </button>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <div className="text-sm font-medium truncate">{session.first_message || session.id}</div>
           <div className="text-[11px] text-muted-foreground truncate">{session.project_path}</div>
         </div>
+        {onResume && (
+          <button
+            onClick={onResume}
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs bg-white/5 hover:bg-white/10 shrink-0"
+            title="Open a new agent card running `claude --resume` for this session"
+          >
+            <SquareTerminal size={13} /> Resume in a card
+          </button>
+        )}
       </div>
       <div className="flex-1 overflow-auto p-4 space-y-3">
         {loading && <div className="text-sm text-muted-foreground">Loading…</div>}

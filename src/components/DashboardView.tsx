@@ -49,7 +49,13 @@ function StatusDot({ state, attention }: { state: string; attention: boolean }) 
  * read-only JSONL watcher (`status:update` events). The amber "needs you" state
  * is wired but only lights up once hook-based detection is enabled.
  */
-export function DashboardView({ onBack }: { onBack: () => void }) {
+export function DashboardView({
+  onBack,
+  onJump,
+}: {
+  onBack: () => void;
+  onJump?: (sessionId: string) => void;
+}) {
   const [sessions, setSessions] = useState<SessionStatus[]>([]);
   const [loading, setLoading] = useState(true);
   const [hooksOn, setHooksOn] = useState<boolean | null>(null);
@@ -160,6 +166,14 @@ export function DashboardView({ onBack }: { onBack: () => void }) {
           />
           tray badge
         </label>
+        <label className="flex items-center gap-1.5 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={prefs.notifyFinish}
+            onChange={(e) => updatePref({ notifyFinish: e.target.checked })}
+          />
+          notify when finished
+        </label>
       </div>
 
       <div className="flex-1 overflow-auto p-3 space-y-2">
@@ -172,7 +186,11 @@ export function DashboardView({ onBack }: { onBack: () => void }) {
         {sessions.map((s) => (
           <div
             key={s.session_id}
-            className="flex items-center gap-3 rounded-lg border border-border/50 bg-card px-3 py-2"
+            onClick={() => onJump?.(s.session_id)}
+            className={`flex items-center gap-3 rounded-lg border border-border/50 bg-card px-3 py-2 ${
+              onJump ? "cursor-pointer hover:border-primary/50 hover:bg-white/5" : ""
+            }`}
+            title={onJump ? "Jump to this agent's card" : undefined}
           >
             <StatusDot state={s.state} attention={s.attention} />
             <Bot size={16} className="text-muted-foreground shrink-0" />

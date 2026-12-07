@@ -4,10 +4,16 @@ export interface NoirPrefs {
   cardHighlight: boolean;
   notify: boolean;
   tray: boolean;
+  notifyFinish: boolean;
 }
 
 const KEY = "noir:prefs";
-const DEFAULTS: NoirPrefs = { cardHighlight: true, notify: true, tray: true };
+const DEFAULTS: NoirPrefs = {
+  cardHighlight: true,
+  notify: true,
+  tray: true,
+  notifyFinish: false,
+};
 
 export function getPrefs(): NoirPrefs {
   try {
@@ -26,6 +32,7 @@ export function pushPrefs(p: NoirPrefs) {
       notify_on_attention: p.notify,
       tray_badge: p.tray,
       card_highlight: p.cardHighlight,
+      notify_on_finish: p.notifyFinish,
     },
   }).catch(() => {});
 }

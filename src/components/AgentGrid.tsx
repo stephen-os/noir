@@ -14,6 +14,8 @@ interface Agent {
   cwd?: string;
   /** command typed into the shell on launch (default "claude") */
   initCommand?: string;
+  /** latest Claude session id (from hooks) — used to resume on restart */
+  sessionId?: string;
 }
 
 const NAMES = [
@@ -67,6 +69,8 @@ export function AgentGrid({
   const [attention, setAttention] = useState<Record<string, boolean>>({});
   const [cardHighlight, setCardHighlight] = useState(getPrefs().cardHighlight);
   const counter = useRef(0);
+  // Latest agents, for event handlers that must not re-subscribe on every change.
+  const agentsRef = useRef<Agent[]>(agents);
 
   useEffect(() => {
     api.getHomeDirectory().then(setHome).catch(() => {});
@@ -76,6 +80,7 @@ export function AgentGrid({
 
   // Persist the open agents so they come back on restart.
   useEffect(() => {
+    agentsRef.current = agents;
     try {
       localStorage.setItem("noir:agents", JSON.stringify(agents));
     } catch {
@@ -90,16 +95,43 @@ export function AgentGrid({
     }).catch(() => {});
   }, [agents]);
 
-  // Listen for per-agent needs-you signals + card-highlight pref changes.
+  // Listen for per-agent needs-you signals, session links, card-highlight pref
+  // changes, and jump-to-agent requests.
   useEffect(() => {
     const unAtt = listen<{ agentId: string; needs: boolean }>("agent:attention", (ev) => {
       setAttention((prev) => ({ ...prev, [ev.payload.agentId]: ev.payload.needs }));
     });
+    // Record each card's latest session so it reopens there on restart.
+    const unSess = listen<{ agentId: string; sessionId: string }>("agent:session", (ev) => {
+      const { agentId, sessionId } = ev.payload;
+      if (!sessionId) return;
+      setAgents((prev) =>
+        prev.map((a) =>
+          a.id === agentId && a.sessionId !== sessionId
+            ? { ...a, sessionId, initCommand: `claude --resume ${sessionId}` }
+            : a
+        )
+      );
+    });
     const onPrefs = () => setCardHighlight(getPrefs().cardHighlight);
     window.addEventListener("noir:prefs", onPrefs);
+    // Jump to a card by agent id or session id: focus + maximize it.
+    const onFocus = (e: Event) => {
+      const d = (e as CustomEvent).detail || {};
+      const match = agentsRef.current.find(
+        (a) => (d.agentId && a.id === d.agentId) || (d.sessionId && a.sessionId === d.sessionId)
+      );
+      if (match) {
+        setFocusedKey(match.key);
+        setMaximizedKey(match.key);
+      }
+    };
+    window.addEventListener("noir:focus-agent", onFocus as EventListener);
     return () => {
       unAtt.then((f) => f());
+      unSess.then((f) => f());
       window.removeEventListener("noir:prefs", onPrefs);
+      window.removeEventListener("noir:focus-agent", onFocus as EventListener);
     };
   }, []);
 
