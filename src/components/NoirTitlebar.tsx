@@ -85,7 +85,7 @@ export function NoirTitlebar({ active, onNavigate, onToggleSidebar, onToggleWidg
   return (
     <div
       data-tauri-drag-region
-      className="h-10 flex items-center justify-between bg-[#0a0a0c] border-b border-border/60 select-none"
+      className="h-10 flex items-center justify-between bg-background border-b border-border/60 select-none"
     >
       {/* Left: panel toggle + brand + destination icons */}
       <div className="flex items-center gap-1 pl-2 tauri-no-drag">

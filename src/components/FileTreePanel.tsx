@@ -106,7 +106,7 @@ export function FileTreePanel({
   }, []);
 
   return (
-    <div className="w-64 shrink-0 flex flex-col bg-[#09090b] border-r border-border/60">
+    <div className="w-64 shrink-0 flex flex-col bg-background border-r border-border/60">
       <div className="px-3 py-2 text-xs font-semibold text-muted-foreground tracking-wide">
         ~/.claude
       </div>

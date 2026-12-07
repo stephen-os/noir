@@ -2,6 +2,7 @@ import { useEffect, useState, lazy, Suspense } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { getPrefs, pushPrefs } from "@/lib/noirPrefs";
+import { logError } from "@/lib/logError";
 import { NoirTitlebar, type Destination, DESTS_WITH_PANEL } from "./NoirTitlebar";
 import { WorkspaceSidebar } from "./WorkspaceSidebar";
 import { FileTreePanel } from "./FileTreePanel";
@@ -114,12 +115,12 @@ export function NoirShell() {
   const showPanel = DESTS_WITH_PANEL.includes(dest) && !collapsed;
 
   return (
-    <div className="h-screen flex flex-col bg-[#0a0a0c] text-foreground overflow-hidden">
+    <div className="h-screen flex flex-col bg-background text-foreground overflow-hidden">
       <NoirTitlebar
         active={dest}
         onNavigate={setDest}
         onToggleSidebar={() => setCollapsed((c) => !c)}
-        onToggleWidget={() => invoke("toggle_floating").catch(() => {})}
+        onToggleWidget={() => invoke("toggle_floating").catch(logError("toggle_floating"))}
       />
       <div className="flex-1 flex min-h-0">
         {showPanel &&

@@ -165,7 +165,7 @@ export function WorkspaceSidebar({
     .sort((a, b) => Number(pinned.has(b.path)) - Number(pinned.has(a.path)));
 
   return (
-    <div className="w-64 shrink-0 flex flex-col bg-[#09090b] border-r border-border/60">
+    <div className="w-64 shrink-0 flex flex-col bg-background border-r border-border/60">
       <div className="flex items-center justify-between px-3 pt-2">
         <span className="text-xs font-semibold text-muted-foreground tracking-wide">
           Workspaces

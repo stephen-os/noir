@@ -5,6 +5,7 @@ import { listen } from "@tauri-apps/api/event";
 import { TerminalPane } from "./TerminalPane";
 import { api } from "@/lib/api";
 import { getPrefs } from "@/lib/noirPrefs";
+import { logError } from "@/lib/logError";
 
 interface Agent {
   key: string;
@@ -73,7 +74,7 @@ export function AgentGrid({
   const agentsRef = useRef<Agent[]>(agents);
 
   useEffect(() => {
-    api.getHomeDirectory().then(setHome).catch(() => {});
+    api.getHomeDirectory().then(setHome).catch(logError("getHomeDirectory"));
     counter.current = agents.length;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -92,7 +93,7 @@ export function AgentGrid({
   useEffect(() => {
     invoke("register_agents", {
       agents: agents.map((a) => ({ id: a.id, name: a.name })),
-    }).catch(() => {});
+    }).catch(logError("register_agents"));
   }, [agents]);
 
   // Listen for per-agent needs-you signals, session links, card-highlight pref
@@ -186,7 +187,7 @@ export function AgentGrid({
   };
 
   return (
-    <div className="h-full flex flex-col bg-[#0a0a0c]">
+    <div className="h-full flex flex-col bg-background">
       <div className="flex items-center gap-2 px-3 py-1.5 border-b border-border/50">
         <span className="text-xs text-muted-foreground truncate">
           {agents.length} agent{agents.length === 1 ? "" : "s"}
@@ -249,7 +250,7 @@ export function AgentGrid({
                 <div
                   key={a.key}
                   onPointerDown={() => setFocusedKey(a.key)}
-                  className={`${mode} flex flex-col rounded-lg border bg-[#0b0b0e] overflow-hidden ${
+                  className={`${mode} flex flex-col rounded-lg border bg-card overflow-hidden ${
                     needsYou
                       ? "border-amber-500/70"
                       : focused

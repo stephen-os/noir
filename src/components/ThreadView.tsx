@@ -101,7 +101,7 @@ export function ThreadView({
     .filter((m): m is { role: string; parts: Part[] } => m !== null);
 
   return (
-    <div className="h-full flex flex-col bg-[#0a0a0c]">
+    <div className="h-full flex flex-col bg-background">
       <div className="flex items-center gap-3 px-4 py-2 border-b border-border/50">
         <button onClick={onBack} className="p-1 rounded hover:bg-accent/50" title="Back">
           <ArrowLeft size={16} />
