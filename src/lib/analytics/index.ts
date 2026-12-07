@@ -17,7 +17,6 @@ export { ResourceMonitor, resourceMonitor } from './resourceMonitor';
 
 class AnalyticsService {
   private static instance: AnalyticsService;
-  private currentScreen: string = 'app_start';
 
   private constructor() {}
 
@@ -44,8 +43,8 @@ class AnalyticsService {
     // No-op: no analytics data is ever collected.
   }
 
-  setScreen(screenName: string): void {
-    this.currentScreen = screenName;
+  setScreen(_screenName: string): void {
+    // No-op: analytics disabled.
   }
 
   track(_eventName: EventName | string, _properties?: Record<string, any>): void {
