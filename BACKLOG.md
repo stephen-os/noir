@@ -4,7 +4,9 @@ Running list of planned work. Not in priority order within sections.
 
 ---
 
-## 1. New logo / brand art
+## 1. New logo / brand art — ✅ done
+Stephen supplied the noir detective-badge artwork; applied as the brand mark, favicon, and full icon set. Background made transparent (circular mask via `sharp`, regenerated icons with `tauri icon`). (commit `019a219`) Original generation tooling notes kept below for reference.
+
 Tooling: **`ink`** (`~/.local/bin/ink`, v0.4.0) → local ComfyUI (`127.0.0.1:8188`, SDXL).
 - Start server first: `ink comfy start` (`ink doctor` to verify); generate with `ink image "<prompt>"`.
 - Directions to try: `noir` wordmark; minimal `n` monogram; an agent-grid / terminal-cells motif; dark, high-contrast, modern developer-tool feel — near-black with a single accent (violet `#a78bfa` or amber `#f59e0b`, matching the app theme).
@@ -26,7 +28,7 @@ Prioritized; details in chat. Top of list:
 - ✅ Wired into the shell: **Usage/cost dashboard**, **MCP server manager**, **slash-commands manager**, **CLAUDE.md editor** (all via the sidebar footer), and the **saved-agent runner** (CCAgents is now the "Agent" top-nav mode — create / manage / run saved agents via its own inline execution view).
 - ⏳ **Checkpoints / timeline + diff** — DEFERRED. Coupled to opcode's *managed-session* streaming runtime (checkpoints are recorded during opcode's own `ClaudeCodeSession` streaming via `track_session_messages`). noir runs `claude` in a raw PTY, so no checkpoint data is produced → nothing to show. Needs a managed-session mode or a PTY-side checkpoint mechanism. Bigger effort.
 - ✅/n/a: "back-less views need back/title headers" — obsoleted by the IA redesign. The top icon-nav is always visible and highlights the active destination, so it IS the exit mechanism; the inherited views keep their own headers/back buttons. No change needed.
-- ⏳ **Theming-consistency pass** — the inherited views (CCAgents, Usage, MCP, slash-commands, CLAUDE.md editor) still use opcode's original styling, not noir's dark-card aesthetic. **Needs Stephen's eyes** — this is iterative visual work best done against the running app, not blind. Left for a review-together pass.
+- ✅ **Theming-consistency pass** — noir's own components (shell, titlebar, agent grid, workspace + file panels, thread view) hardcoded near-black hex that ignored the theme; now mapped to the semantic tokens (`bg-background`/`bg-card`) the inherited views use, so the whole app follows the dark/gray/light theme setting. (commit `4800f0b`) The inherited views keep opcode's theme tokens — which Stephen likes — so they're consistent by construction now.
 - ✅ Cleanup: pruned `AppContent` (folded away), `CustomTitlebar`, `TerminalsView`, `AgentsMode`, `FilesEditorView`, `MarkdownEditor`, plus dead variants `App.cleaned` / `ClaudeCodeSession.refactored` and the now-orphaned `TabContent`/`TabManager`. (commit `e407cea`)
 
 ### B. Make persistence real — resume conversations — ✅ done
@@ -38,11 +40,12 @@ Dashboard rows are clickable → switch to Code + `noir:focus-agent {sessionId}`
 ### D. Threads → active work — ✅ done
 Thread view has a "Resume in a card" button that opens a new agent running `claude --resume <session>` in that project. (commit `db6b1c5`)
 
-### E. Finish notifications + real tray — ✅ mostly
+### E. Finish notifications + real tray — ✅ done
 - ✅ Optional "notify when finished" desktop notification on Stop/SubagentStop (`notify_on_finish` pref + Dashboard toggle). (commit `db6b1c5`)
 - ✅ Tray left-click restores the main window. (commit `db6b1c5`)
-- ⏳ **Real painted tray-icon badge** (vs the current hover tooltip count) — needs icon compositing; not done.
-- ⏳ **Minimize-to-tray** — skipped: Tauri 2 has no clean `Minimized` window event, only a fragile `Resized`+`is_minimized` hack. Left out deliberately. Close-to-tray still works.
+- ✅ **Real painted tray-icon badge** — an amber dot is composited onto the tray icon (via the `image` crate) while agents need you, cleared when none do. (commit `4ecde8b`)
+- ✅ **Minimize-to-tray** — the custom titlebar's minimize button now hides to tray (restore via tray left-click or the Show menu item). Clean, no OS-minimize hook needed. Close-to-tray still works too. (commit `4ecde8b`)
+- ✅ **Tray → jump to a waiting agent** — a "Go to a waiting agent" tray item shows the window and focuses the first needs-you card. (commit `4ecde8b`)
 
 ### F. Remove dead code — ✅ done
 Pruned the dead components (see A). Lazy-loaded the non-default destinations (`React.lazy` + `Suspense`), splitting `editor-vendor` (1.7 MB), `syntax-vendor` (636 KB) and CodeMirror out of the initial bundle: main chunk ~1,524 KB → ~544 KB. (commits `e407cea`, `76858d1`)
@@ -52,7 +55,7 @@ Pruned the dead components (see A). Lazy-loaded the non-default destinations (`R
 
 ### H. Smaller
 - ✅ Replace-with-local agent import — already wired in CCAgents (`importAgentFromFile`, the Import menu item).
-- ⏳ Surface swallowed `invoke` errors (many `.catch(()=>{})`) — **not done**: broad, cross-cutting, and needs a chosen UX (toast vs inline). Left as a deliberate pass rather than a scattered sweep.
+- ✅ Surface swallowed `invoke` errors — added a `logError` helper + a global unhandledrejection/error listener; routed the meaningful silent catches through it (left best-effort/high-frequency ones quiet). (commit `87881cb`)
 - ⏳ Code-signing to kill the SmartScreen "unknown publisher" warning — **needs Stephen**: requires a code-signing certificate to obtain/provide.
 - ⏳ Non-Windows support — deferred (PowerShell shell + hook helper are Windows-only).
 
