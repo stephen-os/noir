@@ -1,4 +1,5 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { invoke } from "@tauri-apps/api/core";
 import {
   PanelLeft,
   Minus,
@@ -7,6 +8,7 @@ import {
   SquareTerminal,
   MessagesSquare,
   Bot,
+  Folders,
   FolderTree,
   BarChart3,
   Network,
@@ -19,6 +21,7 @@ import {
 import noirLogo from "../assets/noir-logo.png";
 
 export type Destination =
+  | "workspaces"
   | "code"
   | "threads"
   | "agents"
@@ -40,6 +43,7 @@ interface Props {
 }
 
 const PRIMARY: { id: Destination; icon: LucideIcon; label: string }[] = [
+  { id: "workspaces", icon: Folders, label: "Workspaces" },
   { id: "code", icon: SquareTerminal, label: "Code" },
   { id: "threads", icon: MessagesSquare, label: "Threads" },
   { id: "agents", icon: Bot, label: "Agents" },
@@ -118,8 +122,8 @@ export function NoirTitlebar({ active, onNavigate, onToggleSidebar, onToggleWidg
         </div>
         <div className="flex items-stretch">
           <button
-            onClick={stop(() => win.hide())}
-            title="Minimize to tray"
+            onClick={stop(() => invoke("minimize_main_window"))}
+            title="Minimize"
             className="w-11 flex items-center justify-center text-muted-foreground hover:bg-white/10 hover:text-foreground"
           >
             <Minus size={15} />

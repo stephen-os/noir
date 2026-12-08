@@ -859,6 +859,80 @@ fn get_project_sessions_blocking(project_id: String) -> Result<Vec<Session>, Str
     Ok(sessions)
 }
 
+/// Joins `name` onto `base`, rejecting anything that could escape `base`:
+/// empty names, `.`/`..`, and path separators. Both delete commands funnel
+/// through this so a crafted id can never reach outside ~/.claude/projects.
+fn safe_join(base: &PathBuf, name: &str) -> Result<PathBuf, String> {
+    if name.is_empty() || name == "." || name == ".." || name.contains('/') || name.contains('\\') {
+        return Err(format!("Invalid name: {name}"));
+    }
+    let joined = base.join(name);
+    // Defense in depth: the joined path must sit directly inside `base`.
+    if joined.parent() != Some(base.as_path()) {
+        return Err(format!("Path escapes base directory: {name}"));
+    }
+    Ok(joined)
+}
+
+/// Deletes a project's entire history — the ~/.claude/projects/<id> directory
+/// and all its session transcripts. Irreversible.
+#[tauri::command]
+pub async fn delete_project(project_id: String) -> Result<(), String> {
+    tokio::task::spawn_blocking(move || delete_project_blocking(project_id))
+        .await
+        .map_err(|e| format!("Failed to delete project: {}", e))?
+}
+
+fn delete_project_blocking(project_id: String) -> Result<(), String> {
+    let claude_dir = get_claude_dir().map_err(|e| e.to_string())?;
+    let target = safe_join(&claude_dir.join("projects"), &project_id)?;
+
+    if !target.is_dir() {
+        return Err(format!("Project directory not found: {}", project_id));
+    }
+
+    fs::remove_dir_all(&target)
+        .map_err(|e| format!("Failed to delete project directory: {}", e))?;
+
+    log::info!("Deleted project: {}", project_id);
+    Ok(())
+}
+
+/// Deletes a single session: its <id>.jsonl transcript and, best-effort, the
+/// matching ~/.claude/todos/<id>.json. Irreversible.
+#[tauri::command]
+pub async fn delete_session(project_id: String, session_id: String) -> Result<(), String> {
+    tokio::task::spawn_blocking(move || delete_session_blocking(project_id, session_id))
+        .await
+        .map_err(|e| format!("Failed to delete session: {}", e))?
+}
+
+fn delete_session_blocking(project_id: String, session_id: String) -> Result<(), String> {
+    let claude_dir = get_claude_dir().map_err(|e| e.to_string())?;
+    let project_dir = safe_join(&claude_dir.join("projects"), &project_id)?;
+
+    if !project_dir.is_dir() {
+        return Err(format!("Project directory not found: {}", project_id));
+    }
+
+    let session_file = safe_join(&project_dir, &format!("{session_id}.jsonl"))?;
+    if !session_file.is_file() {
+        return Err(format!("Session not found: {}", session_id));
+    }
+    fs::remove_file(&session_file)
+        .map_err(|e| format!("Failed to delete session file: {}", e))?;
+
+    // Best-effort: remove the now-orphaned todo file for this session.
+    if let Ok(todo_file) = safe_join(&claude_dir.join("todos"), &format!("{session_id}.json")) {
+        if todo_file.is_file() {
+            let _ = fs::remove_file(&todo_file);
+        }
+    }
+
+    log::info!("Deleted session {} from project {}", session_id, project_id);
+    Ok(())
+}
+
 /// Reads the Claude settings file
 #[tauri::command]
 pub async fn get_claude_settings() -> Result<ClaudeSettings, String> {

@@ -13,6 +13,9 @@ import type { Project, Session } from "@/lib/api";
 // Non-default destinations load on demand — this keeps the heavy editor/syntax
 // vendors (pulled in by Agents and Files) out of the initial bundle.
 const FileEditorMain = lazy(() => import("./FileEditorMain").then((m) => ({ default: m.FileEditorMain })));
+const WorkspacesManager = lazy(() =>
+  import("./WorkspacesManager").then((m) => ({ default: m.WorkspacesManager }))
+);
 const ThreadView = lazy(() => import("./ThreadView").then((m) => ({ default: m.ThreadView })));
 const DashboardView = lazy(() => import("./DashboardView").then((m) => ({ default: m.DashboardView })));
 const Settings = lazy(() => import("./Settings").then((m) => ({ default: m.Settings })));
@@ -50,6 +53,15 @@ export function NoirShell() {
     }
     return [];
   });
+  const [hiddenProjects, setHiddenProjects] = useState<Set<string>>(() => {
+    try {
+      const raw = localStorage.getItem("noir:hiddenProjects");
+      if (raw) return new Set(JSON.parse(raw) as string[]);
+    } catch {
+      /* ignore */
+    }
+    return new Set();
+  });
   const [session, setSession] = useState<Session | null>(null);
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
 
@@ -67,6 +79,13 @@ export function NoirShell() {
       /* ignore */
     }
   }, [extraWorkspaces]);
+  useEffect(() => {
+    try {
+      localStorage.setItem("noir:hiddenProjects", JSON.stringify([...hiddenProjects]));
+    } catch {
+      /* ignore */
+    }
+  }, [hiddenProjects]);
   useEffect(() => {
     pushPrefs(getPrefs());
   }, []);
@@ -90,6 +109,19 @@ export function NoirShell() {
   const removeWorkspace = (path: string) => {
     setExtraWorkspaces((w) => w.filter((p) => p !== path));
     setWorkspace((cur) => (cur?.path === path ? null : cur));
+  };
+
+  // Hide/show a ~/.claude project in the Code/Threads rail (never deletes it).
+  const toggleHiddenProject = (id: string) =>
+    setHiddenProjects((s) => {
+      const n = new Set(s);
+      n.has(id) ? n.delete(id) : n.add(id);
+      return n;
+    });
+
+  const openWorkspace = (p: Project) => {
+    setWorkspace(p);
+    setDest("code");
   };
 
   const pickWorkspace = async () => {
@@ -142,6 +174,7 @@ export function NoirShell() {
               activePath={workspace?.path}
               activeSessionId={session?.id}
               extraWorkspaces={extraWorkspaces}
+              hiddenProjects={hiddenProjects}
               onSelect={setWorkspace}
               onAddWorkspace={addWorkspace}
               onRemoveWorkspace={removeWorkspace}
@@ -167,6 +200,16 @@ export function NoirShell() {
                 </div>
               }
             >
+          {dest === "workspaces" && (
+            <WorkspacesManager
+              extraWorkspaces={extraWorkspaces}
+              hiddenProjects={hiddenProjects}
+              onAddWorkspace={addWorkspace}
+              onRemoveWorkspace={removeWorkspace}
+              onToggleHidden={toggleHiddenProject}
+              onOpen={openWorkspace}
+            />
+          )}
           {dest === "threads" && (
             <ThreadView
               session={session}

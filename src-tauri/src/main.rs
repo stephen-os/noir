@@ -17,6 +17,7 @@ use commands::agents::{
 };
 use commands::claude::{
     cancel_claude_execution, check_claude_version, continue_claude_code, create_project,
+    delete_project, delete_session,
     execute_claude_code, find_claude_md_files, get_claude_session_output, get_claude_settings,
     get_home_directory, get_hooks_config, get_project_sessions, get_system_prompt,
     list_directory_contents, list_projects, list_running_claude_sessions, load_session_history,
@@ -57,6 +58,21 @@ use tauri::{Emitter, Manager};
 
 #[cfg(target_os = "macos")]
 use window_vibrancy::{apply_vibrancy, NSVisualEffectMaterial};
+
+/// Minimize the main window. When the system tray is active, hide to the tray
+/// so the app keeps running in the background (left-click the tray icon to
+/// restore); otherwise fall back to a normal taskbar minimize, so the window is
+/// never stranded with no way to bring it back.
+#[tauri::command]
+fn minimize_main_window(app: tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        if app.tray_by_id("main-tray").is_some() {
+            let _ = window.hide();
+        } else {
+            let _ = window.minimize();
+        }
+    }
+}
 
 fn main() {
     // Initialize logger
@@ -153,7 +169,7 @@ fn main() {
             let quit_item = MenuItem::with_id(app, "quit", "Quit noir", true, None::<&str>)?;
             let tray_menu =
                 Menu::with_items(app, &[&show_item, &focus_item, &widget_item, &quit_item])?;
-            let _tray = TrayIconBuilder::with_id("main-tray")
+            if let Err(e) = TrayIconBuilder::with_id("main-tray")
                 .icon(
                     app.default_window_icon()
                         .cloned()
@@ -201,7 +217,10 @@ fn main() {
                         }
                     }
                 })
-                .build(app)?;
+                .build(app)
+            {
+                log::error!("Failed to create system tray: {e}");
+            }
 
             // Close-to-tray: hide the main window instead of quitting, so agents
             // and the status watcher keep running in the background. Quit via the
@@ -257,6 +276,8 @@ fn main() {
             list_projects,
             create_project,
             get_project_sessions,
+            delete_project,
+            delete_session,
             get_home_directory,
             get_claude_settings,
             open_new_session,
@@ -354,6 +375,8 @@ fn main() {
             install_status_hooks,
             uninstall_status_hooks,
             status_hooks_installed,
+            // Window controls
+            minimize_main_window,
             // Floating status widget
             toggle_floating,
             // Screenshot snip
