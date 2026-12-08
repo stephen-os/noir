@@ -7,6 +7,7 @@ import {
   ChevronDown,
   MessageSquare,
   Star,
+  Search,
   X,
 } from "lucide-react";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -16,6 +17,8 @@ interface Props {
   activePath?: string;
   activeSessionId?: string;
   extraWorkspaces?: string[];
+  /** project ids hidden from the rail via the Workspaces tab */
+  hiddenProjects?: Set<string>;
   onSelect: (p: Project) => void;
   onAddWorkspace: (path: string) => void;
   /** remove a picked (extra) folder from the rail */
@@ -60,6 +63,7 @@ export function WorkspaceSidebar({
   activePath,
   activeSessionId,
   extraWorkspaces,
+  hiddenProjects,
   onSelect,
   onAddWorkspace,
   onRemoveWorkspace,
@@ -73,10 +77,16 @@ export function WorkspaceSidebar({
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [pinned, setPinned] = useState<Set<string>>(() => loadSet("noir:pinnedWorkspaces"));
   const [onlyPinned, setOnlyPinned] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [query, setQuery] = useState("");
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
   useEffect(() => {
-    api.listProjects().then(setProjects).catch(() => setProjects([]));
+    const refresh = () => api.listProjects().then(setProjects).catch(() => setProjects([]));
+    refresh();
+    // Deletes/changes from the Workspaces tab ask the rail to re-read.
+    window.addEventListener("noir:projects-changed", refresh);
+    return () => window.removeEventListener("noir:projects-changed", refresh);
   }, []);
 
   useEffect(() => {
@@ -157,11 +167,14 @@ export function WorkspaceSidebar({
   // folders stay on top; hidden rows drop out; then pins float to the top.
   const projectPaths = new Set(projects.map((p) => p.path));
   const extras = (extraWorkspaces ?? []).filter((p) => !projectPaths.has(p));
+  const q = query.trim().toLowerCase();
   const rows: Row[] = [
-    ...extras.map((p) => ({ path: p, isProject: false })),
-    ...projects.map((p) => ({ path: p.path, isProject: true, project: p })),
+    ...extras.map((p): Row => ({ path: p, isProject: false })),
+    ...projects.map((p): Row => ({ path: p.path, isProject: true, project: p })),
   ]
+    .filter((r) => !(r.isProject && r.project && hiddenProjects?.has(r.project.id)))
     .filter((r) => !onlyPinned || pinned.has(r.path))
+    .filter((r) => !q || baseName(r.path).toLowerCase().includes(q) || r.path.toLowerCase().includes(q))
     .sort((a, b) => Number(pinned.has(b.path)) - Number(pinned.has(a.path)));
 
   return (
@@ -171,6 +184,21 @@ export function WorkspaceSidebar({
           Workspaces
         </span>
         <div className="flex items-center gap-0.5">
+          <button
+            onClick={() =>
+              setSearching((v) => {
+                const next = !v;
+                if (!next) setQuery("");
+                return next;
+              })
+            }
+            className={`p-0.5 rounded hover:bg-white/10 ${
+              searching ? "bg-white/10 text-foreground" : "text-muted-foreground"
+            }`}
+            title="Search workspaces"
+          >
+            <Search size={13} />
+          </button>
           <button
             onClick={() => setOnlyPinned((v) => !v)}
             className={`p-0.5 rounded hover:bg-white/10 ${
@@ -189,6 +217,38 @@ export function WorkspaceSidebar({
           </button>
         </div>
       </div>
+      {searching && (
+        <div className="px-3 pt-1.5">
+          <div className="relative">
+            <Search
+              size={12}
+              className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+            />
+            <input
+              autoFocus
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  setQuery("");
+                  setSearching(false);
+                }
+              }}
+              placeholder="Filter workspaces…"
+              className="w-full bg-white/5 rounded-md pl-7 pr-7 py-1 text-xs outline-none focus:bg-white/10 placeholder:text-muted-foreground/60"
+            />
+            {query && (
+              <button
+                onClick={() => setQuery("")}
+                title="Clear"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 rounded hover:bg-white/10 text-muted-foreground"
+              >
+                <X size={11} />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
       <div className="px-3 pb-1.5 text-[10px] text-muted-foreground/60">
         double-click → open terminal
       </div>
@@ -196,7 +256,11 @@ export function WorkspaceSidebar({
       <div className="flex-1 overflow-auto px-1">
         {rows.length === 0 && (
           <div className="px-2 py-1 text-xs text-muted-foreground">
-            {onlyPinned ? "No pinned workspaces." : "No workspaces yet — use + to open a folder."}
+            {q
+              ? `No workspaces match “${query.trim()}”.`
+              : onlyPinned
+              ? "No pinned workspaces."
+              : "No workspaces yet — use + to open a folder."}
           </div>
         )}
 
