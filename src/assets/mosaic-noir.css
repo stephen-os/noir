@@ -1,0 +1,54 @@
+/* noir theme for react-mosaic (no Blueprint). Appearance only — the structural
+   layout (tile/split positioning, drop targets) comes from the library's own
+   react-mosaic-component.css, imported before this file. Scoped to .noir-mosaic
+   so it only touches the agent grid. */
+
+.noir-mosaic.mosaic {
+  background: var(--color-background);
+}
+
+/* Each agent window */
+.noir-mosaic .mosaic-window {
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  overflow: hidden;
+  box-shadow: none;
+}
+.noir-mosaic .mosaic-window-toolbar {
+  height: auto;
+  min-height: 0;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 0;
+}
+.noir-mosaic .mosaic-window-body {
+  background: var(--color-card);
+}
+
+/* Resize handles: hide the library's default black bar, light the thin line. */
+.noir-mosaic .mosaic-split {
+  background: none;
+}
+.noir-mosaic .mosaic-split:hover {
+  background: none;
+}
+.noir-mosaic .mosaic-split .mosaic-split-line {
+  background: var(--color-border);
+  transition: background 0.1s;
+}
+.noir-mosaic .mosaic-split:hover .mosaic-split-line,
+.noir-mosaic .mosaic-split.-preview .mosaic-split-line {
+  background: var(--color-primary);
+}
+
+/* Drop zones shown while dragging a window to split/relocate. */
+.noir-mosaic .drop-target {
+  background: color-mix(in oklch, var(--color-primary) 10%, transparent);
+  border: 1px solid transparent;
+  transition: background 0.1s, border-color 0.1s;
+}
+.noir-mosaic .drop-target.drop-target-hover {
+  background: color-mix(in oklch, var(--color-primary) 22%, transparent);
+  border-color: var(--color-primary);
+}

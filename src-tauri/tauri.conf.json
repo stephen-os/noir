@@ -20,7 +20,8 @@
         "shadow": true,
         "center": true,
         "resizable": true,
-        "alwaysOnTop": false
+        "alwaysOnTop": false,
+        "dragDropEnabled": false
       }
     ],
     "security": {
