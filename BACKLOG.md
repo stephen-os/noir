@@ -2,7 +2,7 @@
 
 Running list of planned work. Not in priority order within sections.
 
-**Status (2026-12-08): six new ideas open** (see *New ideas* below). Everything in sections 1–3 is either ✅ done or ✗ deliberately won't-do (checkpoints, code-signing, non-Windows — see rationale inline). Shipped through **v0.1.1** (released on GitHub). New ideas go below as they come up.
+**Status (2026-12-09): seven new ideas open** (see *New ideas* below). Everything in sections 1–3 is either ✅ done or ✗ deliberately won't-do (checkpoints, code-signing, non-Windows — see rationale inline). Shipped through **v0.1.1** (released on GitHub). New ideas go below as they come up.
 
 ---
 
@@ -98,6 +98,13 @@ Remove the rounded corners on the app window — Stephen wants square/straight w
 ### 9. Remove rounding from the terminal cards
 Remove the rounded corners on the agent/terminal cards too — square corners to match the squared-off window
 (see #8).
+
+### 10. Remove dead opcode leftovers in tests and build scripts
+- `src-tauri/tests/TESTS_COMPLETE.md` is a stale opcode doc. It describes a 58-test suite (real-Claude tests,
+  `claude_real.rs`, …), but none of those tests are in the tree. The only Rust tests are the unit tests in
+  `src-tauri/src/commands/claude.rs`.
+- The `build:executables*` scripts in `package.json` call `scripts/fetch-and-build.js`, which doesn't exist.
+  `build:dmg` builds a macOS bundle, which is dead given the non-Windows won't-do.
 
 ---
 
