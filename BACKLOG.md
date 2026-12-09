@@ -2,7 +2,7 @@
 
 Running list of planned work. Not in priority order within sections.
 
-**Status (2026-12-07): fully resolved.** Every item is either ✅ done or ✗ deliberately won't-do (checkpoints, code-signing, non-Windows — see rationale inline). Nothing open. Shipped through **v0.1.1** (released on GitHub). New ideas go below as they come up.
+**Status (2026-12-08): six new ideas open** (see *New ideas* below). Everything in sections 1–3 is either ✅ done or ✗ deliberately won't-do (checkpoints, code-signing, non-Windows — see rationale inline). Shipped through **v0.1.1** (released on GitHub). New ideas go below as they come up.
 
 ---
 
@@ -60,6 +60,44 @@ Pruned the dead components (see A). Lazy-loaded the non-default destinations (`R
 - ✅ Surface swallowed `invoke` errors — added a `logError` helper + a global unhandledrejection/error listener; routed the meaningful silent catches through it (left best-effort/high-frequency ones quiet). (commit `87881cb`)
 - ✗ Code-signing to kill the SmartScreen "unknown publisher" warning — WON'T DO (Stephen's call). Private tool he installs himself; "Run anyway" once is fine. Revisit only if noir is ever distributed widely (Azure Trusted Signing or an OV/EV cert then).
 - ✗ Non-Windows support — WON'T DO (Stephen doesn't need it). PowerShell shell + hook helper are Windows-only by design.
+
+---
+
+## New ideas (2026-12-08)
+
+### 4. Workspaces should be a live view of available projects
+Right now the Workspaces list doesn't update dynamically — it's a static snapshot. It should behave as a
+**live view** of the projects actually available on disk. In particular, if a project folder is deleted (or
+otherwise goes missing), it should drop off the Workspaces list rather than lingering as a stale/dead entry.
+(Applies to both `~/.claude/projects` history rows and picked folders in `noir:extraWorkspaces`.)
+
+### 5. Rename the in-app title to "Noir" (capital N)
+Update the in-app representation of the name to **Noir**. The repo/folder stays `noir`; only the app's
+displayed name changes to the capitalized "Noir" (titlebar brand, window title, about/NFO, anywhere the name
+is shown to the user).
+
+### 6. Docker setup for dev/test environments
+Set up Docker for the app so we get a **dev database** and explicit control over the **dev vs. test**
+environments. Goal: reproducible, isolated environments instead of relying on local machine state.
+
+Second (and equally important) reason: test against a **simulated / throwaway `~/.claude`** instead of the
+real one. noir actively reads and *writes* the live `~/.claude` — it merges hook entries into
+`~/.claude/settings.json`, writes `~/.noir/hooks/*`, and tails `~/.claude/projects/*.jsonl` — so dev/test runs
+currently risk "messing with" Stephen's actual Claude config. A containerized environment should mount or
+seed a fake `~/.claude` (and `~/.noir`) so testing never touches the real one.
+
+### 7. Show the agent's current mode on the card footer
+Display which mode the agent is in — **auto**, **plan**, or **accept edits** — on the footer of each agent
+card, so it's visible at a glance which permission mode a card is running in.
+(Note: cards are raw PTYs with no managed stream, so detecting the live mode — which the user toggles in-session
+with Shift+Tab — will need a detection mechanism, likely parsing the terminal output.)
+
+### 8. Remove the window rounding
+Remove the rounded corners on the app window — Stephen wants square/straight window corners instead.
+
+### 9. Remove rounding from the terminal cards
+Remove the rounded corners on the agent/terminal cards too — square corners to match the squared-off window
+(see #8).
 
 ---
 
