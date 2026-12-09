@@ -31,6 +31,8 @@ temp_lib/
 .cursor/
 AGENTS.md
 CLAUDE.md
+# ...but the dev-VM seed fixture CLAUDE.md is intentionally shipped/tracked.
+!fixtures/claude/CLAUDE.md
 *_TASK.md
 
 # Claude project-specific files
