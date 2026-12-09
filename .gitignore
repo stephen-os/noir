@@ -30,9 +30,9 @@ temp_lib/
 
 .cursor/
 AGENTS.md
-CLAUDE.md
-# ...but the dev-VM seed fixture CLAUDE.md is intentionally shipped/tracked.
-!fixtures/claude/CLAUDE.md
+# CLAUDE.md is tracked in this repo on purpose — un-ignore it even if a global
+# gitignore (core.excludesfile) excludes it.
+!CLAUDE.md
 *_TASK.md
 
 # Claude project-specific files
