@@ -76,7 +76,9 @@ if (Get-Command rustup -ErrorAction SilentlyContinue) {
 }
 
 # Claude Code CLI — the app shells out to `claude`, and the Rust tests need it on PATH.
-if (Get-Command npm -ErrorAction SilentlyContinue) {
+if (Get-Command claude -ErrorAction SilentlyContinue) {
+    Write-Host ">> claude already on PATH; skipping npm install" -ForegroundColor Cyan
+} elseif (Get-Command npm -ErrorAction SilentlyContinue) {
     npm install -g '@anthropic-ai/claude-code'
 } else {
     Write-Warning "npm not on PATH yet; open a new shell and run: npm install -g @anthropic-ai/claude-code"
