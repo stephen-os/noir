@@ -1,6 +1,5 @@
 pub mod agents;
 pub mod claude;
-pub mod floating;
 pub mod hooks;
 pub mod mcp;
 pub mod proxy;
