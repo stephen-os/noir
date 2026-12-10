@@ -113,7 +113,9 @@ pub fn install_status_hooks() -> Result<(), String> {
     let hooks_obj = hooks.as_object_mut().unwrap();
 
     for event in HOOK_EVENTS {
-        let arr = hooks_obj.entry(event.to_string()).or_insert_with(|| json!([]));
+        let arr = hooks_obj
+            .entry(event.to_string())
+            .or_insert_with(|| json!([]));
         if !arr.is_array() {
             *arr = json!([]);
         }
@@ -204,7 +206,10 @@ mod tests {
         );
         assert_eq!(
             noir_part,
-            vec![json!({ "matcher": "m", "hooks": [noir.clone()] }), json!({ "hooks": [noir] })]
+            vec![
+                json!({ "matcher": "m", "hooks": [noir.clone()] }),
+                json!({ "hooks": [noir] })
+            ]
         );
     }
 

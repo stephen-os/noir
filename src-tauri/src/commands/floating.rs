@@ -20,19 +20,15 @@ pub fn toggle_floating_window(app: &AppHandle) {
         return;
     }
 
-    let _ = WebviewWindowBuilder::new(
-        app,
-        FLOATING_LABEL,
-        WebviewUrl::App("index.html".into()),
-    )
-    .title("Noir")
-    .inner_size(300.0, 220.0)
-    .min_inner_size(220.0, 140.0)
-    .decorations(false)
-    .always_on_top(true)
-    .skip_taskbar(true)
-    .resizable(true)
-    .build();
+    let _ = WebviewWindowBuilder::new(app, FLOATING_LABEL, WebviewUrl::App("index.html".into()))
+        .title("Noir")
+        .inner_size(300.0, 220.0)
+        .min_inner_size(220.0, 140.0)
+        .decorations(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .resizable(true)
+        .build();
 }
 
 #[tauri::command]

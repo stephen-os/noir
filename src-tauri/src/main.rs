@@ -7,23 +7,21 @@ mod process;
 
 use commands::agents::{
     cleanup_finished_processes, create_agent, delete_agent, execute_agent, export_agent,
-    export_agent_to_file, get_agent,
-    get_agent_run, get_agent_run_with_real_time_metrics, get_claude_binary_path,
-    get_live_session_output, get_session_output, get_session_status, import_agent,
-    import_agent_from_file, init_database, kill_agent_session,
-    list_agent_runs, list_agent_runs_with_metrics, list_agents, list_claude_installations,
-    list_running_sessions, load_agent_session_history, set_claude_binary_path,
-    stream_session_output, update_agent, AgentDb,
+    export_agent_to_file, get_agent, get_agent_run, get_agent_run_with_real_time_metrics,
+    get_claude_binary_path, get_live_session_output, get_session_output, get_session_status,
+    import_agent, import_agent_from_file, init_database, kill_agent_session, list_agent_runs,
+    list_agent_runs_with_metrics, list_agents, list_claude_installations, list_running_sessions,
+    load_agent_session_history, set_claude_binary_path, stream_session_output, update_agent,
+    AgentDb,
 };
 use commands::claude::{
     cancel_claude_execution, check_claude_version, continue_claude_code, create_project,
-    delete_project, delete_session, existing_dirs,
-    execute_claude_code, find_claude_md_files, get_claude_session_output, get_claude_settings,
-    get_home_directory, get_hooks_config, get_project_sessions, get_system_prompt,
-    list_directory_contents, list_projects, list_running_claude_sessions, load_session_history,
-    open_new_session, read_claude_md_file, resume_claude_code, save_claude_md_file,
-    save_claude_settings, save_system_prompt, search_files, update_hooks_config,
-    validate_hook_command, ClaudeProcessState,
+    delete_project, delete_session, execute_claude_code, existing_dirs, find_claude_md_files,
+    get_claude_session_output, get_claude_settings, get_home_directory, get_hooks_config,
+    get_project_sessions, get_system_prompt, list_directory_contents, list_projects,
+    list_running_claude_sessions, load_session_history, open_new_session, read_claude_md_file,
+    resume_claude_code, save_claude_md_file, save_claude_settings, save_system_prompt,
+    search_files, update_hooks_config, validate_hook_command, ClaudeProcessState,
 };
 use commands::mcp::{
     mcp_add, mcp_add_from_claude_desktop, mcp_add_json, mcp_get, mcp_get_server_status, mcp_list,
@@ -31,25 +29,25 @@ use commands::mcp::{
     mcp_serve, mcp_test_connection,
 };
 
+use commands::floating::toggle_floating;
+use commands::hooks::{install_status_hooks, status_hooks_installed, uninstall_status_hooks};
 use commands::proxy::{apply_proxy_settings, get_proxy_settings, save_proxy_settings};
+use commands::screenshot::capture_snip;
+use commands::status::{
+    get_agent_statuses, get_noir_prefs, register_agents, set_noir_prefs, spawn_hook_watcher,
+    spawn_status_watcher, StatusState,
+};
 use commands::storage::{
     storage_delete_row, storage_execute_sql, storage_insert_row, storage_list_tables,
     storage_read_table, storage_reset_database, storage_update_row,
-};
-use commands::usage::{
-    get_session_stats, get_usage_by_date_range, get_usage_details, get_usage_stats,
 };
 use commands::terminal::{
     terminal_close, terminal_create, terminal_list, terminal_resize, terminal_write,
     TerminalRegistry,
 };
-use commands::status::{
-    get_agent_statuses, get_noir_prefs, register_agents, set_noir_prefs, spawn_hook_watcher,
-    spawn_status_watcher, StatusState,
+use commands::usage::{
+    get_session_stats, get_usage_by_date_range, get_usage_details, get_usage_stats,
 };
-use commands::hooks::{install_status_hooks, status_hooks_installed, uninstall_status_hooks};
-use commands::floating::toggle_floating;
-use commands::screenshot::capture_snip;
 use process::ProcessRegistryState;
 use std::sync::Mutex;
 use tauri::menu::{Menu, MenuItem};
@@ -190,10 +188,20 @@ fn main() {
 
             // System tray + background behavior.
             let show_item = MenuItem::with_id(app, "show", "Show Noir", true, None::<&str>)?;
-            let focus_item =
-                MenuItem::with_id(app, "focus_needs_you", "Go to a waiting agent", true, None::<&str>)?;
-            let widget_item =
-                MenuItem::with_id(app, "toggle_widget", "Toggle status widget", true, None::<&str>)?;
+            let focus_item = MenuItem::with_id(
+                app,
+                "focus_needs_you",
+                "Go to a waiting agent",
+                true,
+                None::<&str>,
+            )?;
+            let widget_item = MenuItem::with_id(
+                app,
+                "toggle_widget",
+                "Toggle status widget",
+                true,
+                None::<&str>,
+            )?;
             let quit_item = MenuItem::with_id(app, "quit", "Quit Noir", true, None::<&str>)?;
             let tray_menu =
                 Menu::with_items(app, &[&show_item, &focus_item, &widget_item, &quit_item])?;
@@ -219,9 +227,10 @@ fn main() {
                         }
                         // Tell the UI to jump to the first agent that's waiting.
                         if let Some(state) = app.try_state::<StatusState>() {
-                            let aid = state.agent_attention.lock().ok().and_then(|m| {
-                                m.iter().find(|(_, &v)| v).map(|(k, _)| k.clone())
-                            });
+                            let aid =
+                                state.agent_attention.lock().ok().and_then(|m| {
+                                    m.iter().find(|(_, &v)| v).map(|(k, _)| k.clone())
+                                });
                             if let Some(aid) = aid {
                                 let _ = app.emit("tray:focus-needs-you", aid);
                             }

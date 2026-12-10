@@ -209,7 +209,10 @@ pub fn get_agent_statuses(state: State<'_, StatusState>) -> Result<Vec<SessionSt
 
 /// Frontend registers the current agent cards so notifications can use their names.
 #[tauri::command]
-pub fn register_agents(state: State<'_, StatusState>, agents: Vec<AgentInfo>) -> Result<(), String> {
+pub fn register_agents(
+    state: State<'_, StatusState>,
+    agents: Vec<AgentInfo>,
+) -> Result<(), String> {
     if let Ok(mut names) = state.agent_names.lock() {
         names.clear();
         for a in agents {
@@ -235,7 +238,11 @@ pub fn get_noir_prefs(state: State<'_, StatusState>) -> Result<NoirPrefs, String
 fn update_tray_attention(app: &AppHandle, count: usize) {
     if let Some(tray) = app.tray_by_id("main-tray") {
         let tip = if count > 0 {
-            format!("Noir — {} agent{} need you", count, if count == 1 { "" } else { "s" })
+            format!(
+                "Noir — {} agent{} need you",
+                count,
+                if count == 1 { "" } else { "s" }
+            )
         } else {
             "Noir".to_string()
         };
@@ -354,7 +361,10 @@ pub fn spawn_hook_watcher(app: AppHandle) {
                     let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
                         continue;
                     };
-                    let event = v.get("hook_event_name").and_then(|x| x.as_str()).unwrap_or("");
+                    let event = v
+                        .get("hook_event_name")
+                        .and_then(|x| x.as_str())
+                        .unwrap_or("");
                     let needs = match event {
                         "Notification" => true,
                         "Stop" | "SubagentStop" | "UserPromptSubmit" | "PreToolUse" => false,

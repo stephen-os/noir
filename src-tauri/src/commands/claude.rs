@@ -1,3 +1,4 @@
+use super::hooks::split_noir_groups;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -9,7 +10,6 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::process::{Child, Command};
 use tokio::sync::Mutex;
-use super::hooks::split_noir_groups;
 
 /// Global state to track current Claude process
 pub struct ClaudeProcessState {
@@ -935,8 +935,7 @@ fn delete_session_blocking(project_id: String, session_id: String) -> Result<(),
     if !session_file.is_file() {
         return Err(format!("Session not found: {}", session_id));
     }
-    fs::remove_file(&session_file)
-        .map_err(|e| format!("Failed to delete session file: {}", e))?;
+    fs::remove_file(&session_file).map_err(|e| format!("Failed to delete session file: {}", e))?;
 
     // Best-effort: remove the now-orphaned todo file for this session.
     if let Ok(todo_file) = safe_join(&claude_dir.join("todos"), &format!("{session_id}.json")) {
@@ -2178,7 +2177,10 @@ mod tests {
     fn settings_patch_keeps_keys_it_does_not_mention() {
         let mut s = json!({ "model": "opus", "hooks": { "Stop": [] }, "verbose": false });
         merge_settings_patch(&mut s, patch(json!({ "verbose": true }))).unwrap();
-        assert_eq!(s, json!({ "model": "opus", "hooks": { "Stop": [] }, "verbose": true }));
+        assert_eq!(
+            s,
+            json!({ "model": "opus", "hooks": { "Stop": [] }, "verbose": true })
+        );
     }
 
     #[test]
@@ -2187,8 +2189,11 @@ mod tests {
             "allow": ["Read"], "deny": [], "ask": ["Bash"],
             "defaultMode": "plan", "additionalDirectories": ["C:/work"]
         }});
-        merge_settings_patch(&mut s, patch(json!({ "permissions": { "allow": ["Read", "Edit"] } })))
-            .unwrap();
+        merge_settings_patch(
+            &mut s,
+            patch(json!({ "permissions": { "allow": ["Read", "Edit"] } })),
+        )
+        .unwrap();
         assert_eq!(
             s["permissions"],
             json!({ "allow": ["Read", "Edit"], "deny": [], "ask": ["Bash"],
@@ -2198,7 +2203,8 @@ mod tests {
 
     #[test]
     fn settings_patch_null_removes_key() {
-        let mut s = json!({ "apiKeyHelper": "x", "permissions": { "allow": [], "deny": ["Bash"] } });
+        let mut s =
+            json!({ "apiKeyHelper": "x", "permissions": { "allow": [], "deny": ["Bash"] } });
         merge_settings_patch(
             &mut s,
             patch(json!({ "apiKeyHelper": null, "permissions": { "deny": null } })),
@@ -2210,14 +2216,22 @@ mod tests {
     #[test]
     fn settings_patch_replaces_env_wholesale() {
         let mut s = json!({ "env": { "OLD": "1", "KEEP": "2" } });
-        merge_settings_patch(&mut s, patch(json!({ "env": { "KEEP": "2", "EMPTY": "" } }))).unwrap();
+        merge_settings_patch(
+            &mut s,
+            patch(json!({ "env": { "KEEP": "2", "EMPTY": "" } })),
+        )
+        .unwrap();
         assert_eq!(s["env"], json!({ "KEEP": "2", "EMPTY": "" }));
     }
 
     #[test]
     fn settings_patch_creates_permissions_when_missing() {
         let mut s = json!({});
-        merge_settings_patch(&mut s, patch(json!({ "permissions": { "allow": ["Read"] } }))).unwrap();
+        merge_settings_patch(
+            &mut s,
+            patch(json!({ "permissions": { "allow": ["Read"] } })),
+        )
+        .unwrap();
         assert_eq!(s, json!({ "permissions": { "allow": ["Read"] } }));
     }
 
@@ -2237,8 +2251,14 @@ mod tests {
             "SessionStart": [user_group("echo hi")],
             "Stop": [user_group("old")]
         });
-        let merged = merge_hooks_config(Some(&existing), patch(json!({ "Stop": [user_group("new")] })));
-        assert_eq!(merged["UserPromptSubmit"], json!([noir_group("UserPromptSubmit")]));
+        let merged = merge_hooks_config(
+            Some(&existing),
+            patch(json!({ "Stop": [user_group("new")] })),
+        );
+        assert_eq!(
+            merged["UserPromptSubmit"],
+            json!([noir_group("UserPromptSubmit")])
+        );
         assert_eq!(merged["SessionStart"], json!([user_group("echo hi")]));
         assert_eq!(merged["Stop"], json!([user_group("new")]));
     }
@@ -2257,7 +2277,10 @@ mod tests {
             Some(&existing),
             patch(json!({ "Stop": [user_group("mine"), noir_group("Stop")] })),
         );
-        assert_eq!(merged["Stop"], json!([user_group("mine"), noir_group("Stop")]));
+        assert_eq!(
+            merged["Stop"],
+            json!([user_group("mine"), noir_group("Stop")])
+        );
     }
 
     #[test]
@@ -2278,11 +2301,16 @@ mod tests {
         ]});
         // The editor hides noir's command; the user deleted userX.
         let deleted = merge_hooks_config(Some(&existing), patch(json!({ "Stop": [] })));
-        assert_eq!(deleted["Stop"], json!([{ "matcher": "m", "hooks": [noir_cmd.clone()] }]));
+        assert_eq!(
+            deleted["Stop"],
+            json!([{ "matcher": "m", "hooks": [noir_cmd.clone()] }])
+        );
         // The user edited userX instead: no duplicate of the old command.
         let edited = merge_hooks_config(
             Some(&existing),
-            patch(json!({ "Stop": [{ "matcher": "m", "hooks": [{ "type": "command", "command": "userY" }] }] })),
+            patch(
+                json!({ "Stop": [{ "matcher": "m", "hooks": [{ "type": "command", "command": "userY" }] }] }),
+            ),
         );
         assert_eq!(
             edited["Stop"],
@@ -2314,8 +2342,13 @@ mod tests {
     #[test]
     fn settings_patch_removal_keeps_the_remaining_order() {
         let mut s: serde_json::Value =
-            serde_json::from_str(r#"{"a":1,"b":2,"c":3,"permissions":{"x":1,"y":2,"z":3}}"#).unwrap();
-        merge_settings_patch(&mut s, patch(json!({ "a": null, "permissions": { "x": null } }))).unwrap();
+            serde_json::from_str(r#"{"a":1,"b":2,"c":3,"permissions":{"x":1,"y":2,"z":3}}"#)
+                .unwrap();
+        merge_settings_patch(
+            &mut s,
+            patch(json!({ "a": null, "permissions": { "x": null } })),
+        )
+        .unwrap();
         assert_eq!(
             serde_json::to_string(&s).unwrap(),
             r#"{"b":2,"c":3,"permissions":{"y":2,"z":3}}"#
