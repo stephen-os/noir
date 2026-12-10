@@ -39,17 +39,20 @@ pub struct SessionStatus {
     pub attention: bool,
 }
 
+/// Title and message count of each transcript, keyed by path and recomputed only
+/// when the file's modified time or size changes.
+type ScanCache = HashMap<PathBuf, (u64, u64, String, usize)>;
+
 #[derive(Default)]
 pub struct StatusState {
-    pub sessions: Arc<Mutex<Vec<SessionStatus>>>,
+    /// Per-transcript cache for [`scan_statuses`].
+    scan_cache: Arc<Mutex<ScanCache>>,
     /// session_id -> needs-attention (drives the dashboard; all sessions).
     pub attention: Arc<Mutex<HashMap<String, bool>>>,
     /// noir agent card id -> needs-attention (drives per-card highlight).
     pub agent_attention: Arc<Mutex<HashMap<String, bool>>>,
     /// noir agent card id -> display name (for notifications).
     pub agent_names: Arc<Mutex<HashMap<String, String>>>,
-    /// noir agent card id -> latest Claude session_id (drives resume + jump-to-agent).
-    pub agent_sessions: Arc<Mutex<HashMap<String, String>>>,
 }
 
 #[derive(Deserialize)]
@@ -109,15 +112,25 @@ fn count_lines(path: &Path) -> usize {
         .unwrap_or(0)
 }
 
-pub fn scan_statuses() -> Vec<SessionStatus> {
+/// Every session under ~/.claude/projects, newest first. Reads the files, so call
+/// it off the async runtime ([`snapshot`]).
+pub fn scan_statuses(cache: &Mutex<ScanCache>) -> Vec<SessionStatus> {
+    match claude_projects_dir() {
+        Some(projects) => scan_projects(&projects, cache),
+        None => Vec::new(),
+    }
+}
+
+fn scan_projects(projects: &Path, cache: &Mutex<ScanCache>) -> Vec<SessionStatus> {
     let mut out = Vec::new();
-    let Some(projects) = claude_projects_dir() else {
-        return out;
-    };
     let now = now_ms();
-    let Ok(entries) = std::fs::read_dir(&projects) else {
+    let Ok(entries) = std::fs::read_dir(projects) else {
         return out;
     };
+    let mut cache = cache
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let mut seen = ScanCache::new();
     for proj in entries.flatten() {
         let proj_path = proj.path();
         if !proj_path.is_dir() {
@@ -139,9 +152,10 @@ pub fn scan_statuses() -> Vec<SessionStatus> {
                 .file_stem()
                 .map(|s| s.to_string_lossy().to_string())
                 .unwrap_or_default();
-            let modified_ms = f
-                .metadata()
-                .ok()
+            let meta = f.metadata().ok();
+            let len = meta.as_ref().map(|m| m.len()).unwrap_or(0);
+            let modified_ms = meta
+                .as_ref()
                 .and_then(|m| m.modified().ok())
                 .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
                 .map(|d| d.as_millis() as u64)
@@ -151,23 +165,36 @@ pub fn scan_statuses() -> Vec<SessionStatus> {
             } else {
                 AgentState::Idle
             };
+            let (title, message_count) = match cache.get(&p) {
+                Some((m, l, title, count)) if *m == modified_ms && *l == len => {
+                    (title.clone(), *count)
+                }
+                _ => (first_message_title(&p), count_lines(&p)),
+            };
+            seen.insert(p.clone(), (modified_ms, len, title.clone(), message_count));
             out.push(SessionStatus {
                 session_id,
                 project: project_name.clone(),
-                title: first_message_title(&p),
+                title,
                 last_modified_ms: modified_ms,
-                message_count: count_lines(&p),
+                message_count,
                 state,
                 attention: false,
             });
         }
     }
+    *cache = seen;
     out.sort_by(|a, b| b.last_modified_ms.cmp(&a.last_modified_ms));
     out
 }
 
-fn snapshot_with_attention(state: &StatusState) -> Vec<SessionStatus> {
-    let mut snap = scan_statuses();
+/// All session statuses, scanned on the blocking pool, with the sessions the
+/// hooks flagged as needing attention marked.
+async fn snapshot(state: &StatusState) -> Vec<SessionStatus> {
+    let cache = state.scan_cache.clone();
+    let mut snap = tauri::async_runtime::spawn_blocking(move || scan_statuses(&cache))
+        .await
+        .unwrap_or_default();
     if let Ok(att) = state.attention.lock() {
         for s in &mut snap {
             if let Some(&a) = att.get(&s.session_id) {
@@ -179,12 +206,10 @@ fn snapshot_with_attention(state: &StatusState) -> Vec<SessionStatus> {
 }
 
 #[tauri::command]
-pub fn get_agent_statuses(state: State<'_, StatusState>) -> Result<Vec<SessionStatus>, String> {
-    let snapshot = snapshot_with_attention(&state);
-    if let Ok(mut guard) = state.sessions.lock() {
-        *guard = snapshot.clone();
-    }
-    Ok(snapshot)
+pub async fn get_agent_statuses(
+    state: State<'_, StatusState>,
+) -> Result<Vec<SessionStatus>, String> {
+    Ok(snapshot(&state).await)
 }
 
 /// Frontend registers the current agent cards so notifications can use their names.
@@ -273,10 +298,7 @@ pub fn spawn_status_watcher(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         loop {
             if let Some(state) = app.try_state::<StatusState>() {
-                let snapshot = snapshot_with_attention(&state);
-                if let Ok(mut guard) = state.sessions.lock() {
-                    *guard = snapshot.clone();
-                }
+                let snapshot = snapshot(&state).await;
                 let _ = app.emit("status:update", &snapshot);
             }
             tokio::time::sleep(Duration::from_secs(SCAN_INTERVAL_SECS)).await;
@@ -335,7 +357,6 @@ pub fn spawn_hook_watcher(app: AppHandle) {
             {
                 let mut sess_att = state.attention.lock().ok();
                 let mut agent_att = state.agent_attention.lock().ok();
-                let mut agent_sess = state.agent_sessions.lock().ok();
                 for line in buf.lines() {
                     let line = line.trim();
                     if line.is_empty() {
@@ -367,9 +388,6 @@ pub fn spawn_hook_watcher(app: AppHandle) {
                             }
                             agent_events.push((aid.to_string(), needs));
                             if !sid.is_empty() {
-                                if let Some(m) = agent_sess.as_mut() {
-                                    m.insert(aid.to_string(), sid.to_string());
-                                }
                                 session_links.push((aid.to_string(), sid.to_string()));
                             }
                             if event == "Stop" || event == "SubagentStop" {
@@ -435,12 +453,55 @@ pub fn spawn_hook_watcher(app: AppHandle) {
             }
 
             if session_changed {
-                let snapshot = snapshot_with_attention(&state);
-                if let Ok(mut guard) = state.sessions.lock() {
-                    *guard = snapshot.clone();
-                }
+                let snapshot = snapshot(&state).await;
                 let _ = app.emit("status:update", &snapshot);
             }
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+
+    fn write_session(dir: &Path, lines: &[&str]) {
+        let mut f = std::fs::File::create(dir.join("s1.jsonl")).unwrap();
+        for l in lines {
+            writeln!(f, "{l}").unwrap();
+        }
+    }
+
+    #[test]
+    fn scan_reads_title_and_count_and_rereads_changed_files() {
+        let tmp = tempfile::TempDir::new().unwrap();
+        let proj = tmp.path().join("C--work-app");
+        std::fs::create_dir_all(&proj).unwrap();
+        let first = r#"{"message":{"role":"user","content":"Fix the build"}}"#;
+        write_session(&proj, &[first, "{}"]);
+
+        let cache = Mutex::new(ScanCache::new());
+        let s = &scan_projects(tmp.path(), &cache)[0];
+        assert_eq!(
+            (s.session_id.as_str(), s.title.as_str(), s.message_count),
+            ("s1", "Fix the build", 2)
+        );
+
+        // A changed file (here: a different size) is read again, not served from the cache.
+        write_session(&proj, &[first, "{}", "{}"]);
+        assert_eq!(scan_projects(tmp.path(), &cache)[0].message_count, 3);
+    }
+
+    #[test]
+    fn scan_forgets_deleted_transcripts() {
+        let tmp = tempfile::TempDir::new().unwrap();
+        let proj = tmp.path().join("p");
+        std::fs::create_dir_all(&proj).unwrap();
+        write_session(&proj, &["{}"]);
+        let cache = Mutex::new(ScanCache::new());
+        assert_eq!(scan_projects(tmp.path(), &cache).len(), 1);
+        std::fs::remove_file(proj.join("s1.jsonl")).unwrap();
+        assert!(scan_projects(tmp.path(), &cache).is_empty());
+        assert!(cache.lock().unwrap().is_empty());
+    }
 }
