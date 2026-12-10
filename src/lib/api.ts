@@ -359,6 +359,14 @@ export const api = {
   },
 
   /**
+   * Returns the subset of the given paths that are existing directories
+   * @param paths - Folder paths to check
+   */
+  async existingDirs(paths: string[]): Promise<string[]> {
+    return apiCall<string[]>("existing_dirs", { paths });
+  },
+
+  /**
    * Lists all projects in the ~/.claude/projects directory
    * @returns Promise resolving to an array of projects
    */

@@ -728,6 +728,21 @@ fn list_projects_blocking() -> Result<Vec<Project>, String> {
     Ok(projects)
 }
 
+/// Returns the subset of `paths` that are existing directories, so the UI can
+/// drop workspaces whose folder was deleted or moved.
+#[tauri::command]
+pub async fn existing_dirs(paths: Vec<String>) -> Result<Vec<String>, String> {
+    // Off the async runtime: a missing network drive can stall `is_dir`.
+    tokio::task::spawn_blocking(move || {
+        paths
+            .into_iter()
+            .filter(|p| std::path::Path::new(p).is_dir())
+            .collect()
+    })
+    .await
+    .map_err(|e| format!("Failed to check paths: {}", e))
+}
+
 /// Creates a new project for the given directory path
 #[tauri::command]
 pub async fn create_project(path: String) -> Result<Project, String> {

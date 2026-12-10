@@ -57,7 +57,8 @@ type Row = { path: string; isProject: boolean; project?: Project };
  * thread); double-click = open a terminal (in the workspace / resuming the
  * conversation). Rows can be pinned (sort to top), filtered (pinned-only), and
  * removed — picked folders drop from the rail, ~/.claude projects hide from the
- * view (their session history is never touched).
+ * view (their session history is never touched). The list is live: rows whose
+ * folder no longer exists on disk drop off until it comes back.
  */
 export function WorkspaceSidebar({
   activePath,
@@ -72,6 +73,8 @@ export function WorkspaceSidebar({
   onResumeInTerminal,
 }: Props) {
   const [projects, setProjects] = useState<Project[]>([]);
+  /** paths checked and found not to exist on disk (deleted/moved folders) */
+  const [missing, setMissing] = useState<Set<string>>(new Set());
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [sessions, setSessions] = useState<Record<string, Session[]>>({});
   const [loadingId, setLoadingId] = useState<string | null>(null);
@@ -81,13 +84,43 @@ export function WorkspaceSidebar({
   const [query, setQuery] = useState("");
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
+  // Live view: re-read projects every few seconds and on focus (skipped while
+  // the window is hidden), so new projects appear and the folder check below
+  // re-runs.
   useEffect(() => {
-    const refresh = () => api.listProjects().then(setProjects).catch(() => setProjects([]));
+    const refresh = () => {
+      if (document.hidden) return;
+      api.listProjects().then(setProjects).catch(() => setProjects([]));
+    };
     refresh();
+    const timer = setInterval(refresh, 5000);
+    window.addEventListener("focus", refresh);
     // Deletes/changes from the Workspaces tab ask the rail to re-read.
     window.addEventListener("noir:projects-changed", refresh);
-    return () => window.removeEventListener("noir:projects-changed", refresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("noir:projects-changed", refresh);
+    };
   }, []);
+
+  // Rows whose folder no longer exists drop off; they come back if the folder
+  // does. Nothing is deleted (history, pins and picked folders are kept).
+  useEffect(() => {
+    const paths = [...projects.map((p) => p.path), ...(extraWorkspaces ?? [])];
+    let stale = false;
+    api
+      .existingDirs(paths)
+      .then((found) => {
+        if (stale) return;
+        const ok = new Set(found);
+        setMissing(new Set(paths.filter((p) => !ok.has(p))));
+      })
+      .catch(() => {});
+    return () => {
+      stale = true;
+    };
+  }, [projects, extraWorkspaces]);
 
   useEffect(() => {
     try {
@@ -172,6 +205,7 @@ export function WorkspaceSidebar({
     ...extras.map((p): Row => ({ path: p, isProject: false })),
     ...projects.map((p): Row => ({ path: p.path, isProject: true, project: p })),
   ]
+    .filter((r) => !missing.has(r.path))
     .filter((r) => !(r.isProject && r.project && hiddenProjects?.has(r.project.id)))
     .filter((r) => !onlyPinned || pinned.has(r.path))
     .filter((r) => !q || baseName(r.path).toLowerCase().includes(q) || r.path.toLowerCase().includes(q))

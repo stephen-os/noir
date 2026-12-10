@@ -17,7 +17,7 @@ use commands::agents::{
 };
 use commands::claude::{
     cancel_claude_execution, check_claude_version, continue_claude_code, create_project,
-    delete_project, delete_session,
+    delete_project, delete_session, existing_dirs,
     execute_claude_code, find_claude_md_files, get_claude_session_output, get_claude_settings,
     get_home_directory, get_hooks_config, get_project_sessions, get_system_prompt,
     list_directory_contents, list_projects, list_running_claude_sessions, load_session_history,
@@ -307,6 +307,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             // Claude & Project Management
             list_projects,
+            existing_dirs,
             create_project,
             get_project_sessions,
             delete_project,
