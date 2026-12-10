@@ -2,7 +2,7 @@
 
 Running list of planned work. Not in priority order within sections.
 
-**Status (2026-12-09): #4 (rail), #5, #8, #9, #10 and #11 done; #6 and #7 won't-do; #4's Workspaces-tab question open** (see *New ideas* below). Everything in sections 1–3 is either ✅ done or ✗ deliberately won't-do (checkpoints, code-signing, non-Windows — see rationale inline). Shipped through **v0.1.1** (released on GitHub). New ideas go below as they come up.
+**Status (2026-12-09): #4, #5, #8, #9, #10 and #11 done; #6 and #7 won't-do; nothing open** (see *New ideas* below). Everything in sections 1–3 is either ✅ done or ✗ deliberately won't-do (checkpoints, code-signing, non-Windows — see rationale inline). Shipped through **v0.1.1** (released on GitHub). New ideas go below as they come up.
 
 ---
 
@@ -65,12 +65,12 @@ Pruned the dead components (see A). Lazy-loaded the non-default destinations (`R
 
 ## New ideas (2026-12-08)
 
-### 4. Workspaces should be a live view of available projects — ✅ done (rail)
+### 4. Workspaces should be a live view of available projects — ✅ done
 ✅ The Workspaces rail re-reads projects every 5s and on window focus (paused while hidden) and drops rows whose
 folder no longer exists, for both `~/.claude` projects and picked folders. Nothing is deleted: history, pins and
 `noir:extraWorkspaces` are kept, and a restored folder reappears. (commit `d68d6d5`)
-Open question: the **Workspaces tab** still lists projects with missing folders, because that's where their
-history can be deleted. Should it hide them too, or mark them "folder missing"?
+✅ The **Workspaces tab** keeps those rows (it's where orphaned history gets cleaned up) but marks them "folder
+missing" and disables Open; Delete history still works. Rail and tab share `useLiveProjects`. (commit `c74d9a3`)
 
 Right now the Workspaces list doesn't update dynamically — it's a static snapshot. It should behave as a
 **live view** of the projects actually available on disk. In particular, if a project folder is deleted (or
@@ -132,7 +132,9 @@ Remove the rounded corners on the agent/terminal cards too — square corners to
 The bottom terminal row (e.g. Claude Code's mode line) rendered on top of the card footer, depending on the
 card's size. Cause: xterm's FitAddon measures the container's border-box height but subtracts only the `.xterm`
 element's padding, so the 8px padding on `.noir-term` made it fit one row too many. The padding now lives on
-`.xterm`. Verified at several window heights. (commit `9ff06ab`)
+`.xterm`. Verified at several window heights. (commit `9ff06ab`) That exposed xterm's black viewport in the
+padding as a frame around the terminal; the viewport now uses the theme background, so the card looks as before.
+(commit `f73336e`)
 
 ---
 
