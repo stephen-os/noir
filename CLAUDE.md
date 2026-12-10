@@ -35,8 +35,6 @@ cd src-tauri; cargo test   # Rust unit tests (currently only in commands/claude.
 
 - After changing UI code, re-run `npm run build`. The Rust side rebuilds on `tauri dev`.
 - There is no frontend test framework.
-- `npm run build:executables*` and `build:dmg` are dead opcode leftovers (`scripts/fetch-and-build.js` doesn't exist). Don't use them.
-- `src-tauri/tests/TESTS_COMPLETE.md` is a stale opcode doc. The tests it describes aren't in the tree.
 - Version bump: `scripts/bump-version.sh <version>` (bash). Version lives in `package.json`, `src-tauri/tauri.conf.json`, and `Cargo.toml`.
 
 ## Architecture map
