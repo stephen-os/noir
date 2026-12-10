@@ -8,7 +8,7 @@ use std::cmp::Ordering;
 use std::path::PathBuf;
 
 /// Type of Claude installation
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, specta::Type)]
 pub enum InstallationType {
     /// System-installed binary
     System,
@@ -17,7 +17,7 @@ pub enum InstallationType {
 }
 
 /// Represents a Claude installation with metadata
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct ClaudeInstallation {
     /// Full path to the Claude binary
     pub path: String,

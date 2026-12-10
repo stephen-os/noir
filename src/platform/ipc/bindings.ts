@@ -6,6 +6,128 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 
 /** Commands */
 export const commands = {
+	/** Lists all projects in the ~/.claude/projects directory */
+	listProjects: (options?: InvokeOptions) => __TAURI_INVOKE<Project[]>("list_projects", undefined, options),
+	/**
+	 * Returns the subset of `paths` that are existing directories, so the UI can
+	 * drop workspaces whose folder was deleted or moved.
+	 */
+	existingDirs: (paths: string[], options?: InvokeOptions) => __TAURI_INVOKE<string[]>("existing_dirs", { paths }, options),
+	/** Gets sessions for a specific project */
+	getProjectSessions: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<Session[]>("get_project_sessions", { projectId }, options),
+	/**
+	 * Deletes a project's entire history — the ~/.claude/projects/<id> directory
+	 * and all its session transcripts. Irreversible.
+	 */
+	deleteProject: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_project", { projectId }, options),
+	/**
+	 * Deletes a single session: its <id>.jsonl transcript and, best-effort, the
+	 * matching ~/.claude/todos/<id>.json. Irreversible.
+	 */
+	deleteSession: (projectId: string, sessionId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_session", { projectId, sessionId }, options),
+	/** Gets the user's home directory path */
+	getHomeDirectory: (options?: InvokeOptions) => __TAURI_INVOKE<string>("get_home_directory", undefined, options),
+	/** Reads the Claude settings file */
+	getClaudeSettings: (options?: InvokeOptions) => __TAURI_INVOKE<ClaudeSettings>("get_claude_settings", undefined, options),
+	/**
+	 * Merges the keys the user changed into ~/.claude/settings.json and returns the
+	 * merged settings. The file is re-read first, so changes made since the editor
+	 * loaded it (by Claude Code or noir's hooks) are kept.
+	 */
+	saveClaudeSettings: (patch: { [key in string]: Value }, options?: InvokeOptions) => __TAURI_INVOKE<Value>("save_claude_settings", { patch }, options),
+	/** Reads a specific CLAUDE.md file by its absolute path */
+	readClaudeMdFile: (filePath: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("read_claude_md_file", { filePath }, options),
+	/** Saves a specific CLAUDE.md file by its absolute path */
+	saveClaudeMdFile: (filePath: string, content: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("save_claude_md_file", { filePath, content }, options),
+	/** Loads the JSONL history for a specific session */
+	loadSessionHistory: (sessionId: string, projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<Value[]>("load_session_history", { sessionId, projectId }, options),
+	/** Lists files and directories in a given path */
+	listDirectoryContents: (directoryPath: string, options?: InvokeOptions) => __TAURI_INVOKE<FileEntry[]>("list_directory_contents", { directoryPath }, options),
+	/** Search for files and directories matching a pattern */
+	searchFiles: (basePath: string, query: string, options?: InvokeOptions) => __TAURI_INVOKE<FileEntry[]>("search_files", { basePath, query }, options),
+	/** Gets hooks configuration from settings at specified scope */
+	getHooksConfig: (scope: string, projectPath: string | null, options?: InvokeOptions) => __TAURI_INVOKE<Value>("get_hooks_config", { scope, projectPath }, options),
+	/** Updates hooks configuration in settings at specified scope */
+	updateHooksConfig: (scope: string, hooks: { [key in string]: Value }, projectPath: string | null, options?: InvokeOptions) => __TAURI_INVOKE<string>("update_hooks_config", { scope, hooks, projectPath }, options),
+	/** List all agents */
+	listAgents: (options?: InvokeOptions) => __TAURI_INVOKE<Agent[]>("list_agents", undefined, options),
+	/** Create a new agent */
+	createAgent: (name: string, icon: string, systemPrompt: string, defaultTask: string | null, model: string | null, enableFileRead: boolean | null, enableFileWrite: boolean | null, enableNetwork: boolean | null, hooks: string | null, options?: InvokeOptions) => __TAURI_INVOKE<Agent>("create_agent", { name, icon, systemPrompt, defaultTask, model, enableFileRead, enableFileWrite, enableNetwork, hooks }, options),
+	/** Update an existing agent */
+	updateAgent: (id: number, name: string, icon: string, systemPrompt: string, defaultTask: string | null, model: string | null, enableFileRead: boolean | null, enableFileWrite: boolean | null, enableNetwork: boolean | null, hooks: string | null, options?: InvokeOptions) => __TAURI_INVOKE<Agent>("update_agent", { id, name, icon, systemPrompt, defaultTask, model, enableFileRead, enableFileWrite, enableNetwork, hooks }, options),
+	/** Delete an agent */
+	deleteAgent: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_agent", { id }, options),
+	/** Execute a CC agent with streaming output */
+	executeAgent: (agentId: number, projectPath: string, task: string, model: string | null, options?: InvokeOptions) => __TAURI_INVOKE<number>("execute_agent", { agentId, projectPath, task, model }, options),
+	/** List agent runs (optionally filtered by agent_id) */
+	listAgentRuns: (agentId: number | null, options?: InvokeOptions) => __TAURI_INVOKE<AgentRun[]>("list_agent_runs", { agentId }, options),
+	/** Get a single agent run by ID */
+	getAgentRun: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<AgentRun>("get_agent_run", { id }, options),
+	/** List all currently running agent sessions */
+	listRunningSessions: (options?: InvokeOptions) => __TAURI_INVOKE<AgentRun[]>("list_running_sessions", undefined, options),
+	/** Kill a running agent session */
+	killAgentSession: (runId: number, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("kill_agent_session", { runId }, options),
+	/** Get real-time output for a running session by reading its JSONL file with live output fallback */
+	getSessionOutput: (runId: number, options?: InvokeOptions) => __TAURI_INVOKE<string>("get_session_output", { runId }, options),
+	/** Stream real-time session output by watching the JSONL file */
+	streamSessionOutput: (runId: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("stream_session_output", { runId }, options),
+	/**
+	 * Load agent session history from JSONL file
+	 * Similar to Claude Code's load_session_history, but searches across all project directories
+	 */
+	loadAgentSessionHistory: (sessionId: string, options?: InvokeOptions) => __TAURI_INVOKE<Value[]>("load_agent_session_history", { sessionId }, options),
+	/** Get the stored Claude binary path from settings */
+	getClaudeBinaryPath: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("get_claude_binary_path", undefined, options),
+	/** Set the Claude binary path in settings */
+	setClaudeBinaryPath: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_claude_binary_path", { path }, options),
+	/** List all available Claude installations on the system */
+	listClaudeInstallations: (options?: InvokeOptions) => __TAURI_INVOKE<ClaudeInstallation[]>("list_claude_installations", undefined, options),
+	/** Export agent to file with native dialog */
+	exportAgentToFile: (id: number, filePath: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("export_agent_to_file", { id, filePath }, options),
+	/** Import agent from file */
+	importAgentFromFile: (filePath: string, options?: InvokeOptions) => __TAURI_INVOKE<Agent>("import_agent_from_file", { filePath }, options),
+	/** Usage totals for the last `days` days (all time when omitted) */
+	getUsageStats: (days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<UsageStats>("get_usage_stats", { days }, options),
+	/** Usage totals between two dates */
+	getUsageByDateRange: (startDate: string, endDate: string, options?: InvokeOptions) => __TAURI_INVOKE<UsageStats>("get_usage_by_date_range", { startDate, endDate }, options),
+	/** Usage per project, optionally limited to a date range and ordered */
+	getSessionStats: (since: string | null, until: string | null, order: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ProjectUsage[]>("get_session_stats", { since, until, order }, options),
+	/** Adds a new MCP server */
+	mcpAdd: (name: string, transport: string, command: string | null, args: string[], env: { [key in string]: string }, url: string | null, scope: string, options?: InvokeOptions) => __TAURI_INVOKE<AddServerResult>("mcp_add", { name, transport, command, args, env, url, scope }, options),
+	/** Lists all configured MCP servers */
+	mcpList: (options?: InvokeOptions) => __TAURI_INVOKE<MCPServer[]>("mcp_list", undefined, options),
+	/** Removes an MCP server */
+	mcpRemove: (name: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("mcp_remove", { name }, options),
+	/** Adds an MCP server from JSON configuration */
+	mcpAddJson: (name: string, jsonConfig: string, scope: string, options?: InvokeOptions) => __TAURI_INVOKE<AddServerResult>("mcp_add_json", { name, jsonConfig, scope }, options),
+	/** Imports MCP servers from Claude Desktop */
+	mcpAddFromClaudeDesktop: (scope: string, options?: InvokeOptions) => __TAURI_INVOKE<ImportResult>("mcp_add_from_claude_desktop", { scope }, options),
+	/** Tests connection to an MCP server */
+	mcpTestConnection: (name: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("mcp_test_connection", { name }, options),
+	/** List all tables in the database */
+	storageListTables: (options?: InvokeOptions) => __TAURI_INVOKE<TableInfo[]>("storage_list_tables", undefined, options),
+	/** Read table data with pagination */
+	storageReadTable: (tableName: string, page: number, pageSize: number, searchQuery: string | null, options?: InvokeOptions) => __TAURI_INVOKE<TableData>("storage_read_table", { tableName, page, pageSize, searchQuery }, options),
+	/** Update a row in a table */
+	storageUpdateRow: (tableName: string, primaryKeyValues: { [key in string]: Value }, updates: { [key in string]: Value }, options?: InvokeOptions) => __TAURI_INVOKE<null>("storage_update_row", { tableName, primaryKeyValues, updates }, options),
+	/** Delete a row from a table */
+	storageDeleteRow: (tableName: string, primaryKeyValues: { [key in string]: Value }, options?: InvokeOptions) => __TAURI_INVOKE<null>("storage_delete_row", { tableName, primaryKeyValues }, options),
+	/** Insert a new row into a table */
+	storageInsertRow: (tableName: string, values: { [key in string]: Value }, options?: InvokeOptions) => __TAURI_INVOKE<number>("storage_insert_row", { tableName, values }, options),
+	/** Execute a raw SQL query */
+	storageExecuteSql: (query: string, options?: InvokeOptions) => __TAURI_INVOKE<QueryResult>("storage_execute_sql", { query }, options),
+	/** Reset the entire database (with confirmation) */
+	storageResetDatabase: (options?: InvokeOptions) => __TAURI_INVOKE<null>("storage_reset_database", undefined, options),
+	/** Discover all custom slash commands */
+	slashCommandsList: (projectPath: string | null, options?: InvokeOptions) => __TAURI_INVOKE<SlashCommand[]>("slash_commands_list", { projectPath }, options),
+	/** Create or update a slash command */
+	slashCommandSave: (scope: string, name: string, namespace: string | null, content: string, description: string | null, allowedTools: string[], projectPath: string | null, previousId: string | null, options?: InvokeOptions) => __TAURI_INVOKE<SlashCommand>("slash_command_save", { scope, name, namespace, content, description, allowedTools, projectPath, previousId }, options),
+	/** Delete a slash command */
+	slashCommandDelete: (commandId: string, projectPath: string | null, options?: InvokeOptions) => __TAURI_INVOKE<string>("slash_command_delete", { commandId, projectPath }, options),
+	/** Get the proxy settings */
+	getProxySettings: (options?: InvokeOptions) => __TAURI_INVOKE<ProxySettings>("get_proxy_settings", undefined, options),
+	/** Save the proxy settings and apply them to noir and every process it starts */
+	saveProxySettings: (settings: ProxySettings, options?: InvokeOptions) => __TAURI_INVOKE<null>("save_proxy_settings", { settings }, options),
 	/** Spawn a new PTY terminal. If `command` is None, the platform default shell is used. */
 	terminalCreate: (id: string, cwd: string | null, command: string | null, args: string[] | null, initCommand: string | null, noirAgentId: string | null, cols: number | null, rows: number | null, onEvent: Channel<TerminalEvent>, options?: InvokeOptions) => __TAURI_INVOKE<null>("terminal_create", { id, cwd, command, args, initCommand, noirAgentId, cols, rows, onEvent }, options),
 	/** Write user input (keystrokes) to a terminal. */
@@ -14,6 +136,28 @@ export const commands = {
 	terminalResize: (id: string, rows: number, cols: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("terminal_resize", { id, rows, cols }, options),
 	/** Kill a terminal and remove it from the registry. */
 	terminalClose: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("terminal_close", { id }, options),
+	getAgentStatuses: (options?: InvokeOptions) => __TAURI_INVOKE<SessionStatus[]>("get_agent_statuses", undefined, options),
+	/** Frontend registers the current agent cards so notifications can use their names. */
+	registerAgents: (agents: AgentInfo[], options?: InvokeOptions) => __TAURI_INVOKE<null>("register_agents", { agents }, options),
+	/** Saves the notification preferences to prefs.json. */
+	setNoirPrefs: (prefs: NotificationPrefs, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_noir_prefs", { prefs }, options),
+	/** The notification preferences from prefs.json. */
+	getNoirPrefs: (options?: InvokeOptions) => __TAURI_INVOKE<NotificationPrefs>("get_noir_prefs", undefined, options),
+	/** Installs noir's status hooks into ~/.claude/settings.json. */
+	installStatusHooks: (options?: InvokeOptions) => __TAURI_INVOKE<null>("install_status_hooks", undefined, options),
+	/** Removes noir's status hooks, leaving every other hook in place. */
+	uninstallStatusHooks: (options?: InvokeOptions) => __TAURI_INVOKE<null>("uninstall_status_hooks", undefined, options),
+	/** Whether noir's status hooks are in ~/.claude/settings.json. */
+	statusHooksInstalled: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("status_hooks_installed", undefined, options),
+	/**
+	 * Minimize the main window. When the system tray is active, hide to the tray
+	 * so the app keeps running in the background (left-click the tray icon to
+	 * restore); otherwise fall back to a normal taskbar minimize, so the window is
+	 * never stranded with no way to bring it back.
+	 */
+	minimizeMainWindow: (options?: InvokeOptions) => __TAURI_INVOKE<void>("minimize_main_window", undefined, options),
+	toggleFloating: (options?: InvokeOptions) => __TAURI_INVOKE<null>("toggle_floating", undefined, options),
+	captureSnip: (options?: InvokeOptions) => __TAURI_INVOKE<string>("capture_snip", undefined, options),
 };
 
 /** Built-in Tauri events */
@@ -53,6 +197,288 @@ export const tauriEvents = {
 };
 
 /* Types */
+/**  Result of adding a server */
+export type AddServerResult = {
+	success: boolean,
+	message: string,
+	server_name?: string | null,
+};
+
+/**  Represents a CC Agent stored in the database */
+export type Agent = {
+	id?: number | null,
+	name: string,
+	icon: string,
+	system_prompt: string,
+	default_task?: string | null,
+	model: string,
+	enable_file_read: boolean,
+	enable_file_write: boolean,
+	enable_network: boolean,
+	hooks?: string | null,
+	created_at: string,
+	updated_at: string,
+};
+
+export type AgentInfo = {
+	id: string,
+	name: string,
+};
+
+/**  Represents an agent execution run */
+export type AgentRun = {
+	id?: number | null,
+	agent_id: number,
+	agent_name: string,
+	agent_icon: string,
+	task: string,
+	model: string,
+	project_path: string,
+	session_id: string,
+	status: string,
+	pid?: number | null,
+	process_started_at?: string | null,
+	created_at: string,
+	completed_at?: string | null,
+};
+
+export type AgentState = "active" | "idle";
+
+/**  Represents a Claude installation with metadata */
+export type ClaudeInstallation = {
+	/**  Full path to the Claude binary */
+	path: string,
+	/**  Version string if available */
+	version?: string | null,
+	/**  Source of discovery (e.g., "nvm", "system", "homebrew", "which") */
+	source: string,
+	/**  Type of installation */
+	installation_type: InstallationType,
+};
+
+/**  Represents the settings from ~/.claude/settings.json */
+export type ClaudeSettings = Value;
+
+/**  Represents metadata about a table column */
+export type ColumnInfo = {
+	cid: number,
+	name: string,
+	type_name: string,
+	notnull: boolean,
+	dflt_value?: string | null,
+	pk: boolean,
+};
+
+export type DailyUsage = {
+	date: string,
+	total_cost: number | null,
+	total_tokens: number,
+	models_used: string[],
+};
+
+/**  Represents a file or directory entry */
+export type FileEntry = {
+	/**  The name of the file or directory */
+	name: string,
+	/**  The full path */
+	path: string,
+	/**  Whether this is a directory */
+	is_directory: boolean,
+	/**  File size in bytes (0 for directories) */
+	size: number,
+	/**  File extension (if applicable) */
+	extension?: string | null,
+};
+
+/**  Import result for multiple servers */
+export type ImportResult = {
+	imported_count: number,
+	failed_count: number,
+	servers: ImportServerResult[],
+};
+
+/**  Result for individual server import */
+export type ImportServerResult = {
+	name: string,
+	success: boolean,
+	error?: string | null,
+};
+
+/**  Type of Claude installation */
+export type InstallationType = 
+/**  System-installed binary */
+"System" | 
+/**  Custom path specified by user */
+"Custom";
+
+/**  Represents an MCP server configuration */
+export type MCPServer = {
+	/**  Server name/identifier */
+	name: string,
+	/**  Transport type: "stdio" or "sse" */
+	transport: string,
+	/**  Command to execute (for stdio) */
+	command?: string | null,
+	/**  Command arguments (for stdio) */
+	args: string[],
+	/**  Environment variables */
+	env: { [key in string]: string },
+	/**  URL endpoint (for SSE) */
+	url?: string | null,
+	/**  Configuration scope: "local", "project", or "user" */
+	scope: string,
+	/**  Whether the server is currently active */
+	is_active: boolean,
+	/**  Server status */
+	status: ServerStatus,
+};
+
+export type ModelUsage = {
+	model: string,
+	total_cost: number | null,
+	total_tokens: number,
+	input_tokens: number,
+	output_tokens: number,
+	cache_creation_tokens: number,
+	cache_read_tokens: number,
+	session_count: number,
+};
+
+/**
+ *  When to get noir's attention: desktop notifications, the tray badge and the
+ *  card highlight. Field names are snake_case on the wire (`set_noir_prefs`).
+ */
+export type NotificationPrefs = {
+	notify_on_attention?: boolean,
+	tray_badge?: boolean,
+	card_highlight?: boolean,
+	/**  Fire a desktop notification when an agent finishes its turn (Stop). */
+	notify_on_finish?: boolean,
+};
+
+/**  Represents a project in the ~/.claude/projects directory */
+export type Project = {
+	/**  The project ID (derived from the directory name) */
+	id: string,
+	/**  The original project path (decoded from the directory name) */
+	path: string,
+	/**  List of session IDs (JSONL file names without extension) */
+	sessions: string[],
+	/**  Unix timestamp when the project directory was created */
+	created_at: number,
+	/**  Unix timestamp of the most recent session (if any) */
+	most_recent_session?: number | null,
+};
+
+export type ProjectUsage = {
+	project_path: string,
+	project_name: string,
+	total_cost: number | null,
+	total_tokens: number,
+	session_count: number,
+	last_used: string,
+};
+
+export type ProxySettings = {
+	http_proxy?: string | null,
+	https_proxy?: string | null,
+	no_proxy?: string | null,
+	all_proxy?: string | null,
+	enabled?: boolean,
+};
+
+/**  SQL query result */
+export type QueryResult = {
+	columns: string[],
+	rows: Value[][],
+	rows_affected?: number | null,
+	last_insert_rowid?: number | null,
+};
+
+/**  Server status information */
+export type ServerStatus = {
+	/**  Whether the server is running */
+	running: boolean,
+	/**  Last error message if any */
+	error?: string | null,
+	/**  Last checked timestamp */
+	last_checked?: number | null,
+};
+
+/**  Represents a session with its metadata */
+export type Session = {
+	/**  The session ID (UUID) */
+	id: string,
+	/**  The project ID this session belongs to */
+	project_id: string,
+	/**  The project path */
+	project_path: string,
+	/**  Optional todo data associated with this session */
+	todo_data?: Value | null,
+	/**  Unix timestamp when the session file was created */
+	created_at: number,
+	/**  First user message content (if available) */
+	first_message?: string | null,
+	/**  Timestamp of the first user message (if available) */
+	message_timestamp?: string | null,
+};
+
+export type SessionStatus = {
+	session_id: string,
+	project: string,
+	title: string,
+	last_modified_ms: number,
+	message_count: number,
+	state: AgentState,
+	attention: boolean,
+};
+
+/**  Represents a custom slash command */
+export type SlashCommand = {
+	/**  Unique identifier for the command (derived from file path) */
+	id: string,
+	/**  Command name (without prefix) */
+	name: string,
+	/**  Full command with prefix (e.g., "/project:optimize") */
+	full_command: string,
+	/**  Command scope: "project" or "user" */
+	scope: string,
+	/**  Optional namespace (e.g., "frontend" in "/project:frontend:component") */
+	namespace?: string | null,
+	/**  Path to the markdown file */
+	file_path: string,
+	/**  Command content (markdown body) */
+	content: string,
+	/**  Optional description from frontmatter */
+	description?: string | null,
+	/**  Allowed tools from frontmatter */
+	allowed_tools: string[],
+	/**  Whether the command has bash commands (!) */
+	has_bash_commands: boolean,
+	/**  Whether the command has file references (@) */
+	has_file_references: boolean,
+	/**  Whether the command uses $ARGUMENTS placeholder */
+	accepts_arguments: boolean,
+};
+
+/**  Represents a page of table data */
+export type TableData = {
+	table_name: string,
+	columns: ColumnInfo[],
+	rows: { [key in string]: Value }[],
+	total_rows: number,
+	page: number,
+	page_size: number,
+	total_pages: number,
+};
+
+/**  Represents metadata about a database table */
+export type TableInfo = {
+	name: string,
+	row_count: number,
+	columns: ColumnInfo[],
+};
+
 /**  What a terminal sends to its card. */
 export type TerminalEvent = 
 /**
@@ -62,6 +488,21 @@ export type TerminalEvent =
 { kind: "data"; data: string } | 
 /**  The process exited. */
 { kind: "exit" };
+
+export type UsageStats = {
+	total_cost: number | null,
+	total_tokens: number,
+	total_input_tokens: number,
+	total_output_tokens: number,
+	total_cache_creation_tokens: number,
+	total_cache_read_tokens: number,
+	total_sessions: number,
+	by_model: ModelUsage[],
+	by_date: DailyUsage[],
+	by_project: ProjectUsage[],
+};
+
+export type Value = null | boolean | number | string | Value[] | { [key in string]: Value };
 
 /* Tauri Specta runtime */
 type EventEmit<T> = [T] extends [null] ? () => Promise<void> : (payload: T) => Promise<void>;

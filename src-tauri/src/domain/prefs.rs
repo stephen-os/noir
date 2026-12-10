@@ -16,7 +16,7 @@ use crate::infra::{paths, settings_file};
 
 /// When to get noir's attention: desktop notifications, the tray badge and the
 /// card highlight. Field names are snake_case on the wire (`set_noir_prefs`).
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, specta::Type)]
 #[serde(default)]
 pub struct NotificationPrefs {
     pub notify_on_attention: bool,

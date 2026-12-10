@@ -22,7 +22,7 @@ pub struct UsageEntry {
     project_path: String,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, specta::Type)]
 pub struct UsageStats {
     total_cost: f64,
     total_tokens: u64,
@@ -36,7 +36,7 @@ pub struct UsageStats {
     by_project: Vec<ProjectUsage>,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, specta::Type)]
 pub struct ModelUsage {
     model: String,
     total_cost: f64,
@@ -48,7 +48,7 @@ pub struct ModelUsage {
     session_count: u64,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, specta::Type)]
 pub struct DailyUsage {
     date: String,
     total_cost: f64,
@@ -56,7 +56,7 @@ pub struct DailyUsage {
     models_used: Vec<String>,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, specta::Type)]
 pub struct ProjectUsage {
     project_path: String,
     project_name: String,

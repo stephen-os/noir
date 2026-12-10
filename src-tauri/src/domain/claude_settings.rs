@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use crate::infra::{paths, settings_file};
 
 /// Represents the settings from ~/.claude/settings.json
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct ClaudeSettings {
     #[serde(flatten)]
     pub data: serde_json::Value,

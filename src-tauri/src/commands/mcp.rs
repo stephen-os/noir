@@ -25,7 +25,7 @@ fn find_claude_binary(app_handle: &AppHandle) -> Result<String> {
 }
 
 /// Represents an MCP server configuration
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct MCPServer {
     /// Server name/identifier
     pub name: String,
@@ -48,7 +48,7 @@ pub struct MCPServer {
 }
 
 /// Server status information
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct ServerStatus {
     /// Whether the server is running
     pub running: bool,
@@ -59,7 +59,7 @@ pub struct ServerStatus {
 }
 
 /// Result of adding a server
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct AddServerResult {
     pub success: bool,
     pub message: String,
@@ -67,7 +67,7 @@ pub struct AddServerResult {
 }
 
 /// Import result for multiple servers
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct ImportResult {
     pub imported_count: u32,
     pub failed_count: u32,
@@ -75,7 +75,7 @@ pub struct ImportResult {
 }
 
 /// Result for individual server import
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct ImportServerResult {
     pub name: String,
     pub success: bool,

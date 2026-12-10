@@ -13,7 +13,7 @@ use crate::infra::paths;
 use path_decode::resolve_project_path;
 
 /// Represents a project in the ~/.claude/projects directory
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct Project {
     /// The project ID (derived from the directory name)
     pub id: String,
@@ -28,7 +28,7 @@ pub struct Project {
 }
 
 /// Represents a session with its metadata
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct Session {
     /// The session ID (UUID)
     pub id: String,

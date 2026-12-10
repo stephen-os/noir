@@ -6,7 +6,7 @@ use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 
 /// Represents a CC Agent stored in the database
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, specta::Type)]
 pub struct Agent {
     pub id: Option<i64>,
     pub name: String,
@@ -23,7 +23,7 @@ pub struct Agent {
 }
 
 /// Represents an agent execution run
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, specta::Type)]
 pub struct AgentRun {
     pub id: Option<i64>,
     pub agent_id: i64,

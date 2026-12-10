@@ -21,14 +21,14 @@ use crate::infra::paths;
 const ACTIVE_WINDOW_MS: u64 = 15_000;
 const SCAN_INTERVAL_SECS: u64 = 4;
 
-#[derive(Clone, Serialize, PartialEq)]
+#[derive(Clone, Serialize, PartialEq, specta::Type)]
 #[serde(rename_all = "lowercase")]
 pub enum AgentState {
     Active,
     Idle,
 }
 
-#[derive(Clone, Serialize, PartialEq)]
+#[derive(Clone, Serialize, PartialEq, specta::Type)]
 pub struct SessionStatus {
     pub session_id: String,
     pub project: String,
@@ -55,7 +55,7 @@ pub struct StatusState {
     pub agent_names: Arc<Mutex<HashMap<String, String>>>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, specta::Type)]
 pub struct AgentInfo {
     pub id: String,
     pub name: String,

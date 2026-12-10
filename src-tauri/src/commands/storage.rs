@@ -9,7 +9,7 @@ use tauri::{AppHandle, Manager, State};
 use crate::infra::db;
 
 /// Represents metadata about a database table
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, specta::Type)]
 pub struct TableInfo {
     pub name: String,
     pub row_count: i64,
@@ -17,7 +17,7 @@ pub struct TableInfo {
 }
 
 /// Represents metadata about a table column
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, specta::Type)]
 pub struct ColumnInfo {
     pub cid: i32,
     pub name: String,
@@ -28,7 +28,7 @@ pub struct ColumnInfo {
 }
 
 /// Represents a page of table data
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, specta::Type)]
 pub struct TableData {
     pub table_name: String,
     pub columns: Vec<ColumnInfo>,
@@ -40,7 +40,7 @@ pub struct TableData {
 }
 
 /// SQL query result
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, specta::Type)]
 pub struct QueryResult {
     pub columns: Vec<String>,
     pub rows: Vec<Vec<JsonValue>>,

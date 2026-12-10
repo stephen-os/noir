@@ -51,7 +51,17 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .setup(app::setup)
-        .invoke_handler(tauri::generate_handler![
+        .invoke_handler(bindings().invoke_handler())
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}
+
+/// Every command the frontend can call. This one list registers them with Tauri
+/// (`run`) and generates their typed TypeScript bindings (`export_bindings`, into
+/// `src/platform/ipc/bindings.ts`; docs/architecture.md D5).
+fn bindings() -> tauri_specta::Builder<tauri::Wry> {
+    tauri_specta::Builder::<tauri::Wry>::new()
+        .commands(tauri_specta::collect_commands![
             // Claude & Project Management
             list_projects,
             existing_dirs,
@@ -133,21 +143,10 @@ pub fn run() {
             // Screenshot snip
             capture_snip,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
-}
-
-/// The commands the frontend's generated bindings cover (`src/platform/ipc/bindings.ts`,
-/// docs/architecture.md D5). Domains join as they're migrated; every command is
-/// still registered through `generate_handler!` above.
-#[cfg(test)]
-fn bindings() -> tauri_specta::Builder<tauri::Wry> {
-    tauri_specta::Builder::<tauri::Wry>::new().commands(tauri_specta::collect_commands![
-        terminal_create,
-        terminal_write,
-        terminal_resize,
-        terminal_close,
-    ])
+        // Ids, token counts and millisecond timestamps all fit in a JS number.
+        .dangerously_cast_bigints_to_number()
+        // One TypeScript type per Rust type, instead of separate send/receive shapes.
+        .disable_serde_phases()
 }
 
 #[cfg(test)]
