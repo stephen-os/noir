@@ -170,3 +170,31 @@ pub fn run() {
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
+
+/// The commands the frontend's generated bindings cover (`src/platform/ipc/bindings.ts`,
+/// docs/architecture.md D5). Domains join as they're migrated; every command is
+/// still registered through `generate_handler!` above.
+#[cfg(test)]
+fn bindings() -> tauri_specta::Builder<tauri::Wry> {
+    tauri_specta::Builder::<tauri::Wry>::new().commands(tauri_specta::collect_commands![
+        terminal_create,
+        terminal_write,
+        terminal_resize,
+        terminal_close,
+    ])
+}
+
+#[cfg(test)]
+mod tests {
+    /// Regenerates the frontend bindings. `npm run check` runs it, so a change to a
+    /// command's signature shows up in the diff and in `tsc`.
+    #[test]
+    fn export_bindings() {
+        super::bindings()
+            .export(
+                specta_typescript::Typescript::default(),
+                "../src/platform/ipc/bindings.ts",
+            )
+            .expect("failed to export the TypeScript bindings");
+    }
+}

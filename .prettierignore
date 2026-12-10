@@ -4,3 +4,4 @@ src-tauri
 fixtures
 package-lock.json
 *.md
+src/platform/ipc/bindings.ts

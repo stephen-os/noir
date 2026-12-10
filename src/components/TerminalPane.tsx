@@ -1,12 +1,12 @@
 import { useEffect, useRef } from "react";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
-import { invoke } from "@tauri-apps/api/core";
-import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { Channel } from "@tauri-apps/api/core";
 import "@xterm/xterm/css/xterm.css";
 import "@/assets/terminal.css";
 import { noirTerminalOptions } from "@/lib/terminalTheme";
 import { logError } from "@/lib/logError";
+import { commands, type TerminalEvent } from "@/platform/ipc/bindings";
 
 interface TerminalPaneProps {
   /** Stable backend PTY id. Generated if omitted. Pass it to address the PTY (e.g. to inject text). */
@@ -23,11 +23,6 @@ interface TerminalPaneProps {
   /** Whether this pane is the active/visible one. Hidden panes stay alive. */
   visible: boolean;
   onExit?: () => void;
-}
-
-interface TerminalDataPayload {
-  id: string;
-  data: string; // base64-encoded raw PTY bytes
 }
 
 function b64ToBytes(b64: string): Uint8Array {
@@ -92,7 +87,7 @@ export function TerminalPane({
           navigator.clipboard
             ?.readText?.()
             .then((t) => {
-              if (t) invoke("terminal_write", { id, data: t }).catch(() => {});
+              if (t) commands.terminalWrite(id, t).catch(() => {});
             })
             .catch(() => {});
           return false;
@@ -101,38 +96,37 @@ export function TerminalPane({
       return true;
     });
 
-    let unlistenData: UnlistenFn | undefined;
-    let unlistenExit: UnlistenFn | undefined;
+    // The PTY sends its output and its exit only to this pane, over this channel.
     let disposed = false;
-
-    (async () => {
-      unlistenData = await listen<TerminalDataPayload>("terminal:data", (ev) => {
-        if (ev.payload.id === id) term.write(b64ToBytes(ev.payload.data));
-      });
-      unlistenExit = await listen<{ id: string }>("terminal:exit", (ev) => {
-        if (ev.payload.id === id) {
-          term.write("\r\n\x1b[90m[process exited]\x1b[0m\r\n");
-          onExit?.();
-        }
-      });
+    const channel = new Channel<TerminalEvent>();
+    channel.onmessage = (event) => {
       if (disposed) return;
-      await invoke("terminal_create", {
+      if (event.kind === "data") {
+        term.write(b64ToBytes(event.data));
+      } else {
+        term.write("\r\n\x1b[90m[process exited]\x1b[0m\r\n");
+        onExit?.();
+      }
+    };
+    commands
+      .terminalCreate(
         id,
-        cwd: cwd ?? null,
-        command: command ?? null,
-        args: args ?? null,
-        initCommand: initCommand ?? null,
-        noirAgentId: noirAgentId ?? null,
-        cols: term.cols,
-        rows: term.rows,
-      }).catch((e) => term.write(`\r\n\x1b[31mfailed to start terminal: ${e}\x1b[0m\r\n`));
-    })();
+        cwd ?? null,
+        command ?? null,
+        args ?? null,
+        initCommand ?? null,
+        noirAgentId ?? null,
+        term.cols,
+        term.rows,
+        channel,
+      )
+      .catch((e) => term.write(`\r\n\x1b[31mfailed to start terminal: ${e}\x1b[0m\r\n`));
 
     const onData = term.onData((data) => {
-      invoke("terminal_write", { id, data }).catch(() => {});
+      commands.terminalWrite(id, data).catch(() => {});
     });
     const onResize = term.onResize(({ cols, rows }) => {
-      invoke("terminal_resize", { id, rows, cols }).catch(() => {});
+      commands.terminalResize(id, rows, cols).catch(() => {});
     });
 
     const ro = new ResizeObserver(() => {
@@ -149,9 +143,7 @@ export function TerminalPane({
       ro.disconnect();
       onData.dispose();
       onResize.dispose();
-      unlistenData?.();
-      unlistenExit?.();
-      invoke("terminal_close", { id }).catch(logError("terminal_close"));
+      commands.terminalClose(id).catch(logError("terminal_close"));
       term.dispose();
       termRef.current = null;
       fitRef.current = null;

@@ -1,10 +1,9 @@
 //! PTY-backed integrated terminals.
 //!
 //! Each terminal is a real pseudo-terminal (via `portable-pty`) running a shell
-//! (or any program, e.g. `claude`). Output is streamed to the frontend over the
-//! `terminal:data` Tauri event (base64-encoded so multi-byte sequences are never
-//! corrupted at read boundaries). The frontend writes keystrokes back via
-//! `terminal_write`. Everything is local to this machine.
+//! (or any program, e.g. `claude`). Its output goes only to the card that opened it,
+//! over the Channel passed to `terminal_create`. The frontend writes keystrokes back
+//! via `terminal_write`. Everything is local to this machine.
 
 use std::collections::HashMap;
 use std::io::{Read, Write};
@@ -12,7 +11,8 @@ use std::sync::{Arc, Mutex};
 
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use portable_pty::{native_pty_system, CommandBuilder, MasterPty, PtySize};
-use tauri::{AppHandle, Emitter, State};
+use tauri::ipc::Channel;
+use tauri::State;
 
 /// A single running PTY-backed terminal session.
 struct TerminalSession {
@@ -27,16 +27,15 @@ pub struct TerminalRegistry {
     sessions: Arc<Mutex<HashMap<String, TerminalSession>>>,
 }
 
-#[derive(Clone, serde::Serialize)]
-struct TerminalOutput {
-    id: String,
-    /// base64-encoded raw PTY bytes
-    data: String,
-}
-
-#[derive(Clone, serde::Serialize)]
-struct TerminalExit {
-    id: String,
+/// What a terminal sends to its card.
+#[derive(Clone, serde::Serialize, specta::Type)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum TerminalEvent {
+    /// Raw PTY bytes, base64-encoded so a multi-byte sequence split across two
+    /// reads is never corrupted.
+    Data { data: String },
+    /// The process exited.
+    Exit,
 }
 
 /// Platform default interactive shell.
@@ -51,7 +50,6 @@ fn default_shell() -> String {
 /// Spawn a new PTY terminal. If `command` is None, the platform default shell is used.
 #[tauri::command]
 pub fn terminal_create(
-    app: AppHandle,
     registry: State<'_, TerminalRegistry>,
     id: String,
     cwd: Option<String>,
@@ -61,6 +59,7 @@ pub fn terminal_create(
     noir_agent_id: Option<String>,
     cols: Option<u16>,
     rows: Option<u16>,
+    on_event: Channel<TerminalEvent>,
 ) -> Result<(), String> {
     let pty_system = native_pty_system();
     let size = PtySize {
@@ -130,9 +129,7 @@ pub fn terminal_create(
         let _ = writer.flush();
     }
 
-    // Reader thread: stream PTY output to the frontend until EOF.
-    let app_handle = app.clone();
-    let reader_id = id.clone();
+    // Reader thread: stream PTY output to the card until EOF.
     std::thread::spawn(move || {
         let mut buf = [0u8; 4096];
         loop {
@@ -140,18 +137,12 @@ pub fn terminal_create(
                 Ok(0) => break, // EOF
                 Ok(n) => {
                     let data = STANDARD.encode(&buf[..n]);
-                    let _ = app_handle.emit(
-                        "terminal:data",
-                        TerminalOutput {
-                            id: reader_id.clone(),
-                            data,
-                        },
-                    );
+                    let _ = on_event.send(TerminalEvent::Data { data });
                 }
                 Err(_) => break,
             }
         }
-        let _ = app_handle.emit("terminal:exit", TerminalExit { id: reader_id });
+        let _ = on_event.send(TerminalEvent::Exit);
     });
 
     let session = TerminalSession {
@@ -159,11 +150,15 @@ pub fn terminal_create(
         writer,
         child,
     };
-    registry
+    let previous = registry
         .sessions
         .lock()
         .map_err(|e| e.to_string())?
         .insert(id, session);
+    // An id reused before its terminal was closed: don't leave the old process running.
+    if let Some(mut old) = previous {
+        let _ = old.child.kill();
+    }
     Ok(())
 }
 
