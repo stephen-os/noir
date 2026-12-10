@@ -1,7 +1,7 @@
 # Noir architecture proposal
 
 > **Status:** draft v0.3, pass 2 of 3 · 2026-12-09 · based on commit `1042c9f`
-> The rewrite itself hasn't started. Decisions **[D1]**–**[D11]** were accepted on 2026-12-09 (§6), and the D11 defect fixes are done. Pass 2 (§10–§14) adds decisions **[P1]**–**[P6]**, which need your call.
+> The rewrite itself hasn't started. Decisions **[D1]**–**[D11]** were accepted on 2026-12-09 (§6), and the D11 defect fixes are done. Pass 2 (§10–§14) adds decisions **[P1]**–**[P6]**, also accepted on 2026-12-09. Next: Phase 0 (§13).
 > The raw survey this draft is based on, with file:line references, is in [`architecture-survey/`](architecture-survey/). It's a snapshot and will go stale as the code changes.
 
 **The three passes**
@@ -761,7 +761,7 @@ Line numbers refer to `1042c9f` unless they're marked otherwise.
 
 ## 10. Decisions for pass 2
 
-| # | Question | Recommendation |
+| # | Question | Decision (all accepted 2026-12-09) |
 |---|---|---|
 | **P1** | What happens to each dead or unwired piece? (table below) | Remove what's inert or duplicated; keep the headless-run UI parked in its feature; wire the run viewer |
 | **P2** | One transcript renderer for Threads and saved agents? | Yes. Move StreamMessage and ToolWidgets into `shared/transcript/` as pure presentational components, so Threads gets the rich tool rendering too |
