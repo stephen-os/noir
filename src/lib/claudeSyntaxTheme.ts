@@ -1,4 +1,4 @@
-import { ThemeMode } from "@/contexts/ThemeContext";
+import type { Theme } from "@/platform/ipc";
 
 /**
  * Claude-themed syntax highlighting theme factory
@@ -7,7 +7,7 @@ import { ThemeMode } from "@/contexts/ThemeContext";
  * @param theme - The current theme mode
  * @returns Prism syntax highlighting theme object
  */
-export const getClaudeSyntaxTheme = (theme: ThemeMode): any => {
+export const getClaudeSyntaxTheme = (theme: Theme): any => {
   const themes = {
     dark: {
       base: "#e3e8f0",

@@ -16,7 +16,7 @@ import { HooksEditor } from "./HooksEditor";
 import { buildSettingsPatch } from "@/features/claude-settings/model";
 import { SlashCommandsManager } from "./SlashCommandsManager";
 import { ProxySettings } from "./ProxySettings";
-import { useTheme } from "@/hooks";
+import { useAppearance, useSetAppearance, useTheme } from "@/features/app-settings";
 
 interface SettingsProps {
   /**
@@ -83,17 +83,13 @@ export const Settings: React.FC<SettingsProps> = ({ className }) => {
   const saveProxySettings = React.useRef<(() => Promise<void>) | null>(null);
 
   // Startup intro preference
-  const [startupIntroEnabled, setStartupIntroEnabled] = useState(true);
+  const appearance = useAppearance();
+  const setAppearance = useSetAppearance();
 
   // Load settings on mount
   useEffect(() => {
     loadSettings();
     loadClaudeBinaryPath();
-    // Load startup intro setting (default to true if not set)
-    (async () => {
-      const pref = await api.getSetting("startup_intro_enabled");
-      setStartupIntroEnabled(pref === null ? true : pref === "true");
-    })();
   }, []);
 
   /**
@@ -679,24 +675,26 @@ export const Settings: React.FC<SettingsProps> = ({ className }) => {
                         </div>
                         <Switch
                           id="startup-intro"
-                          checked={startupIntroEnabled}
-                          onCheckedChange={async (checked) => {
-                            setStartupIntroEnabled(checked);
-                            try {
-                              await api.saveSetting(
-                                "startup_intro_enabled",
-                                checked ? "true" : "false",
-                              );
-                              setToast({
-                                message: checked
-                                  ? "Welcome intro enabled"
-                                  : "Welcome intro disabled",
-                                type: "success",
-                              });
-                            } catch (e) {
-                              setToast({ message: "Failed to update preference", type: "error" });
-                            }
-                          }}
+                          checked={appearance.startupIntro}
+                          onCheckedChange={(checked) =>
+                            setAppearance.mutate(
+                              { ...appearance, startupIntro: checked },
+                              {
+                                onSuccess: () =>
+                                  setToast({
+                                    message: checked
+                                      ? "Welcome intro enabled"
+                                      : "Welcome intro disabled",
+                                    type: "success",
+                                  }),
+                                onError: () =>
+                                  setToast({
+                                    message: "Failed to update preference",
+                                    type: "error",
+                                  }),
+                              },
+                            )
+                          }
                         />
                       </div>
                     </div>

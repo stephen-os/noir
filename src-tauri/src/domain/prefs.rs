@@ -4,6 +4,7 @@
 //! and the proxy work before any window opens, and every change is saved back
 //! at once. The first load migrates the values noir used to keep in SQLite.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Mutex;
 
@@ -37,6 +38,39 @@ impl Default for NotificationPrefs {
     }
 }
 
+/// The colour theme. `Custom` uses `Appearance::custom_colors`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "lowercase")]
+pub enum Theme {
+    Dark,
+    #[default]
+    Gray,
+    Light,
+    Custom,
+}
+
+/// How noir looks and starts. Both windows follow it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, specta::Type)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Appearance {
+    pub theme: Theme,
+    /// The custom theme's colours by token name (`background`, `cardForeground`, …).
+    /// Tokens not set here use the frontend's defaults.
+    pub custom_colors: BTreeMap<String, String>,
+    /// Show the logo animation when noir starts.
+    pub startup_intro: bool,
+}
+
+impl Default for Appearance {
+    fn default() -> Self {
+        Self {
+            theme: Theme::default(),
+            custom_colors: BTreeMap::new(),
+            startup_intro: true,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Prefs {
@@ -44,6 +78,7 @@ pub struct Prefs {
     pub proxy: ProxySettings,
     /// The `claude` executable chosen in Settings; `None` means auto-detect.
     pub claude_binary_path: Option<String>,
+    pub appearance: Appearance,
 }
 
 /// The loaded preferences, shared as managed state.
@@ -104,16 +139,29 @@ fn migrate(db: Option<&Connection>) -> Prefs {
     let Some(conn) = db else {
         return Prefs::default();
     };
+    let setting = |key: &str| {
+        conn.query_row(
+            "SELECT value FROM app_settings WHERE key = ?1",
+            [key],
+            |row| row.get::<_, String>(0),
+        )
+        .ok()
+        .filter(|v| !v.is_empty())
+    };
+    let defaults = Appearance::default();
     Prefs {
         proxy: proxy::from_db(conn),
-        claude_binary_path: conn
-            .query_row(
-                "SELECT value FROM app_settings WHERE key = 'claude_binary_path'",
-                [],
-                |row| row.get::<_, String>(0),
-            )
-            .ok()
-            .filter(|p| !p.is_empty()),
+        claude_binary_path: setting("claude_binary_path"),
+        appearance: Appearance {
+            theme: setting("theme_preference")
+                .and_then(|t| serde_json::from_value(serde_json::Value::String(t)).ok())
+                .unwrap_or(defaults.theme),
+            custom_colors: setting("theme_custom_colors")
+                .and_then(|c| serde_json::from_str(&c).ok())
+                .unwrap_or(defaults.custom_colors),
+            startup_intro: setting("startup_intro_enabled")
+                .map_or(defaults.startup_intro, |v| v == "true"),
+        },
         ..Prefs::default()
     }
 }
@@ -167,6 +215,37 @@ mod tests {
             prefs,
             "saved, so the next load reads the file"
         );
+    }
+
+    #[test]
+    fn first_load_migrates_the_appearance() {
+        let dir = TempDir::new().unwrap();
+        let conn = db_with(&[
+            ("theme_preference", "custom"),
+            ("theme_custom_colors", r#"{"background":"oklch(0.1 0 0)"}"#),
+            ("startup_intro_enabled", "false"),
+        ]);
+        let appearance = load_from(&dir.path().join("prefs.json"), Some(&conn)).appearance;
+        assert_eq!(appearance.theme, Theme::Custom);
+        assert_eq!(
+            appearance
+                .custom_colors
+                .get("background")
+                .map(String::as_str),
+            Some("oklch(0.1 0 0)")
+        );
+        assert!(!appearance.startup_intro);
+    }
+
+    #[test]
+    fn unreadable_appearance_values_take_the_defaults() {
+        let dir = TempDir::new().unwrap();
+        let conn = db_with(&[
+            ("theme_preference", "neon"),
+            ("theme_custom_colors", "{ nope"),
+        ]);
+        let appearance = load_from(&dir.path().join("prefs.json"), Some(&conn)).appearance;
+        assert_eq!(appearance, Appearance::default());
     }
 
     #[test]

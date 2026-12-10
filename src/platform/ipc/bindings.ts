@@ -157,6 +157,13 @@ export const commands = {
 	 */
 	minimizeMainWindow: (options?: InvokeOptions) => __TAURI_INVOKE<void>("minimize_main_window", undefined, options),
 	toggleFloating: (options?: InvokeOptions) => __TAURI_INVOKE<null>("toggle_floating", undefined, options),
+	/** The theme, custom colours and startup intro. */
+	appearanceGet: (options?: InvokeOptions) => __TAURI_INVOKE<Appearance>("appearance_get", undefined, options),
+	/**
+	 * Saves the appearance and tells every window. Synchronous, so changes made in
+	 * quick succession (typing a colour) are saved in order.
+	 */
+	appearanceSet: (appearance: Appearance, options?: InvokeOptions) => __TAURI_INVOKE<null>("appearance_set", { appearance }, options),
 	captureSnip: (options?: InvokeOptions) => __TAURI_INVOKE<string>("capture_snip", undefined, options),
 };
 
@@ -164,6 +171,7 @@ export const commands = {
 export const events = {
 	agentAttention: makeEvent<AgentAttention, AgentAttention>("agent:attention"),
 	agentSession: makeEvent<AgentSession, AgentSession>("agent:session"),
+	prefsAppearance: makeEvent<AppearanceChanged, AppearanceChanged>("prefs:appearance"),
 	statusUpdate: makeEvent<StatusUpdate, StatusUpdate>("status:update"),
 	trayFocusNeedsYou: makeEvent<TrayFocusAgent, TrayFocusAgent>("tray:focus-needs-you"),
 };
@@ -263,6 +271,21 @@ export type AgentSession = {
 };
 
 export type AgentState = "active" | "idle";
+
+/**  How noir looks and starts. Both windows follow it. */
+export type Appearance = {
+	theme?: Theme,
+	/**
+	 *  The custom theme's colours by token name (`background`, `cardForeground`, …).
+	 *  Tokens not set here use the frontend's defaults.
+	 */
+	customColors?: { [key in string]: string },
+	/**  Show the logo animation when noir starts. */
+	startupIntro?: boolean,
+};
+
+/**  The appearance changed in Settings, so every window applies it. */
+export type AppearanceChanged = Appearance;
 
 /**  Represents a Claude installation with metadata */
 export type ClaudeInstallation = {
@@ -511,6 +534,9 @@ export type TerminalEvent =
 { kind: "data"; data: string } | 
 /**  The process exited. */
 { kind: "exit" };
+
+/**  The colour theme. `Custom` uses `Appearance::custom_colors`. */
+export type Theme = "dark" | "gray" | "light" | "custom";
 
 /**  The tray's "Go to a waiting agent": the id of the card to show. */
 export type TrayFocusAgent = string;

@@ -199,6 +199,12 @@ accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw
     persistence, Settings' "Remember Open Tabs"), the `OutputCacheProvider`, the no-op analytics layer and its
     call sites, and the macOS detection: about 4,000 lines. The floating widget now has an error boundary and
     the theme provider. Clicking a saved-agent run still does nothing until the run viewer is wired in (A8).
+  - ✅ P5, frontend half: the theme, custom colours and startup intro live in `~/.noir/prefs.json`
+    (`appearance_get` / `appearance_set`, migrated once from SQLite). Both windows read them through the query cache
+    (TanStack Query's first use) and apply changes from the `prefs:appearance` event, so the floating window follows
+    the theme too; the last appearance is cached for the first paint. `main.tsx` and `App.tsx` moved into `src/app/`;
+    the startup intro uses the titlebar's logo, its glow works, and its no-op animation props are gone.
+    `ThemeContext` and api.ts's SQLite setting helpers are gone.
 The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded into pass 3.
 
 ### 13. Fix the serious defects the architecture survey found (D11) — ✅ done

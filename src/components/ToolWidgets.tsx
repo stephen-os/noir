@@ -52,7 +52,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { getClaudeSyntaxTheme } from "@/lib/claudeSyntaxTheme";
-import { useTheme } from "@/hooks";
+import { useTheme } from "@/features/app-settings";
 import { Button } from "@/components/ui/button";
 import { createPortal } from "react-dom";
 import * as Diff from "diff";

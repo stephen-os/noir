@@ -14,6 +14,7 @@ use commands::agents::{
     get_session_output, import_agent_from_file, kill_agent_session, list_agent_runs, list_agents,
     list_running_sessions, load_agent_session_history, stream_session_output, update_agent,
 };
+use commands::appearance::{appearance_get, appearance_set};
 use commands::claude_binary::{
     get_claude_binary_path, list_claude_installations, set_claude_binary_path,
 };
@@ -145,6 +146,9 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             minimize_main_window,
             // Floating status widget
             toggle_floating,
+            // Appearance (prefs.json)
+            appearance_get,
+            appearance_set,
             // Screenshot snip
             capture_snip,
         ])
@@ -153,6 +157,7 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             events::AgentAttention,
             events::AgentSession,
             events::TrayFocusAgent,
+            events::AppearanceChanged,
         ])
         // Ids, token counts and millisecond timestamps all fit in a JS number.
         .dangerously_cast_bigints_to_number()

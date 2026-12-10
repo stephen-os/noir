@@ -16,8 +16,6 @@ const LEGACY = [
   "src/services/**",
   "src/stores/**",
   "src/types/**",
-  "src/App.tsx",
-  "src/main.tsx",
 ];
 
 // Tailwind palette colours (incl. bg-white/5) and raw hex: use semantic theme tokens.

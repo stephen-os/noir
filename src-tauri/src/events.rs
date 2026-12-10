@@ -7,6 +7,7 @@
 use serde::Serialize;
 
 use crate::commands::status::SessionStatus;
+use crate::domain::prefs::Appearance;
 
 /// The session-status snapshot: sent when it changes and on every periodic scan.
 #[derive(Clone, Serialize, specta::Type, tauri_specta::Event)]
@@ -35,3 +36,8 @@ pub struct AgentSession {
 #[derive(Clone, Serialize, specta::Type, tauri_specta::Event)]
 #[tauri_specta(event_name = "tray:focus-needs-you")]
 pub struct TrayFocusAgent(pub String);
+
+/// The appearance changed in Settings, so every window applies it.
+#[derive(Clone, Serialize, specta::Type, tauri_specta::Event)]
+#[tauri_specta(event_name = "prefs:appearance")]
+pub struct AppearanceChanged(pub Appearance);
