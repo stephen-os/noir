@@ -2,7 +2,7 @@
 
 Running list of planned work. Not in priority order within sections.
 
-**Status (2026-12-09): #4, #5, #8, #9, #10 and #11 done; #6 and #7 won't-do; nothing open** (see *New ideas* below). Everything in sections 1–3 is either ✅ done or ✗ deliberately won't-do (checkpoints, code-signing, non-Windows — see rationale inline). Shipped through **v0.1.1** (released on GitHub). New ideas go below as they come up.
+**Status (2026-12-09): #4, #5, #8, #9, #10, #11 and #13 done; #6 and #7 won't-do; #12 (architecture rewrite) in progress** (see *New ideas* below). Everything in sections 1–3 is either ✅ done or ✗ deliberately won't-do (checkpoints, code-signing, non-Windows — see rationale inline). Shipped through **v0.1.1** (released on GitHub). New ideas go below as they come up.
 
 ---
 
@@ -28,6 +28,7 @@ Prioritized; details in chat. Top of list:
 
 ### A. Orphaned inherited features
 - ✅ Wired into the shell: **Usage/cost dashboard**, **MCP server manager**, **slash-commands manager**, **CLAUDE.md editor** (all via the sidebar footer), and the **saved-agent runner** (CCAgents is now the "Agent" top-nav mode — create / manage / run saved agents via its own inline execution view).
+  - ⚠ Correction (2026-12-09): the runner's Execute button can never be enabled, because no project path is ever set (A7 in `docs/architecture.md`).
 - ✗ **Checkpoints / timeline + diff** — WON'T DO (Stephen's call). opcode recorded these via its managed-session streaming (`track_session_messages`); noir's raw-PTY model has no stream to checkpoint. And Claude Code now has native checkpoint/rewind (double-Esc / `/rewind`) that restores conversation *and* file edits, so reimplementing it in noir would be redundant. Dropped.
 - ✅/n/a: "back-less views need back/title headers" — obsoleted by the IA redesign. The top icon-nav is always visible and highlights the active destination, so it IS the exit mechanism; the inherited views keep their own headers/back buttons. No change needed.
 - ✅ **Theming-consistency pass** — noir's own components (shell, titlebar, agent grid, workspace + file panels, thread view) hardcoded near-black hex that ignored the theme; now mapped to the semantic tokens (`bg-background`/`bg-card`) the inherited views use, so the whole app follows the dark/gray/light theme setting. (commit `4800f0b`) The inherited views keep opcode's theme tokens — which Stephen likes — so they're consistent by construction now.
@@ -51,6 +52,7 @@ Thread view has a "Resume in a card" button that opens a new agent running `clau
 
 ### F. Remove dead code — ✅ done
 Pruned the dead components (see A). Lazy-loaded the non-default destinations (`React.lazy` + `Suspense`), splitting `editor-vendor` (1.7 MB), `syntax-vendor` (636 KB) and CodeMirror out of the initial bundle: main chunk ~1,524 KB → ~544 KB. (commits `e407cea`, `76858d1`)
+- ⚠ Correction (2026-12-09): the built `index.html` still preloads `editor-vendor` and `syntax-vendor` at startup, probably because of `manualChunks` in `vite.config.ts` (A22 in `docs/architecture.md`).
 
 ### G. Type safety / build — ✅ done
 `npx tsc --noEmit` is clean. Fixed the real errors (unused `AppContent`, write-only `currentScreen`). (commit `e407cea`)
@@ -135,6 +137,28 @@ element's padding, so the 8px padding on `.noir-term` made it fit one row too ma
 `.xterm`. Verified at several window heights. (commit `9ff06ab`) That exposed xterm's black viewport in the
 padding as a frame around the terminal; the viewport now uses the theme background, so the card looks as before.
 (commit `f73336e`)
+
+## New ideas (2026-12-09)
+
+### 12. Architecture rewrite — in progress
+Re-architect the app so each top-nav view is a short composition of well-abstracted features. The plan and the
+accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw survey behind it is in
+`docs/architecture-survey/`. Three passes:
+- ✅ Pass 1: diagnosis, principles, target structure, decisions, Code view worked example (commit `31d7edc`).
+- Pass 2: map every view and backend module to the target, and set the migration order.
+- Pass 3: line-by-line review of each view against the design, done as part of its migration.
+
+The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded into pass 3.
+
+### 13. Fix the serious defects the architecture survey found (D11) — ✅ done
+- ✅ A5: removed the `noir-web` server binary the installer shipped (open on `0.0.0.0:8080`, no auth). (commit `8f45529`)
+- ✅ A6: API calls no longer hide backend errors behind opcode's web-mode fallback, or log their params. (commit `6a68cfd`)
+- ✅ A1: Settings › Save sends only changed keys; the backend merges them into `settings.json` and keeps
+  `permissions.ask`/`defaultMode`/`additionalDirectories`, empty env values, and anything written meanwhile. (commit `bd1fbe2`)
+- ✅ A2: Hooks › Save merges per event, keeps events the editor doesn't know (noir's `UserPromptSubmit`) and noir's
+  own status hooks, and writes every event as matcher groups. (commit `5aa210f`)
+- ✅ A3: the Files editor never saves a file it didn't load (failed or in-flight reads). (commit `7f6dae5`)
+- ✅ A4: each view and the left panel have their own error boundary, so a crash there no longer kills every agent. (commit `7603007`)
 
 ---
 
