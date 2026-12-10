@@ -25,8 +25,7 @@ use commands::hooks::{
     update_hooks_config,
 };
 use commands::mcp::{
-    mcp_add, mcp_add_from_claude_desktop, mcp_add_json, mcp_list, mcp_remove, mcp_serve,
-    mcp_test_connection,
+    mcp_add, mcp_add_from_claude_desktop, mcp_add_json, mcp_list, mcp_remove, mcp_test_connection,
 };
 use commands::projects::{
     delete_project, delete_session, existing_dirs, get_home_directory, get_project_sessions,
@@ -97,7 +96,6 @@ pub fn run() {
             mcp_remove,
             mcp_add_json,
             mcp_add_from_claude_desktop,
-            mcp_serve,
             mcp_test_connection,
             // Storage Management
             storage_list_tables,

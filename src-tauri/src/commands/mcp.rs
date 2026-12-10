@@ -458,35 +458,6 @@ pub async fn mcp_add_from_claude_desktop(
     })
 }
 
-/// Starts Claude Code as an MCP server
-#[tauri::command]
-pub async fn mcp_serve(app: AppHandle) -> Result<String, String> {
-    info!("Starting Claude Code as MCP server");
-
-    // Start the server in a separate process
-    let claude_path = match find_claude_binary(&app) {
-        Ok(path) => path,
-        Err(e) => {
-            error!("Failed to find claude binary: {}", e);
-            return Err(e.to_string());
-        }
-    };
-
-    let mut cmd = create_command_with_env(&claude_path);
-    cmd.arg("mcp").arg("serve");
-
-    match cmd.spawn() {
-        Ok(_) => {
-            info!("Successfully started Claude Code MCP server");
-            Ok("Claude Code MCP server started".to_string())
-        }
-        Err(e) => {
-            error!("Failed to start MCP server: {}", e);
-            Err(e.to_string())
-        }
-    }
-}
-
 /// Tests connection to an MCP server
 #[tauri::command]
 pub async fn mcp_test_connection(app: AppHandle, name: String) -> Result<String, String> {

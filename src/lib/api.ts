@@ -823,18 +823,6 @@ export const api = {
   },
 
   /**
-   * Starts Claude Code as an MCP server
-   */
-  async mcpServe(): Promise<string> {
-    try {
-      return await apiCall<string>("mcp_serve");
-    } catch (error) {
-      console.error("Failed to start MCP server:", error);
-      throw error;
-    }
-  },
-
-  /**
    * Tests connection to an MCP server
    */
   async mcpTestConnection(name: string): Promise<string> {
