@@ -96,19 +96,6 @@ export interface Agent {
   updated_at: string;
 }
 
-export interface AgentExport {
-  version: number;
-  exported_at: string;
-  agent: {
-    name: string;
-    icon: string;
-    system_prompt: string;
-    default_task?: string;
-    model: string;
-    hooks?: string;
-  };
-}
-
 export interface AgentRun {
   id?: number;
   agent_id: number;
@@ -559,48 +546,6 @@ export const api = {
   },
 
   /**
-   * Gets a single agent by ID
-   * @param id - The agent ID
-   * @returns Promise resolving to the agent
-   */
-  async getAgent(id: number): Promise<Agent> {
-    try {
-      return await apiCall<Agent>("get_agent", { id });
-    } catch (error) {
-      console.error("Failed to get agent:", error);
-      throw error;
-    }
-  },
-
-  /**
-   * Exports a single agent to JSON format
-   * @param id - The agent ID to export
-   * @returns Promise resolving to the JSON string
-   */
-  async exportAgent(id: number): Promise<string> {
-    try {
-      return await apiCall<string>("export_agent", { id });
-    } catch (error) {
-      console.error("Failed to export agent:", error);
-      throw error;
-    }
-  },
-
-  /**
-   * Imports an agent from JSON data
-   * @param jsonData - The JSON string containing the agent export
-   * @returns Promise resolving to the imported agent
-   */
-  async importAgent(jsonData: string): Promise<Agent> {
-    try {
-      return await apiCall<Agent>("import_agent", { jsonData });
-    } catch (error) {
-      console.error("Failed to import agent:", error);
-      throw error;
-    }
-  },
-
-  /**
    * Imports an agent from a file
    * @param filePath - The path to the JSON file
    * @returns Promise resolving to the imported agent
@@ -655,21 +600,6 @@ export const api = {
   },
 
   /**
-   * Lists agent runs with metrics (includes token counts and duration)
-   * @param agentId - Optional agent ID to filter runs
-   * @returns Promise resolving to an array of agent runs with metrics
-   */
-  async listAgentRunsWithMetrics(agentId?: number): Promise<AgentRunWithMetrics[]> {
-    try {
-      return await apiCall<AgentRunWithMetrics[]>("list_agent_runs_with_metrics", { agentId });
-    } catch (error) {
-      console.error("Failed to list agent runs with metrics:", error);
-      // Return empty array instead of throwing to prevent UI crashes
-      return [];
-    }
-  },
-
-  /**
    * Gets a single agent run by ID with metrics
    * @param id - The run ID
    * @returns Promise resolving to the agent run with metrics
@@ -681,22 +611,6 @@ export const api = {
       console.error("Failed to get agent run:", error);
       throw new Error(
         `Failed to get agent run: ${error instanceof Error ? error.message : "Unknown error"}`,
-      );
-    }
-  },
-
-  /**
-   * Gets a single agent run by ID with real-time metrics from JSONL
-   * @param id - The run ID
-   * @returns Promise resolving to the agent run with metrics
-   */
-  async getAgentRunWithRealTimeMetrics(id: number): Promise<AgentRunWithMetrics> {
-    try {
-      return await apiCall<AgentRunWithMetrics>("get_agent_run_with_real_time_metrics", { id });
-    } catch (error) {
-      console.error("Failed to get agent run with real-time metrics:", error);
-      throw new Error(
-        `Failed to get agent run with real-time metrics: ${error instanceof Error ? error.message : "Unknown error"}`,
       );
     }
   },
@@ -733,37 +647,6 @@ export const api = {
   },
 
   /**
-   * Gets the status of a specific agent session
-   * @param runId - The run ID to check
-   * @returns Promise resolving to the session status or null if not found
-   */
-  async getSessionStatus(runId: number): Promise<string | null> {
-    try {
-      return await apiCall<string | null>("get_session_status", { runId });
-    } catch (error) {
-      console.error("Failed to get session status:", error);
-      throw new Error(
-        `Failed to get session status: ${error instanceof Error ? error.message : "Unknown error"}`,
-      );
-    }
-  },
-
-  /**
-   * Cleanup finished processes and update their status
-   * @returns Promise resolving to list of run IDs that were cleaned up
-   */
-  async cleanupFinishedProcesses(): Promise<number[]> {
-    try {
-      return await apiCall<number[]>("cleanup_finished_processes");
-    } catch (error) {
-      console.error("Failed to cleanup finished processes:", error);
-      throw new Error(
-        `Failed to cleanup finished processes: ${error instanceof Error ? error.message : "Unknown error"}`,
-      );
-    }
-  },
-
-  /**
    * Get real-time output for a running session (with live output fallback)
    * @param runId - The run ID to get output for
    * @returns Promise resolving to the current session output (JSONL format)
@@ -775,22 +658,6 @@ export const api = {
       console.error("Failed to get session output:", error);
       throw new Error(
         `Failed to get session output: ${error instanceof Error ? error.message : "Unknown error"}`,
-      );
-    }
-  },
-
-  /**
-   * Get live output directly from process stdout buffer
-   * @param runId - The run ID to get live output for
-   * @returns Promise resolving to the current live output
-   */
-  async getLiveSessionOutput(runId: number): Promise<string> {
-    try {
-      return await apiCall<string>("get_live_session_output", { runId });
-    } catch (error) {
-      console.error("Failed to get live session output:", error);
-      throw new Error(
-        `Failed to get live session output: ${error instanceof Error ? error.message : "Unknown error"}`,
       );
     }
   },

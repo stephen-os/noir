@@ -10,11 +10,9 @@ mod process;
 
 use app::window::{minimize_main_window, toggle_floating};
 use commands::agents::{
-    cleanup_finished_processes, create_agent, delete_agent, execute_agent, export_agent,
-    export_agent_to_file, get_agent, get_agent_run, get_agent_run_with_real_time_metrics,
-    get_claude_binary_path, get_live_session_output, get_session_output, get_session_status,
-    import_agent, import_agent_from_file, kill_agent_session, list_agent_runs,
-    list_agent_runs_with_metrics, list_agents, list_claude_installations, list_running_sessions,
+    create_agent, delete_agent, execute_agent, export_agent_to_file, get_agent_run,
+    get_claude_binary_path, get_session_output, import_agent_from_file, kill_agent_session,
+    list_agent_runs, list_agents, list_claude_installations, list_running_sessions,
     load_agent_session_history, set_claude_binary_path, stream_session_output, update_agent,
 };
 use commands::claude_files::{
@@ -80,26 +78,18 @@ pub fn run() {
             create_agent,
             update_agent,
             delete_agent,
-            get_agent,
             execute_agent,
             list_agent_runs,
             get_agent_run,
-            list_agent_runs_with_metrics,
-            get_agent_run_with_real_time_metrics,
             list_running_sessions,
             kill_agent_session,
-            get_session_status,
-            cleanup_finished_processes,
             get_session_output,
-            get_live_session_output,
             stream_session_output,
             load_agent_session_history,
             get_claude_binary_path,
             set_claude_binary_path,
             list_claude_installations,
-            export_agent,
             export_agent_to_file,
-            import_agent,
             import_agent_from_file,
             // Usage & Analytics
             get_usage_stats,

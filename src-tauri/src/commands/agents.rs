@@ -54,24 +54,6 @@ pub struct AgentRun {
     pub completed_at: Option<String>,
 }
 
-/// Represents runtime metrics calculated from JSONL
-#[derive(Debug, Serialize, Deserialize, Clone)]
-pub struct AgentRunMetrics {
-    pub duration_ms: Option<i64>,
-    pub total_tokens: Option<i64>,
-    pub cost_usd: Option<f64>,
-    pub message_count: Option<i64>,
-}
-
-/// Combined agent run with real-time metrics
-#[derive(Debug, Serialize, Deserialize, Clone)]
-pub struct AgentRunWithMetrics {
-    #[serde(flatten)]
-    pub run: AgentRun,
-    pub metrics: Option<AgentRunMetrics>,
-    pub output: Option<String>, // Real-time JSONL content
-}
-
 /// Agent export format
 #[derive(Debug, Serialize, Deserialize)]
 pub struct AgentExport {
@@ -94,77 +76,6 @@ pub struct AgentData {
 /// Database connection state
 pub struct AgentDb(pub Mutex<Connection>);
 
-/// Real-time JSONL reading and processing functions
-impl AgentRunMetrics {
-    /// Calculate metrics from JSONL content
-    pub fn from_jsonl(jsonl_content: &str) -> Self {
-        let mut total_tokens = 0i64;
-        let mut cost_usd = 0.0f64;
-        let mut message_count = 0i64;
-        let mut start_time: Option<chrono::DateTime<chrono::Utc>> = None;
-        let mut end_time: Option<chrono::DateTime<chrono::Utc>> = None;
-
-        for line in jsonl_content.lines() {
-            if let Ok(json) = serde_json::from_str::<JsonValue>(line) {
-                message_count += 1;
-
-                // Track timestamps
-                if let Some(timestamp_str) = json.get("timestamp").and_then(|t| t.as_str()) {
-                    if let Ok(timestamp) = chrono::DateTime::parse_from_rfc3339(timestamp_str) {
-                        let utc_time = timestamp.with_timezone(&chrono::Utc);
-                        if start_time.is_none() || utc_time < start_time.unwrap() {
-                            start_time = Some(utc_time);
-                        }
-                        if end_time.is_none() || utc_time > end_time.unwrap() {
-                            end_time = Some(utc_time);
-                        }
-                    }
-                }
-
-                // Extract token usage - check both top-level and nested message.usage
-                let usage = json
-                    .get("usage")
-                    .or_else(|| json.get("message").and_then(|m| m.get("usage")));
-
-                if let Some(usage) = usage {
-                    if let Some(input_tokens) = usage.get("input_tokens").and_then(|t| t.as_i64()) {
-                        total_tokens += input_tokens;
-                    }
-                    if let Some(output_tokens) = usage.get("output_tokens").and_then(|t| t.as_i64())
-                    {
-                        total_tokens += output_tokens;
-                    }
-                }
-
-                // Extract cost information
-                if let Some(cost) = json.get("cost").and_then(|c| c.as_f64()) {
-                    cost_usd += cost;
-                }
-            }
-        }
-
-        let duration_ms = match (start_time, end_time) {
-            (Some(start), Some(end)) => Some((end - start).num_milliseconds()),
-            _ => None,
-        };
-
-        Self {
-            duration_ms,
-            total_tokens: if total_tokens > 0 {
-                Some(total_tokens)
-            } else {
-                None
-            },
-            cost_usd: if cost_usd > 0.0 { Some(cost_usd) } else { None },
-            message_count: if message_count > 0 {
-                Some(message_count)
-            } else {
-                None
-            },
-        }
-    }
-}
-
 /// Read JSONL content from a session file
 pub async fn read_session_jsonl(session_id: &str, project_path: &str) -> Result<String, String> {
     let claude_dir = paths::claude_projects_dir()?;
@@ -186,28 +97,6 @@ pub async fn read_session_jsonl(session_id: &str, project_path: &str) -> Result<
     match tokio::fs::read_to_string(&session_file).await {
         Ok(content) => Ok(content),
         Err(e) => Err(format!("Failed to read session file: {}", e)),
-    }
-}
-
-/// Get agent run with real-time metrics
-pub async fn get_agent_run_with_metrics(run: AgentRun) -> AgentRunWithMetrics {
-    match read_session_jsonl(&run.session_id, &run.project_path).await {
-        Ok(jsonl_content) => {
-            let metrics = AgentRunMetrics::from_jsonl(&jsonl_content);
-            AgentRunWithMetrics {
-                run,
-                metrics: Some(metrics),
-                output: Some(jsonl_content),
-            }
-        }
-        Err(e) => {
-            log::warn!("Failed to read JSONL for session {}: {}", run.session_id, e);
-            AgentRunWithMetrics {
-                run,
-                metrics: None,
-                output: None,
-            }
-        }
     }
 }
 
@@ -398,7 +287,6 @@ pub async fn delete_agent(db: State<'_, AgentDb>, id: i64) -> Result<(), String>
 }
 
 /// Get a single agent by ID
-#[tauri::command]
 pub async fn get_agent(db: State<'_, AgentDb>, id: i64) -> Result<Agent, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
 
@@ -513,33 +401,6 @@ pub async fn get_agent_run(db: State<'_, AgentDb>, id: i64) -> Result<AgentRun, 
         .map_err(|e| e.to_string())?;
 
     Ok(run)
-}
-
-/// Get agent run with real-time metrics from JSONL
-#[tauri::command]
-pub async fn get_agent_run_with_real_time_metrics(
-    db: State<'_, AgentDb>,
-    id: i64,
-) -> Result<AgentRunWithMetrics, String> {
-    let run = get_agent_run(db, id).await?;
-    Ok(get_agent_run_with_metrics(run).await)
-}
-
-/// List agent runs with real-time metrics from JSONL
-#[tauri::command]
-pub async fn list_agent_runs_with_metrics(
-    db: State<'_, AgentDb>,
-    agent_id: Option<i64>,
-) -> Result<Vec<AgentRunWithMetrics>, String> {
-    let runs = list_agent_runs(db, agent_id).await?;
-    let mut runs_with_metrics = Vec::new();
-
-    for run in runs {
-        let run_with_metrics = get_agent_run_with_metrics(run).await;
-        runs_with_metrics.push(run_with_metrics);
-    }
-
-    Ok(runs_with_metrics)
 }
 
 /// Execute a CC agent with streaming output
@@ -1096,100 +957,6 @@ pub async fn kill_agent_session(
     Ok(updated > 0 || killed_via_registry)
 }
 
-/// Get the status of a specific agent session
-#[tauri::command]
-pub async fn get_session_status(
-    db: State<'_, AgentDb>,
-    run_id: i64,
-) -> Result<Option<String>, String> {
-    let conn = db.0.lock().map_err(|e| e.to_string())?;
-
-    match conn.query_row(
-        "SELECT status FROM agent_runs WHERE id = ?1",
-        params![run_id],
-        |row| row.get::<_, String>(0),
-    ) {
-        Ok(status) => Ok(Some(status)),
-        Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
-        Err(e) => Err(e.to_string()),
-    }
-}
-
-/// Cleanup finished processes and update their status
-#[tauri::command]
-pub async fn cleanup_finished_processes(db: State<'_, AgentDb>) -> Result<Vec<i64>, String> {
-    let conn = db.0.lock().map_err(|e| e.to_string())?;
-
-    // Get all running processes
-    let mut stmt = conn
-        .prepare("SELECT id, pid FROM agent_runs WHERE status = 'running' AND pid IS NOT NULL")
-        .map_err(|e| e.to_string())?;
-
-    let running_processes = stmt
-        .query_map([], |row| Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?)))
-        .map_err(|e| e.to_string())?
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|e| e.to_string())?;
-
-    drop(stmt);
-
-    let mut cleaned_up = Vec::new();
-
-    for (run_id, pid) in running_processes {
-        // Check if the process is still running
-        let is_running = if cfg!(target_os = "windows") {
-            // On Windows, use tasklist to check if process exists
-            match std::process::Command::new("tasklist")
-                .args(["/FI", &format!("PID eq {}", pid)])
-                .args(["/FO", "CSV"])
-                .output()
-            {
-                Ok(output) => {
-                    let output_str = String::from_utf8_lossy(&output.stdout);
-                    output_str.lines().count() > 1 // Header + process line if exists
-                }
-                Err(_) => false,
-            }
-        } else {
-            // On Unix-like systems, use kill -0 to check if process exists
-            match std::process::Command::new("kill")
-                .args(["-0", &pid.to_string()])
-                .output()
-            {
-                Ok(output) => output.status.success(),
-                Err(_) => false,
-            }
-        };
-
-        if !is_running {
-            // Process has finished, update status
-            let updated = conn.execute(
-                "UPDATE agent_runs SET status = 'completed', completed_at = CURRENT_TIMESTAMP WHERE id = ?1",
-                params![run_id],
-            ).map_err(|e| e.to_string())?;
-
-            if updated > 0 {
-                cleaned_up.push(run_id);
-                info!(
-                    "Marked agent run {} as completed (PID {} no longer running)",
-                    run_id, pid
-                );
-            }
-        }
-    }
-
-    Ok(cleaned_up)
-}
-
-/// Get live output from a running process
-#[tauri::command]
-pub async fn get_live_session_output(
-    registry: State<'_, crate::process::ProcessRegistryState>,
-    run_id: i64,
-) -> Result<String, String> {
-    registry.0.get_live_output(run_id)
-}
-
 /// Get real-time output for a running session by reading its JSONL file with live output fallback
 #[tauri::command]
 pub async fn get_session_output(
@@ -1368,7 +1135,6 @@ pub async fn stream_session_output(
 }
 
 /// Export a single agent to JSON format
-#[tauri::command]
 pub async fn export_agent(db: State<'_, AgentDb>, id: i64) -> Result<String, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
 
@@ -1541,7 +1307,6 @@ fn create_command_with_env(program: &str) -> Command {
 }
 
 /// Import an agent from JSON data
-#[tauri::command]
 pub async fn import_agent(db: State<'_, AgentDb>, json_data: String) -> Result<Agent, String> {
     // Parse the JSON data
     let export_data: AgentExport =
