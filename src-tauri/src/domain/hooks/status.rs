@@ -130,13 +130,23 @@ pub fn uninstall() -> Result<(), String> {
     Ok(())
 }
 
+/// Whether any event in ~/.claude/settings.json has noir's hook, checked the same
+/// way install and uninstall find it (not by searching the raw text).
 pub fn installed() -> Result<bool, String> {
-    let settings_path = paths::claude_settings_file()?;
-    if !settings_path.exists() {
-        return Ok(false);
-    }
-    let s = std::fs::read_to_string(&settings_path).map_err(|e| e.to_string())?;
-    Ok(s.contains("noir-hook"))
+    let settings = settings_file::read(&paths::claude_settings_file()?)?;
+    Ok(has_noir_hook(&settings))
+}
+
+fn has_noir_hook(settings: &serde_json::Map<String, Value>) -> bool {
+    settings
+        .get("hooks")
+        .and_then(|h| h.as_object())
+        .is_some_and(|events| {
+            events
+                .values()
+                .filter_map(|groups| groups.as_array())
+                .any(|groups| groups.iter().any(is_noir_group))
+        })
 }
 
 #[cfg(test)]
@@ -170,6 +180,17 @@ mod tests {
                 json!({ "hooks": [noir] })
             ]
         );
+    }
+
+    #[test]
+    fn installed_looks_for_noir_hook_commands_not_text() {
+        let noir = cmd("powershell -File C:/x/.noir/hooks/noir-hook.ps1");
+        let with = json!({ "hooks": { "Stop": [{ "hooks": [noir] }] } });
+        assert!(has_noir_hook(with.as_object().unwrap()));
+        // Only mentioned in some other key: not installed.
+        let mention = json!({ "note": "noir-hook", "hooks": { "Stop": [] } });
+        assert!(!has_noir_hook(mention.as_object().unwrap()));
+        assert!(!has_noir_hook(&serde_json::Map::new()));
     }
 
     #[test]
