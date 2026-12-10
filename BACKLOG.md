@@ -159,6 +159,13 @@ The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded int
   own status hooks, and writes every event as matcher groups. (commit `5aa210f`)
 - ✅ A3: the Files editor never saves a file it didn't load (failed or in-flight reads). (commit `7f6dae5`)
 - ✅ A4: each view and the left panel have their own error boundary, so a crash there no longer kills every agent. (commit `7603007`)
+- ✅ Follow-ups from an independent review of the above:
+  - Settings re-syncs its rule and env lists after a save, and `settings.json` keeps its key order (serde_json `preserve_order`). (commit `da093de`)
+  - noir's hook is separated from user hooks command by command, in the merge and in uninstall, and is hidden in the editor. (commit `1c41c38`)
+  - Settings no longer re-sends a stale hooks snapshot on later saves or before the hooks load. (commit `977309f`)
+  - Backend error strings reach the UI as messages. (commit `a4709ad`)
+  - The Files editor ignores a finished save after you've switched files. (commit `c5e9ea3`)
+- ✅ A23: the 5 failing Rust tests had a test-helper bug (`/` vs `\`); `cargo test` is green. (commit `e4c4500`)
 
 ---
 
