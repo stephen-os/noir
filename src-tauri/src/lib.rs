@@ -1,7 +1,6 @@
 //! noir's backend: the Tauri app builder, its plugins, managed state and commands.
 
 mod app;
-mod claude_binary;
 mod commands;
 mod domain;
 mod error;

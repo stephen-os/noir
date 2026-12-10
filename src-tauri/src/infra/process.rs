@@ -22,3 +22,10 @@ pub fn kill_tree(pid: u32) -> std::io::Result<bool> {
         .output()?;
     Ok(output.status.success())
 }
+
+/// The blocking counterpart of [`command`], for quick probes like `where` or `--version`.
+pub fn std_command(program: &str) -> std::process::Command {
+    let mut cmd = std::process::Command::new(program);
+    cmd.creation_flags(CREATE_NO_WINDOW);
+    cmd
+}

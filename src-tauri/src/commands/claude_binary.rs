@@ -59,8 +59,8 @@ pub async fn set_claude_binary_path(db: State<'_, Database>, path: String) -> Re
 #[tauri::command]
 pub async fn list_claude_installations(
     _app: AppHandle,
-) -> Result<Vec<crate::claude_binary::ClaudeInstallation>, String> {
-    let installations = crate::claude_binary::discover_claude_installations();
+) -> Result<Vec<crate::domain::claude_binary::ClaudeInstallation>, String> {
+    let installations = crate::domain::claude_binary::discover_claude_installations();
 
     if installations.is_empty() {
         return Err("No Claude Code installations found on the system".to_string());

@@ -17,7 +17,7 @@ use tokio::process::Command;
 /// Finds the full path to the claude binary
 /// This is necessary because macOS apps have a limited PATH environment
 fn find_claude_binary(app_handle: &AppHandle) -> Result<String, String> {
-    crate::claude_binary::find_claude_binary(app_handle)
+    crate::domain::claude_binary::find_claude_binary(app_handle)
 }
 
 /// Read JSONL content from a session file
