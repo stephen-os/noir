@@ -1,7 +1,7 @@
 # Noir architecture proposal
 
 > **Status:** draft v0.3, pass 2 of 3 · 2026-12-09 · based on commit `1042c9f`
-> The rewrite itself hasn't started. Decisions **[D1]**–**[D11]** were accepted on 2026-12-09 (§6), and the D11 defect fixes are done. Pass 2 (§10–§14) adds decisions **[P1]**–**[P6]**, also accepted on 2026-12-09. Phase 0 (guardrails) is done; next is Phase 1 (§13).
+> The rewrite itself hasn't started. Decisions **[D1]**–**[D11]** were accepted on 2026-12-09 (§6), and the D11 defect fixes are done. Pass 2 (§10–§14) adds decisions **[P1]**–**[P6]**, also accepted on 2026-12-09. Phase 0 (guardrails) and Phase 1 (backend) are done; next is Phase 2 (§13).
 > The raw survey this draft is based on, with file:line references, is in [`architecture-survey/`](architecture-survey/). It's a snapshot and will go stale as the code changes.
 
 **The three passes**
@@ -1248,7 +1248,7 @@ Line references are at `1042c9f`.
 | A19 | Low | Threads, Usage | No stale-response guard, so a fast switch can show the wrong session or date range. | `ThreadView.tsx:78-89`, `UsageDashboard.tsx:91-166` | By reading |
 | A20 | Low | Dashboard | Project names are decoded lossily (`C--Users-NoirDev-dev-demo-app` shows as `demo/app`). | `DashboardView.tsx:28-32` | By reading |
 | A21 | Low | Hardening | Any window can call all 97 commands. `read_claude_md_file` and `save_claude_md_file` accept any path. `storage_*` interpolates column names into SQL, and `storage_execute_sql` runs arbitrary SQL. | `build.rs`, `claude.rs:1244-1271`, `storage.rs:250-350` | By reading · ◐ `6b5645c` (safe_join), `0744570` (column names); ✗ per-window capabilities dropped 2026-12-10 (same-bundle windows, no remote content); file-path limits with the Files view |
-| A22 | Med | Bundle | Startup still preloads `editor-vendor` (1.7 MB) and `syntax-vendor` (636 KB), contrary to `BACKLOG.md` §3F. The likely cause is the `manualChunks` object in `vite.config.ts:49-58`, which also pins unused packages into chunks. | `dist/index.html` (built 2026-12-09) | Confirmed |
+| A22 | Med | Bundle | Startup still preloads `editor-vendor` (1.7 MB) and `syntax-vendor` (636 KB), contrary to `BACKLOG.md` §3F. The likely cause is the `manualChunks` object in `vite.config.ts:49-58`, which also pins unused packages into chunks. | `dist/index.html` (built 2026-12-09) | Confirmed · ✅ fixed `3a5ca04` (startup loads 844 KB instead of ~3.2 MB) |
 | A23 | Low | Rust tests | 5 of the 31 pre-existing unit tests fail: `test_issue_465_decode_{dot_folder,hyphen,mixed_separators,underscore}_in_path` and `test_resolve_project_path_falls_back_to_filesystem_without_sessions`. Seen while fixing A1/A2. | `cargo test --bin noir` at `1042c9f` | Confirmed (fails at `1042c9f`) · ✅ fixed `e4c4500` (test helper bug; the decoder was right) |
 
 ---

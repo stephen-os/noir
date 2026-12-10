@@ -52,7 +52,7 @@ Thread view has a "Resume in a card" button that opens a new agent running `clau
 
 ### F. Remove dead code — ✅ done
 Pruned the dead components (see A). Lazy-loaded the non-default destinations (`React.lazy` + `Suspense`), splitting `editor-vendor` (1.7 MB), `syntax-vendor` (636 KB) and CodeMirror out of the initial bundle: main chunk ~1,524 KB → ~544 KB. (commits `e407cea`, `76858d1`)
-- ⚠ Correction (2026-12-09): the built `index.html` still preloads `editor-vendor` and `syntax-vendor` at startup, probably because of `manualChunks` in `vite.config.ts` (A22 in `docs/architecture.md`).
+- ⚠ Correction (2026-12-09): the built `index.html` still preloaded `editor-vendor` and `syntax-vendor` at startup because of `manualChunks` (A22). ✅ Fixed 2026-12-10 (`3a5ca04`).
 
 ### G. Type safety / build — ✅ done
 `npx tsc --noEmit` is clean. Fixed the real errors (unused `AppContent`, write-only `currentScreen`). (commit `e407cea`)
@@ -149,7 +149,7 @@ accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw
 - Pass 3: line-by-line review of each view against the design, done as part of its migration.
 - ✅ Phase 0, guardrails: ESLint with the architecture rules, Vitest (first 21 tests), Prettier + rustfmt passes,
   `npm run check` = tsc + lint + tests + cargo check + cargo test, smoke checklist (commits `70b0574`..`b48e2cc`).
-- Phase 1 (backend), in progress (`docs/architecture.md` §13):
+- ✅ Phase 1 (backend), done 2026-12-10 (`docs/architecture.md` §13):
   - ✅ Step 4: one module tree in `lib.rs`; startup in `app/` (setup, tray, window); macOS and mobile leftovers gone (`e3cc074`).
   - ✅ Step 1: `infra/paths.rs`, one definition of every `~/.claude` and `~/.noir` path (`0cace0b`).
   - ✅ Step 2: every `settings.json` write goes through `infra/settings_file` (atomic, backup, key order kept, never overwrites invalid JSON) (`6061432`).
@@ -181,7 +181,11 @@ accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw
     onto the generated bindings (renaming now would break string-based calls with no compile error). ✗ Per-window
     capabilities dropped: both windows run noir's own bundle with no remote content, and they'd need a second
     hand-kept command list in build.rs.
-
+  - ✅ Step 10: dead dependencies gone. Rust: 6 unused crates, 4 unused plugins and their permissions, shell limited to
+    `open` (`6937115`; also lets the floating widget hide itself). npm: 20 unused packages; no `manualChunks`, so startup
+    loads 844 KB instead of ~3.2 MB (`3a5ca04`, A22).
+  - Next: Phase 2, the frontend platform and shell (QueryClient, `platform/` on the generated bindings, the view
+    registry, shared UI patterns, removing the opcode providers and analytics).
 The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded into pass 3.
 
 ### 13. Fix the serious defects the architecture survey found (D11) — ✅ done
