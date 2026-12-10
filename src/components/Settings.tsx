@@ -147,6 +147,36 @@ export const Settings: React.FC<SettingsProps> = ({
   };
 
   /**
+   * Makes settings.json as read or written the editor's baseline, including the
+   * rule and env lists, so the next save diffs against what's really on disk.
+   */
+  const applySettings = (s: ClaudeSettings) => {
+    setSettings(s);
+    setDiskSettings(s);
+    const permissions = s.permissions && typeof s.permissions === 'object' ? s.permissions : {};
+    setAllowRules(
+      (Array.isArray(permissions.allow) ? permissions.allow : []).map((rule: string, index: number) => ({
+        id: `allow-${index}`,
+        value: rule,
+      }))
+    );
+    setDenyRules(
+      (Array.isArray(permissions.deny) ? permissions.deny : []).map((rule: string, index: number) => ({
+        id: `deny-${index}`,
+        value: rule,
+      }))
+    );
+    const env = s.env && typeof s.env === 'object' && !Array.isArray(s.env) ? s.env : {};
+    setEnvVars(
+      Object.entries(env).map(([key, value], index) => ({
+        id: `env-${index}`,
+        key,
+        value: value as string,
+      }))
+    );
+  };
+
+  /**
    * Loads the current Claude settings
    */
   const loadSettings = async () => {
@@ -162,39 +192,7 @@ export const Settings: React.FC<SettingsProps> = ({
         return;
       }
       
-      setSettings(loadedSettings);
-      setDiskSettings(loadedSettings);
-
-      // Parse permissions
-      if (loadedSettings.permissions && typeof loadedSettings.permissions === 'object') {
-        if (Array.isArray(loadedSettings.permissions.allow)) {
-          setAllowRules(
-            loadedSettings.permissions.allow.map((rule: string, index: number) => ({
-              id: `allow-${index}`,
-              value: rule,
-            }))
-          );
-        }
-        if (Array.isArray(loadedSettings.permissions.deny)) {
-          setDenyRules(
-            loadedSettings.permissions.deny.map((rule: string, index: number) => ({
-              id: `deny-${index}`,
-              value: rule,
-            }))
-          );
-        }
-      }
-
-      // Parse environment variables
-      if (loadedSettings.env && typeof loadedSettings.env === 'object' && !Array.isArray(loadedSettings.env)) {
-        setEnvVars(
-          Object.entries(loadedSettings.env).map(([key, value], index) => ({
-            id: `env-${index}`,
-            key,
-            value: value as string,
-          }))
-        );
-      }
+      applySettings(loadedSettings);
     } catch (err) {
       console.error("Failed to load settings:", err);
       setError("Failed to load settings. Please ensure ~/.claude directory exists.");
@@ -226,9 +224,7 @@ export const Settings: React.FC<SettingsProps> = ({
         }, {} as Record<string, string>)
       );
       if (Object.keys(patch).length > 0) {
-        const merged = await api.saveClaudeSettings(patch);
-        setSettings(merged);
-        setDiskSettings(merged);
+        applySettings(await api.saveClaudeSettings(patch));
       }
 
       // Save Claude binary path if changed

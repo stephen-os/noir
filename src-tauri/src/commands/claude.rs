@@ -2280,6 +2280,17 @@ mod tests {
     }
 
     #[test]
+    fn settings_patch_keeps_the_files_key_order() {
+        let mut s: serde_json::Value =
+            serde_json::from_str(r#"{"zeta":1,"env":{"B":"1","A":"2"},"alpha":2}"#).unwrap();
+        merge_settings_patch(&mut s, patch(json!({ "mid": 3 }))).unwrap();
+        assert_eq!(
+            serde_json::to_string(&s).unwrap(),
+            r#"{"zeta":1,"env":{"B":"1","A":"2"},"alpha":2,"mid":3}"#
+        );
+    }
+
+    #[test]
     fn settings_patch_rejects_non_object_settings() {
         let mut s = json!([1, 2]);
         assert!(merge_settings_patch(&mut s, patch(json!({ "verbose": true }))).is_err());
