@@ -173,8 +173,8 @@ accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw
     - Storage checks column names (`0744570`); slash-command renames remove the old file, Windows namespaces
       (`092ef42`); MCP Desktop import on Windows and sturdier list parsing (`d8e7cd2`); terminals forgotten on exit
       (`04994f4`); structural status-hooks check (`c87504d`). 9 more dead commands removed along the way.
-    - Open question: MCP's "Use Claude Code as MCP server" (`mcp_serve`) starts a `claude mcp serve` nothing connects
-      to. Keep or remove?
+    - Decided: removed MCP's "Use Claude Code as MCP server" (`mcp_serve`); it started a `claude mcp serve` nothing
+      could connect to, and noir won't serve Claude Code to other apps (`73e573c`).
   - Next: step 9, generated bindings for every command, the `<domain>_<verb>` renames and per-window capabilities.
 
 The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded into pass 3.
