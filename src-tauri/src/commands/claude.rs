@@ -1,5 +1,5 @@
 use super::hooks::split_noir_groups;
-use crate::infra::paths;
+use crate::infra::{paths, settings_file};
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -1132,23 +1132,20 @@ pub async fn save_system_prompt(content: String) -> Result<String, String> {
     Ok("System prompt saved successfully".to_string())
 }
 
-/// Applies an editor patch to parsed settings.json. Top-level keys are replaced
+/// Applies an editor patch to settings.json's object. Top-level keys are replaced
 /// and `null` removes a key. `permissions` merges one level deeper, so entries the
 /// editor doesn't manage (`ask`, `defaultMode`, `additionalDirectories`) survive.
 fn merge_settings_patch(
-    settings: &mut serde_json::Value,
+    settings: &mut serde_json::Map<String, serde_json::Value>,
     patch: serde_json::Map<String, serde_json::Value>,
-) -> Result<(), String> {
-    let obj = settings
-        .as_object_mut()
-        .ok_or("settings.json is not a JSON object")?;
+) {
     for (key, value) in patch {
         match value {
             serde_json::Value::Null => {
-                obj.shift_remove(&key);
+                settings.shift_remove(&key);
             }
             serde_json::Value::Object(sub) if key == "permissions" => {
-                let entry = obj.entry(key).or_insert_with(|| serde_json::json!({}));
+                let entry = settings.entry(key).or_insert_with(|| serde_json::json!({}));
                 if !entry.is_object() {
                     *entry = serde_json::json!({});
                 }
@@ -1162,11 +1159,10 @@ fn merge_settings_patch(
                 }
             }
             value => {
-                obj.insert(key, value);
+                settings.insert(key, value);
             }
         }
     }
-    Ok(())
 }
 
 /// Merges the keys the user changed into ~/.claude/settings.json and returns the
@@ -1177,26 +1173,11 @@ pub async fn save_claude_settings(
     patch: serde_json::Map<String, serde_json::Value>,
 ) -> Result<serde_json::Value, String> {
     log::info!("Saving Claude settings");
-
-    let claude_dir = get_claude_dir().map_err(|e| e.to_string())?;
-    let settings_path = claude_dir.join("settings.json");
-
-    let mut settings = if settings_path.exists() {
-        let content = fs::read_to_string(&settings_path)
-            .map_err(|e| format!("Failed to read settings file: {}", e))?;
-        serde_json::from_str(&content)
-            .map_err(|e| format!("settings.json is not valid JSON, not saving: {}", e))?
-    } else {
-        serde_json::json!({})
-    };
-    merge_settings_patch(&mut settings, patch)?;
-
-    let json_string = serde_json::to_string_pretty(&settings)
-        .map_err(|e| format!("Failed to serialize settings: {}", e))?;
-    fs::write(&settings_path, json_string)
-        .map_err(|e| format!("Failed to write settings file: {}", e))?;
-
-    Ok(settings)
+    let path = paths::claude_settings_file()?;
+    Ok(settings_file::update(&path, |settings| {
+        merge_settings_patch(settings, patch);
+        Ok(())
+    })?)
 }
 
 /// Recursively finds all CLAUDE.md files in a project directory
@@ -1991,6 +1972,23 @@ fn search_files_recursive(
     Ok(())
 }
 
+/// The settings file that holds hooks for a scope: `user` is ~/.claude,
+/// `project` and `local` are the project's `.claude/settings[.local].json`.
+fn hooks_settings_path(scope: &str, project_path: Option<String>) -> Result<PathBuf, String> {
+    let project = |what: &str| {
+        project_path
+            .clone()
+            .map(|p| PathBuf::from(p).join(".claude"))
+            .ok_or(format!("Project path required for {what} scope"))
+    };
+    match scope {
+        "user" => Ok(paths::claude_settings_file()?),
+        "project" => Ok(project("project")?.join("settings.json")),
+        "local" => Ok(project("local")?.join("settings.local.json")),
+        _ => Err("Invalid scope".to_string()),
+    }
+}
+
 /// Gets hooks configuration from settings at specified scope
 #[tauri::command]
 pub async fn get_hooks_config(
@@ -2002,42 +2000,12 @@ pub async fn get_hooks_config(
         scope,
         project_path
     );
-
-    let settings_path = match scope.as_str() {
-        "user" => get_claude_dir()
-            .map_err(|e| e.to_string())?
-            .join("settings.json"),
-        "project" => {
-            let path = project_path.ok_or("Project path required for project scope")?;
-            PathBuf::from(path).join(".claude").join("settings.json")
-        }
-        "local" => {
-            let path = project_path.ok_or("Project path required for local scope")?;
-            PathBuf::from(path)
-                .join(".claude")
-                .join("settings.local.json")
-        }
-        _ => return Err("Invalid scope".to_string()),
-    };
-
-    if !settings_path.exists() {
-        log::info!(
-            "Settings file does not exist at {:?}, returning empty hooks",
-            settings_path
-        );
-        return Ok(serde_json::json!({}));
-    }
-
-    let content = fs::read_to_string(&settings_path)
-        .map_err(|e| format!("Failed to read settings: {}", e))?;
-
-    let settings: serde_json::Value =
-        serde_json::from_str(&content).map_err(|e| format!("Failed to parse settings: {}", e))?;
-
+    let path = hooks_settings_path(&scope, project_path)?;
+    let settings = settings_file::read(&path)?;
     Ok(settings
         .get("hooks")
         .cloned()
-        .unwrap_or(serde_json::json!({})))
+        .unwrap_or_else(|| serde_json::json!({})))
 }
 
 /// Merges the events the hooks editor sends into the existing `hooks` object.
@@ -2082,50 +2050,12 @@ pub async fn update_hooks_config(
         scope,
         project_path
     );
-
-    let settings_path = match scope.as_str() {
-        "user" => get_claude_dir()
-            .map_err(|e| e.to_string())?
-            .join("settings.json"),
-        "project" => {
-            let path = project_path.ok_or("Project path required for project scope")?;
-            let claude_dir = PathBuf::from(path).join(".claude");
-            fs::create_dir_all(&claude_dir)
-                .map_err(|e| format!("Failed to create .claude directory: {}", e))?;
-            claude_dir.join("settings.json")
-        }
-        "local" => {
-            let path = project_path.ok_or("Project path required for local scope")?;
-            let claude_dir = PathBuf::from(path).join(".claude");
-            fs::create_dir_all(&claude_dir)
-                .map_err(|e| format!("Failed to create .claude directory: {}", e))?;
-            claude_dir.join("settings.local.json")
-        }
-        _ => return Err("Invalid scope".to_string()),
-    };
-
-    // Read existing settings or create new
-    let mut settings = if settings_path.exists() {
-        let content = fs::read_to_string(&settings_path)
-            .map_err(|e| format!("Failed to read settings: {}", e))?;
-        serde_json::from_str(&content).map_err(|e| format!("Failed to parse settings: {}", e))?
-    } else {
-        serde_json::json!({})
-    };
-
-    let obj = settings
-        .as_object_mut()
-        .ok_or("Settings file is not a JSON object")?;
-    let merged = merge_hooks_config(obj.get("hooks"), hooks);
-    obj.insert("hooks".to_string(), merged);
-
-    // Write back with pretty formatting
-    let json_string = serde_json::to_string_pretty(&settings)
-        .map_err(|e| format!("Failed to serialize settings: {}", e))?;
-
-    fs::write(&settings_path, json_string)
-        .map_err(|e| format!("Failed to write settings: {}", e))?;
-
+    let path = hooks_settings_path(&scope, project_path)?;
+    settings_file::update(&path, |settings| {
+        let merged = merge_hooks_config(settings.get("hooks"), hooks);
+        settings.insert("hooks".to_string(), merged);
+        Ok(())
+    })?;
     Ok("Hooks configuration updated successfully".to_string())
 }
 
@@ -2168,6 +2098,15 @@ mod tests {
 
     fn patch(v: serde_json::Value) -> serde_json::Map<String, serde_json::Value> {
         v.as_object().unwrap().clone()
+    }
+
+    /// Applies a patch to a settings value in place (the real function takes the object).
+    fn merge_settings_patch(
+        s: &mut serde_json::Value,
+        p: serde_json::Map<String, serde_json::Value>,
+    ) -> Result<(), ()> {
+        super::merge_settings_patch(s.as_object_mut().ok_or(())?, p);
+        Ok(())
     }
 
     #[test]
@@ -2350,13 +2289,6 @@ mod tests {
             serde_json::to_string(&s).unwrap(),
             r#"{"b":2,"c":3,"permissions":{"y":2,"z":3}}"#
         );
-    }
-
-    #[test]
-    fn settings_patch_rejects_non_object_settings() {
-        let mut s = json!([1, 2]);
-        assert!(merge_settings_patch(&mut s, patch(json!({ "verbose": true }))).is_err());
-        assert_eq!(s, json!([1, 2]));
     }
 
     /// Helper function to create a test session file

@@ -1,4 +1,4 @@
-use crate::infra::paths;
+use crate::infra::{paths, settings_file};
 use anyhow::Result;
 use chrono;
 use log::{debug, error, info, warn};
@@ -690,34 +690,16 @@ pub async fn execute_agent(
 
     // Create .claude/settings.json with agent hooks if it doesn't exist
     if let Some(hooks_json) = &agent.hooks {
-        let claude_dir = std::path::Path::new(&project_path).join(".claude");
-        let settings_path = claude_dir.join("settings.json");
-
-        // Create .claude directory if it doesn't exist
-        if !claude_dir.exists() {
-            std::fs::create_dir_all(&claude_dir)
-                .map_err(|e| format!("Failed to create .claude directory: {}", e))?;
-            info!("Created .claude directory at: {:?}", claude_dir);
-        }
-
-        // Check if settings.json already exists
+        let settings_path = std::path::Path::new(&project_path)
+            .join(".claude")
+            .join("settings.json");
         if !settings_path.exists() {
-            // Parse the hooks JSON
             let hooks: serde_json::Value = serde_json::from_str(hooks_json)
                 .map_err(|e| format!("Failed to parse agent hooks: {}", e))?;
-
-            // Create a settings object with just the hooks
-            let settings = serde_json::json!({
-                "hooks": hooks
-            });
-
-            // Write the settings file
-            let settings_content = serde_json::to_string_pretty(&settings)
-                .map_err(|e| format!("Failed to serialize settings: {}", e))?;
-
-            std::fs::write(&settings_path, settings_content)
-                .map_err(|e| format!("Failed to write settings.json: {}", e))?;
-
+            settings_file::update(&settings_path, |settings| {
+                settings.insert("hooks".to_string(), hooks);
+                Ok(())
+            })?;
             info!(
                 "Created settings.json with agent hooks at: {:?}",
                 settings_path

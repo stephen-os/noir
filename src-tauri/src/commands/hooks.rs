@@ -9,7 +9,7 @@
 
 use serde_json::{json, Value};
 
-use crate::infra::paths;
+use crate::infra::{paths, settings_file};
 
 const NOIR_HOOK_PS1: &str = r#"$ErrorActionPreference = 'SilentlyContinue'
 $payload = [Console]::In.ReadToEnd()
@@ -79,64 +79,31 @@ pub fn install_status_hooks() -> Result<(), String> {
     let script_path = hooks_dir.join("noir-hook.ps1");
     std::fs::write(&script_path, NOIR_HOOK_PS1).map_err(|e| e.to_string())?;
 
-    // 2. Merge hook entries into ~/.claude/settings.json.
-    let settings_path = paths::claude_settings_file()?;
-    let mut root: Value = if settings_path.exists() {
-        let s = std::fs::read_to_string(&settings_path).map_err(|e| e.to_string())?;
-        if s.trim().is_empty() {
-            json!({})
-        } else {
-            // Never clobber a settings file we can't parse — refuse instead.
-            serde_json::from_str(&s).map_err(|e| {
-                format!(
-                    "~/.claude/settings.json is not valid JSON ({e}); fix it before enabling hooks."
-                )
-            })?
-        }
-    } else {
-        json!({})
-    };
-    if !root.is_object() {
-        root = json!({});
-    }
-
+    // 2. Add noir's hook to each event in ~/.claude/settings.json.
     let command = format!(
         "powershell -NoProfile -ExecutionPolicy Bypass -File \"{}\"",
         script_path.to_string_lossy()
     );
-
-    let obj = root.as_object_mut().unwrap();
-    let hooks = obj.entry("hooks").or_insert_with(|| json!({}));
-    if !hooks.is_object() {
-        *hooks = json!({});
-    }
-    let hooks_obj = hooks.as_object_mut().unwrap();
-
-    for event in HOOK_EVENTS {
-        let arr = hooks_obj
-            .entry(event.to_string())
-            .or_insert_with(|| json!([]));
-        if !arr.is_array() {
-            *arr = json!([]);
+    settings_file::update(&paths::claude_settings_file()?, |root| {
+        let hooks = root.entry("hooks").or_insert_with(|| json!({}));
+        if !hooks.is_object() {
+            *hooks = json!({});
         }
-        let a = arr.as_array_mut().unwrap();
-        if !a.iter().any(is_noir_group) {
-            a.push(json!({ "hooks": [ { "type": "command", "command": command.clone() } ] }));
+        let hooks_obj = hooks.as_object_mut().expect("ensured object above");
+        for event in HOOK_EVENTS {
+            let arr = hooks_obj
+                .entry(event.to_string())
+                .or_insert_with(|| json!([]));
+            if !arr.is_array() {
+                *arr = json!([]);
+            }
+            let a = arr.as_array_mut().expect("ensured array above");
+            if !a.iter().any(is_noir_group) {
+                a.push(json!({ "hooks": [ { "type": "command", "command": command.clone() } ] }));
+            }
         }
-    }
-
-    if let Some(parent) = settings_path.parent() {
-        std::fs::create_dir_all(parent).ok();
-    }
-    // Back up the existing settings before touching it.
-    if settings_path.exists() {
-        let _ = std::fs::copy(
-            &settings_path,
-            settings_path.with_file_name("settings.json.noir-bak"),
-        );
-    }
-    let out = serde_json::to_string_pretty(&root).map_err(|e| e.to_string())?;
-    std::fs::write(&settings_path, out).map_err(|e| e.to_string())?;
+        Ok(())
+    })?;
     Ok(())
 }
 
@@ -146,25 +113,22 @@ pub fn uninstall_status_hooks() -> Result<(), String> {
     if !settings_path.exists() {
         return Ok(());
     }
-    let s = std::fs::read_to_string(&settings_path).map_err(|e| e.to_string())?;
-    let mut root: Value = serde_json::from_str(&s).map_err(|e| e.to_string())?;
-
-    if let Some(hooks) = root.get_mut("hooks").and_then(|h| h.as_object_mut()) {
-        let events: Vec<String> = hooks.keys().cloned().collect();
-        for event in events {
-            if let Some(arr) = hooks.get_mut(&event).and_then(|a| a.as_array_mut()) {
-                let (user, _) = split_noir_groups(arr);
-                if user.is_empty() {
-                    hooks.shift_remove(&event);
-                } else {
-                    *arr = user;
+    settings_file::update(&settings_path, |root| {
+        if let Some(hooks) = root.get_mut("hooks").and_then(|h| h.as_object_mut()) {
+            let events: Vec<String> = hooks.keys().cloned().collect();
+            for event in events {
+                if let Some(arr) = hooks.get_mut(&event).and_then(|a| a.as_array_mut()) {
+                    let (user, _) = split_noir_groups(arr);
+                    if user.is_empty() {
+                        hooks.shift_remove(&event);
+                    } else {
+                        *arr = user;
+                    }
                 }
             }
         }
-    }
-
-    let out = serde_json::to_string_pretty(&root).map_err(|e| e.to_string())?;
-    std::fs::write(&settings_path, out).map_err(|e| e.to_string())?;
+        Ok(())
+    })?;
     Ok(())
 }
 
