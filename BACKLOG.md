@@ -177,8 +177,10 @@ accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw
       could connect to, and noir won't serve Claude Code to other apps (`73e573c`).
   - ◐ Step 9: all 67 commands have generated bindings, and one list in `lib.rs` both registers them and generates
     `src/platform/ipc/bindings.ts` (`5d27f6a`). Renames and per-window capabilities: see the open proposals below.
-  - Proposed (needs a decision): do the `<domain>_<verb>` renames per domain in Phase 2/3, as each moves onto the
-    generated bindings, instead of now; drop per-window capabilities (A21) as not worth a second command list.
+  - Decided 2026-12-10: the `<domain>_<verb>` renames happen per domain in Phase 2/3, as each domain's frontend moves
+    onto the generated bindings (renaming now would break string-based calls with no compile error). ✗ Per-window
+    capabilities dropped: both windows run noir's own bundle with no remote content, and they'd need a second
+    hand-kept command list in build.rs.
 
 The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded into pass 3.
 
