@@ -7,11 +7,11 @@ use std::sync::Mutex;
 
 use tauri::{App, Manager};
 
-use crate::commands::agents::AgentDb;
 use crate::commands::proxy::{self as proxy, apply_proxy_settings};
 use crate::commands::status::{spawn_hook_watcher, spawn_status_watcher, StatusState};
 use crate::commands::terminal::TerminalRegistry;
 use crate::infra::db;
+use crate::infra::db::Database;
 use crate::process::ProcessRegistryState;
 
 pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
@@ -20,7 +20,7 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     match db::open(app.handle()) {
         Ok(conn) => {
             apply_proxy_settings(&proxy::load(&conn));
-            app.manage(AgentDb(Mutex::new(conn)));
+            app.manage(Database(Mutex::new(conn)));
         }
         Err(e) => log::error!("Database unavailable, starting without it: {e}"),
     }

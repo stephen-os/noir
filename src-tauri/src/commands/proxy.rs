@@ -2,7 +2,7 @@ use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use tauri::State;
 
-use crate::commands::agents::AgentDb;
+use crate::infra::db::Database;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct ProxySettings {
@@ -27,7 +27,7 @@ impl Default for ProxySettings {
 
 /// Get proxy settings from the database
 #[tauri::command]
-pub async fn get_proxy_settings(db: State<'_, AgentDb>) -> Result<ProxySettings, String> {
+pub async fn get_proxy_settings(db: State<'_, Database>) -> Result<ProxySettings, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
     Ok(load(&conn))
 }
@@ -68,7 +68,7 @@ pub fn load(conn: &Connection) -> ProxySettings {
 /// Save proxy settings to the database
 #[tauri::command]
 pub async fn save_proxy_settings(
-    db: State<'_, AgentDb>,
+    db: State<'_, Database>,
     settings: ProxySettings,
 ) -> Result<(), String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;

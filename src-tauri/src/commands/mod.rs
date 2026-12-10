@@ -1,6 +1,7 @@
 //! The `#[tauri::command]` adapters: argument and state plumbing over `domain/`.
 
 pub mod agents;
+pub mod claude_binary;
 pub mod claude_files;
 pub mod claude_settings;
 pub mod hooks;

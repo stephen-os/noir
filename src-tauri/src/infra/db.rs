@@ -1,12 +1,16 @@
 //! noir's SQLite database, `agents.db` in the app data folder: where it lives and
-//! its schema. The app opens it once at startup and shares it as `AgentDb`.
+//! its schema. The app opens it once at startup and shares it as [`Database`].
 
 use std::path::PathBuf;
+use std::sync::Mutex;
 
 use rusqlite::Connection;
 use tauri::{AppHandle, Manager};
 
 use crate::error::AppError;
+
+/// The open database, shared as managed state (one connection behind a mutex).
+pub struct Database(pub Mutex<Connection>);
 
 /// Where the database lives. The folder may not exist yet.
 pub fn path(app: &AppHandle) -> Result<PathBuf, AppError> {

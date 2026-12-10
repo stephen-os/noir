@@ -1,4 +1,4 @@
-use super::agents::AgentDb;
+use crate::infra::db::Database;
 use anyhow::Result;
 use rusqlite::{params, types::ValueRef, Connection, Result as SqliteResult};
 use serde::{Deserialize, Serialize};
@@ -50,7 +50,7 @@ pub struct QueryResult {
 
 /// List all tables in the database
 #[tauri::command]
-pub async fn storage_list_tables(db: State<'_, AgentDb>) -> Result<Vec<TableInfo>, String> {
+pub async fn storage_list_tables(db: State<'_, Database>) -> Result<Vec<TableInfo>, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
 
     // Query for all tables
@@ -110,7 +110,7 @@ pub async fn storage_list_tables(db: State<'_, AgentDb>) -> Result<Vec<TableInfo
 #[tauri::command]
 #[allow(non_snake_case)]
 pub async fn storage_read_table(
-    db: State<'_, AgentDb>,
+    db: State<'_, Database>,
     tableName: String,
     page: i64,
     pageSize: i64,
@@ -233,7 +233,7 @@ pub async fn storage_read_table(
 #[tauri::command]
 #[allow(non_snake_case)]
 pub async fn storage_update_row(
-    db: State<'_, AgentDb>,
+    db: State<'_, Database>,
     tableName: String,
     primaryKeyValues: HashMap<String, JsonValue>,
     updates: HashMap<String, JsonValue>,
@@ -292,7 +292,7 @@ pub async fn storage_update_row(
 #[tauri::command]
 #[allow(non_snake_case)]
 pub async fn storage_delete_row(
-    db: State<'_, AgentDb>,
+    db: State<'_, Database>,
     tableName: String,
     primaryKeyValues: HashMap<String, JsonValue>,
 ) -> Result<(), String> {
@@ -336,7 +336,7 @@ pub async fn storage_delete_row(
 #[tauri::command]
 #[allow(non_snake_case)]
 pub async fn storage_insert_row(
-    db: State<'_, AgentDb>,
+    db: State<'_, Database>,
     tableName: String,
     values: HashMap<String, JsonValue>,
 ) -> Result<i64, String> {
@@ -381,7 +381,7 @@ pub async fn storage_insert_row(
 /// Execute a raw SQL query
 #[tauri::command]
 pub async fn storage_execute_sql(
-    db: State<'_, AgentDb>,
+    db: State<'_, Database>,
     query: String,
 ) -> Result<QueryResult, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
@@ -454,7 +454,7 @@ pub async fn storage_execute_sql(
 pub async fn storage_reset_database(app: AppHandle) -> Result<(), String> {
     {
         // Drop all existing tables within a scoped block
-        let db_state = app.state::<AgentDb>();
+        let db_state = app.state::<Database>();
         let conn = db_state.0.lock().map_err(|e| e.to_string())?;
 
         // Disable foreign key constraints temporarily to allow dropping tables
@@ -481,14 +481,14 @@ pub async fn storage_reset_database(app: AppHandle) -> Result<(), String> {
 
     // Update the managed state with the new connection
     {
-        let db_state = app.state::<AgentDb>();
+        let db_state = app.state::<Database>();
         let mut conn_guard = db_state.0.lock().map_err(|e| e.to_string())?;
         *conn_guard = new_conn;
     }
 
     // Run VACUUM to optimize the database
     {
-        let db_state = app.state::<AgentDb>();
+        let db_state = app.state::<Database>();
         let conn = db_state.0.lock().map_err(|e| e.to_string())?;
         conn.execute("VACUUM", []).map_err(|e| e.to_string())?;
     }

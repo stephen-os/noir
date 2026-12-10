@@ -1,4 +1,5 @@
-use crate::infra::{db, paths, process, settings_file};
+use crate::infra::db::{self, Database};
+use crate::infra::{paths, process, settings_file};
 use anyhow::Result;
 use chrono;
 use log::{debug, error, info, warn};
@@ -73,9 +74,6 @@ pub struct AgentData {
     pub hooks: Option<String>,
 }
 
-/// Database connection state
-pub struct AgentDb(pub Mutex<Connection>);
-
 /// Read JSONL content from a session file
 pub async fn read_session_jsonl(session_id: &str, project_path: &str) -> Result<String, String> {
     let claude_dir = paths::claude_projects_dir()?;
@@ -102,7 +100,7 @@ pub async fn read_session_jsonl(session_id: &str, project_path: &str) -> Result<
 
 /// List all agents
 #[tauri::command]
-pub async fn list_agents(db: State<'_, AgentDb>) -> Result<Vec<Agent>, String> {
+pub async fn list_agents(db: State<'_, Database>) -> Result<Vec<Agent>, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
 
     let mut stmt = conn
@@ -138,7 +136,7 @@ pub async fn list_agents(db: State<'_, AgentDb>) -> Result<Vec<Agent>, String> {
 /// Create a new agent
 #[tauri::command]
 pub async fn create_agent(
-    db: State<'_, AgentDb>,
+    db: State<'_, Database>,
     name: String,
     icon: String,
     system_prompt: String,
@@ -193,7 +191,7 @@ pub async fn create_agent(
 /// Update an existing agent
 #[tauri::command]
 pub async fn update_agent(
-    db: State<'_, AgentDb>,
+    db: State<'_, Database>,
     id: i64,
     name: String,
     icon: String,
@@ -277,7 +275,7 @@ pub async fn update_agent(
 
 /// Delete an agent
 #[tauri::command]
-pub async fn delete_agent(db: State<'_, AgentDb>, id: i64) -> Result<(), String> {
+pub async fn delete_agent(db: State<'_, Database>, id: i64) -> Result<(), String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
 
     conn.execute("DELETE FROM agents WHERE id = ?1", params![id])
@@ -287,7 +285,7 @@ pub async fn delete_agent(db: State<'_, AgentDb>, id: i64) -> Result<(), String>
 }
 
 /// Get a single agent by ID
-pub async fn get_agent(db: State<'_, AgentDb>, id: i64) -> Result<Agent, String> {
+pub async fn get_agent(db: State<'_, Database>, id: i64) -> Result<Agent, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
 
     let agent = conn
@@ -319,7 +317,7 @@ pub async fn get_agent(db: State<'_, AgentDb>, id: i64) -> Result<Agent, String>
 /// List agent runs (optionally filtered by agent_id)
 #[tauri::command]
 pub async fn list_agent_runs(
-    db: State<'_, AgentDb>,
+    db: State<'_, Database>,
     agent_id: Option<i64>,
 ) -> Result<Vec<AgentRun>, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
@@ -372,7 +370,7 @@ pub async fn list_agent_runs(
 
 /// Get a single agent run by ID
 #[tauri::command]
-pub async fn get_agent_run(db: State<'_, AgentDb>, id: i64) -> Result<AgentRun, String> {
+pub async fn get_agent_run(db: State<'_, Database>, id: i64) -> Result<AgentRun, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
 
     let run = conn
@@ -411,7 +409,7 @@ pub async fn execute_agent(
     project_path: String,
     task: String,
     model: Option<String>,
-    db: State<'_, AgentDb>,
+    db: State<'_, Database>,
     registry: State<'_, crate::process::ProcessRegistryState>,
 ) -> Result<i64, String> {
     info!("Executing agent {} with task: {}", agent_id, task);
@@ -525,7 +523,7 @@ async fn spawn_agent_system(
     project_path: String,
     task: String,
     execution_model: String,
-    db: State<'_, AgentDb>,
+    db: State<'_, Database>,
     registry: State<'_, crate::process::ProcessRegistryState>,
 ) -> Result<i64, String> {
     // Build the command
@@ -829,7 +827,7 @@ async fn spawn_agent_system(
 /// List all currently running agent sessions
 #[tauri::command]
 pub async fn list_running_sessions(
-    db: State<'_, AgentDb>,
+    db: State<'_, Database>,
     registry: State<'_, crate::process::ProcessRegistryState>,
 ) -> Result<Vec<AgentRun>, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
@@ -894,7 +892,7 @@ pub async fn list_running_sessions(
 #[tauri::command]
 pub async fn kill_agent_session(
     app: AppHandle,
-    db: State<'_, AgentDb>,
+    db: State<'_, Database>,
     registry: State<'_, crate::process::ProcessRegistryState>,
     run_id: i64,
 ) -> Result<bool, String> {
@@ -951,7 +949,7 @@ pub async fn kill_agent_session(
 /// Get real-time output for a running session by reading its JSONL file with live output fallback
 #[tauri::command]
 pub async fn get_session_output(
-    db: State<'_, AgentDb>,
+    db: State<'_, Database>,
     registry: State<'_, crate::process::ProcessRegistryState>,
     run_id: i64,
 ) -> Result<String, String> {
@@ -1043,7 +1041,7 @@ pub async fn get_session_output(
 #[tauri::command]
 pub async fn stream_session_output(
     app: AppHandle,
-    db: State<'_, AgentDb>,
+    db: State<'_, Database>,
     run_id: i64,
 ) -> Result<(), String> {
     // Get the session information
@@ -1126,7 +1124,7 @@ pub async fn stream_session_output(
 }
 
 /// Export a single agent to JSON format
-pub async fn export_agent(db: State<'_, AgentDb>, id: i64) -> Result<String, String> {
+pub async fn export_agent(db: State<'_, Database>, id: i64) -> Result<String, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
 
     // Fetch the agent
@@ -1162,7 +1160,7 @@ pub async fn export_agent(db: State<'_, AgentDb>, id: i64) -> Result<String, Str
 /// Export agent to file with native dialog
 #[tauri::command]
 pub async fn export_agent_to_file(
-    db: State<'_, AgentDb>,
+    db: State<'_, Database>,
     id: i64,
     file_path: String,
 ) -> Result<(), String> {
@@ -1175,72 +1173,8 @@ pub async fn export_agent_to_file(
     Ok(())
 }
 
-/// Get the stored Claude binary path from settings
-#[tauri::command]
-pub async fn get_claude_binary_path(db: State<'_, AgentDb>) -> Result<Option<String>, String> {
-    let conn = db.0.lock().map_err(|e| e.to_string())?;
-
-    match conn.query_row(
-        "SELECT value FROM app_settings WHERE key = 'claude_binary_path'",
-        [],
-        |row| row.get::<_, String>(0),
-    ) {
-        Ok(path) => Ok(Some(path)),
-        Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
-        Err(e) => Err(format!("Failed to get Claude binary path: {}", e)),
-    }
-}
-
-/// Set the Claude binary path in settings
-#[tauri::command]
-pub async fn set_claude_binary_path(db: State<'_, AgentDb>, path: String) -> Result<(), String> {
-    let conn = db.0.lock().map_err(|e| e.to_string())?;
-
-    // Validate that the path exists and is executable
-    let path_buf = std::path::PathBuf::from(&path);
-    if !path_buf.exists() {
-        return Err(format!("File does not exist: {}", path));
-    }
-
-    // Check if it's executable (on Unix systems)
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let metadata = std::fs::metadata(&path_buf)
-            .map_err(|e| format!("Failed to read file metadata: {}", e))?;
-        let permissions = metadata.permissions();
-        if permissions.mode() & 0o111 == 0 {
-            return Err(format!("File is not executable: {}", path));
-        }
-    }
-
-    // Insert or update the setting
-    conn.execute(
-        "INSERT INTO app_settings (key, value) VALUES ('claude_binary_path', ?1)
-         ON CONFLICT(key) DO UPDATE SET value = ?1",
-        params![path],
-    )
-    .map_err(|e| format!("Failed to save Claude binary path: {}", e))?;
-
-    Ok(())
-}
-
-/// List all available Claude installations on the system
-#[tauri::command]
-pub async fn list_claude_installations(
-    _app: AppHandle,
-) -> Result<Vec<crate::claude_binary::ClaudeInstallation>, String> {
-    let installations = crate::claude_binary::discover_claude_installations();
-
-    if installations.is_empty() {
-        return Err("No Claude Code installations found on the system".to_string());
-    }
-
-    Ok(installations)
-}
-
 /// Import an agent from JSON data
-pub async fn import_agent(db: State<'_, AgentDb>, json_data: String) -> Result<Agent, String> {
+pub async fn import_agent(db: State<'_, Database>, json_data: String) -> Result<Agent, String> {
     // Parse the JSON data
     let export_data: AgentExport =
         serde_json::from_str(&json_data).map_err(|e| format!("Invalid JSON format: {}", e))?;
@@ -1318,7 +1252,7 @@ pub async fn import_agent(db: State<'_, AgentDb>, json_data: String) -> Result<A
 /// Import agent from file
 #[tauri::command]
 pub async fn import_agent_from_file(
-    db: State<'_, AgentDb>,
+    db: State<'_, Database>,
     file_path: String,
 ) -> Result<Agent, String> {
     // Read the file
