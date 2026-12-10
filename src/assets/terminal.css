@@ -1,11 +1,14 @@
 /* noir terminal chrome — make xterm feel part of the app */
 .noir-term {
   background: #0b0b0e;
-  padding: 8px 10px;
 }
 
+/* Padding lives on .xterm, not the container: FitAddon subtracts the .xterm
+   element's padding but measures the container's full (border-box) height, so
+   container padding made it fit one row too many and spill over the card footer. */
 .noir-term .xterm {
   height: 100%;
+  padding: 8px 10px;
 }
 
 /* Slim, theme-matched scrollbar */
