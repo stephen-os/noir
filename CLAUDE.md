@@ -45,23 +45,47 @@ cd src-tauri; cargo test   # Rust unit tests only
 
 ## Architecture map
 
-**Frontend** (`src/`, React 18 + TS + Vite, Tailwind v4 + shadcn/ui, zustand)
-- `main.tsx`: entry. It renders `FloatingWidget` when the window label is `"floating"`, otherwise the shell.
-- `components/NoirShell.tsx`: the app shell. The top icon-nav (`NoirTitlebar`) picks a destination, and some destinations show a contextual left panel (`WorkspaceSidebar` or `FileTreePanel`). Non-default destinations are `React.lazy` loaded. `AgentGrid` stays mounted so agents keep running while you navigate.
+The rewrite (BACKLOG #12, `docs/architecture.md`) is under way: the app and platform layers are done, and the views
+still wrap legacy components from `components/` until Phase 3 moves each one into its features.
+
+**Frontend** (`src/`, React 18 + TS + Vite, Tailwind v4 + shadcn/ui, zustand, TanStack Query)
+- `app/main.tsx`: entry. The `"floating"` window gets `FloatingApp` (the status widget), the main window gets `App`
+  (the shell plus the startup intro).
+- `app/navigation.ts`: the `VIEWS` registry, the one list of top-nav views (label, icon, nav group, left panel,
+  keep-alive). The nav (`app/shell/NavBar`) and `app/shell/ViewHost` both render from it. `ViewHost` gives every view
+  and panel its own error boundary.
+- `views/<view>/`: one short file per view that wires stores and actions into its components. Code is keep-alive, so
+  `AgentGrid` stays mounted and agents keep running while you navigate.
+- `features/<domain>/`: a domain's state, queries and logic. Import a feature only through its `index.ts`; features
+  don't import each other, the views wire them together.
+- `shared/`: `navigation.ts` (`useNav`, `go(view)`), `theme/`.
+- `platform/`: the only code that touches Tauri. `ipc` (the generated `bindings.ts`, rewritten by `cargo test`),
+  `events` (`subscribe`), `storage` (zod-checked localStorage), `window`.
 - `components/AgentGrid.tsx` + `TerminalPane.tsx`: the tiling agent terminals (react-mosaic + xterm.js).
-- `lib/api.ts`: typed wrappers around Tauri `invoke` calls. `lib/noirPrefs.ts` syncs prefs to the backend. `lib/logError.ts` reports `invoke` failures instead of swallowing them.
-- UI state persists in **localStorage under `noir:*` keys** (`noir:agents`, `noir:mosaic`, `noir:workspace`, `noir:extraWorkspaces`, `noir:pinnedWorkspaces`, `noir:prefs`, …).
-- Components talk through **window `CustomEvent`s**: `noir:open-agent` `{cwd, initCommand?, name?}`, `noir:focus-agent`, `noir:projects-changed`.
+- `lib/api.ts`: legacy string-based `invoke` wrappers, replaced by `platform/ipc` domain by domain.
+- UI state persists in **localStorage under `noir:*` keys** (`noir:agents`, `noir:mosaic`, `noir:workspace`, …);
+  migrated keys go through `platform/storage`. noir's preferences live in `~/.noir/prefs.json`, owned by the backend.
+- Cross-view actions: `go(view)`, and `openAgent` / `focusAgent` from `features/agents`. The window events
+  `noir:projects-changed` and `noir:prefs` remain until their views are migrated.
 
-**Backend** (`src-tauri/src/`, Rust). `main.rs` registers every command and builds the tray.
-- `commands/terminal.rs`: PTYs via `portable-pty`. Output goes out as base64 on the `terminal:data` event, input comes back through `terminal_write`. Each card's PTY gets a `NOIR_AGENT_ID` env var.
-- `commands/hooks.rs`: opt-in install of Notification/Stop/SubagentStop/UserPromptSubmit hooks into `~/.claude/settings.json`. The hooks append to `~/.noir/hook-events.jsonl`. Merge and remove only touch noir's own entries.
-- `commands/status.rs`: tails the hook events plus `~/.claude/projects`, maps events back to cards via `noir_agent_id`, and drives needs-you highlights, the dashboard, notifications, and the tray badge. It also emits `agent:session` so cards can relaunch with `claude --resume <id>`.
+**Backend** (`src-tauri/src/`, Rust). `lib.rs` builds the app and holds the one list of commands and events, which
+also generates the TS bindings.
+- `app/`: setup, tray, window behaviour (minimize/close to tray, the floating widget window).
+- `error.rs` (`AppError`), `events.rs` (every broadcast event and its payload), `infra/` (paths, the only
+  `settings.json` writer, the database, processes), `domain/` (plain logic with tests), `commands/` (thin adapters).
+- `commands/terminal.rs`: PTYs via `portable-pty`. Output goes to each card over its own Channel; input comes back
+  through `terminal_write`. Each card's PTY gets a `NOIR_AGENT_ID` env var.
+- `domain/hooks/`: the hooks editor, and the opt-in install of noir's status hooks into `~/.claude/settings.json`
+  (only noir's own entries are touched). The hooks append to `~/.noir/hook-events.jsonl`.
+- `commands/status.rs`: tails the hook events plus `~/.claude/projects`, maps events back to cards via
+  `noir_agent_id`, and drives needs-you highlights, the dashboard, notifications, and the tray badge. It also emits
+  `agent:session` so cards can relaunch with `claude --resume <id>`.
 - `commands/screenshot.rs`: Windows snip → PNG in `~/.noir/snips/`, path inserted into the focused terminal.
-- `commands/floating.rs`: the always-on-top floating widget window.
-- Inherited from opcode: `agents.rs` (saved agents, SQLite `agents.db`), `claude.rs`, `mcp.rs`, `usage.rs`, `slash_commands.rs`, `storage.rs`, `proxy.rs`.
+- Inherited from opcode: saved agents (`domain/saved_agents`, SQLite `agents.db`), MCP, usage, slash commands,
+  storage.
 
-**Where state lives:** `~/.claude` (Claude's config and history), `~/.noir` (hook events, hook helper, snips), and `%APPDATA%\com.noir.app\agents.db`.
+**Where state lives:** `~/.claude` (Claude's config and history), `~/.noir` (`prefs.json`, hook events, hook helper,
+snips), and `%APPDATA%\com.noir.app\agents.db`.
 
 ## Conventions
 
