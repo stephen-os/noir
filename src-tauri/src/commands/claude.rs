@@ -1149,7 +1149,7 @@ fn merge_settings_patch(
     for (key, value) in patch {
         match value {
             serde_json::Value::Null => {
-                obj.remove(&key);
+                obj.shift_remove(&key);
             }
             serde_json::Value::Object(sub) if key == "permissions" => {
                 let entry = obj.entry(key).or_insert_with(|| serde_json::json!({}));
@@ -1159,7 +1159,7 @@ fn merge_settings_patch(
                 let perms = entry.as_object_mut().expect("ensured object above");
                 for (k, v) in sub {
                     if v.is_null() {
-                        perms.remove(&k);
+                        perms.shift_remove(&k);
                     } else {
                         perms.insert(k, v);
                     }
@@ -2066,7 +2066,7 @@ fn merge_hooks_config(
         let (mut next, _) = split_noir_groups(groups.as_array().map(Vec::as_slice).unwrap_or(&[]));
         next.extend(noir_groups);
         if next.is_empty() {
-            merged.remove(&event);
+            merged.shift_remove(&event);
         } else {
             merged.insert(event, serde_json::Value::Array(next));
         }
@@ -2308,6 +2308,17 @@ mod tests {
         assert_eq!(
             serde_json::to_string(&s).unwrap(),
             r#"{"zeta":1,"env":{"B":"1","A":"2"},"alpha":2,"mid":3}"#
+        );
+    }
+
+    #[test]
+    fn settings_patch_removal_keeps_the_remaining_order() {
+        let mut s: serde_json::Value =
+            serde_json::from_str(r#"{"a":1,"b":2,"c":3,"permissions":{"x":1,"y":2,"z":3}}"#).unwrap();
+        merge_settings_patch(&mut s, patch(json!({ "a": null, "permissions": { "x": null } }))).unwrap();
+        assert_eq!(
+            serde_json::to_string(&s).unwrap(),
+            r#"{"b":2,"c":3,"permissions":{"y":2,"z":3}}"#
         );
     }
 

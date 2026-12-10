@@ -154,7 +154,7 @@ pub fn uninstall_status_hooks() -> Result<(), String> {
             if let Some(arr) = hooks.get_mut(&event).and_then(|a| a.as_array_mut()) {
                 let (user, _) = split_noir_groups(arr);
                 if user.is_empty() {
-                    hooks.remove(&event);
+                    hooks.shift_remove(&event);
                 } else {
                     *arr = user;
                 }
