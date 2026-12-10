@@ -297,9 +297,10 @@ export const HooksEditor: React.FC<HooksEditorProps> = ({
         return newHooks;
       };
       
-      onChange(hasUnsavedChanges, getHooks);
+      // While loading, the empty initial state can look edited; never report it.
+      onChange(hasUnsavedChanges && !isLoading, getHooks);
     }
-  }, [hasUnsavedChanges, editableHooks, onChange]);
+  }, [hasUnsavedChanges, isLoading, editableHooks, onChange]);
 
   // Save function to be called explicitly
   const handleSave = async () => {

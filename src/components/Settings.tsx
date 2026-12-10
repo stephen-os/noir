@@ -106,6 +106,13 @@ export const Settings: React.FC<SettingsProps> = ({
   // Hooks state
   const [userHooksChanged, setUserHooksChanged] = useState(false);
   const getUserHooks = React.useRef<(() => any) | null>(null);
+  // Bumped after a hooks save so the editor reloads from disk and starts clean
+  const [hooksEditorVersion, setHooksEditorVersion] = useState(0);
+  // Stable, so the editor doesn't re-report a stale "changed" on every Settings render
+  const onUserHooksChange = React.useCallback((hasChanges: boolean, getHooks: () => any) => {
+    setUserHooksChanged(hasChanges);
+    getUserHooks.current = getHooks;
+  }, []);
   
   // Theme hook
   const { theme, setTheme, customColors, setCustomColors } = useTheme();
@@ -239,6 +246,7 @@ export const Settings: React.FC<SettingsProps> = ({
         const hooks = getUserHooks.current();
         await api.updateHooksConfig('user', hooks);
         setUserHooksChanged(false);
+        setHooksEditorVersion((v) => v + 1);
       }
 
       // Save proxy settings if changed
@@ -987,14 +995,11 @@ export const Settings: React.FC<SettingsProps> = ({
                   </div>
                   
                   <HooksEditor
-                    key={activeTab}
+                    key={`${activeTab}-${hooksEditorVersion}`}
                     scope="user"
                     className="border-0"
                     hideActions={true}
-                    onChange={(hasChanges, getHooks) => {
-                      setUserHooksChanged(hasChanges);
-                      getUserHooks.current = getHooks;
-                    }}
+                    onChange={onUserHooksChange}
                   />
                 </div>
               </Card>
