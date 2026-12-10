@@ -1,10 +1,10 @@
+use crate::domain::saved_agents::{self, Agent, AgentRun};
 use crate::infra::db::{self, Database};
 use crate::infra::{paths, process, settings_file};
 use anyhow::Result;
 use chrono;
 use log::{debug, error, info, warn};
 use rusqlite::{params, Connection};
-use serde::{Deserialize, Serialize};
 use serde_json::Value as JsonValue;
 use std::io::{BufRead, BufReader};
 use std::process::Stdio;
@@ -18,60 +18,6 @@ use tokio::process::Command;
 /// This is necessary because macOS apps have a limited PATH environment
 fn find_claude_binary(app_handle: &AppHandle) -> Result<String, String> {
     crate::claude_binary::find_claude_binary(app_handle)
-}
-
-/// Represents a CC Agent stored in the database
-#[derive(Debug, Serialize, Deserialize, Clone)]
-pub struct Agent {
-    pub id: Option<i64>,
-    pub name: String,
-    pub icon: String,
-    pub system_prompt: String,
-    pub default_task: Option<String>,
-    pub model: String,
-    pub enable_file_read: bool,
-    pub enable_file_write: bool,
-    pub enable_network: bool,
-    pub hooks: Option<String>, // JSON string of hooks configuration
-    pub created_at: String,
-    pub updated_at: String,
-}
-
-/// Represents an agent execution run
-#[derive(Debug, Serialize, Deserialize, Clone)]
-pub struct AgentRun {
-    pub id: Option<i64>,
-    pub agent_id: i64,
-    pub agent_name: String,
-    pub agent_icon: String,
-    pub task: String,
-    pub model: String,
-    pub project_path: String,
-    pub session_id: String, // UUID session ID from Claude Code
-    pub status: String,     // 'pending', 'running', 'completed', 'failed', 'cancelled'
-    pub pid: Option<u32>,
-    pub process_started_at: Option<String>,
-    pub created_at: String,
-    pub completed_at: Option<String>,
-}
-
-/// Agent export format
-#[derive(Debug, Serialize, Deserialize)]
-pub struct AgentExport {
-    pub version: u32,
-    pub exported_at: String,
-    pub agent: AgentData,
-}
-
-/// Agent data within export
-#[derive(Debug, Serialize, Deserialize)]
-pub struct AgentData {
-    pub name: String,
-    pub icon: String,
-    pub system_prompt: String,
-    pub default_task: Option<String>,
-    pub model: String,
-    pub hooks: Option<String>,
 }
 
 /// Read JSONL content from a session file
@@ -98,309 +44,6 @@ pub async fn read_session_jsonl(session_id: &str, project_path: &str) -> Result<
     }
 }
 
-/// List all agents
-#[tauri::command]
-pub async fn list_agents(db: State<'_, Database>) -> Result<Vec<Agent>, String> {
-    let conn = db.0.lock().map_err(|e| e.to_string())?;
-
-    let mut stmt = conn
-        .prepare("SELECT id, name, icon, system_prompt, default_task, model, enable_file_read, enable_file_write, enable_network, hooks, created_at, updated_at FROM agents ORDER BY created_at DESC")
-        .map_err(|e| e.to_string())?;
-
-    let agents = stmt
-        .query_map([], |row| {
-            Ok(Agent {
-                id: Some(row.get(0)?),
-                name: row.get(1)?,
-                icon: row.get(2)?,
-                system_prompt: row.get(3)?,
-                default_task: row.get(4)?,
-                model: row
-                    .get::<_, String>(5)
-                    .unwrap_or_else(|_| "sonnet".to_string()),
-                enable_file_read: row.get::<_, bool>(6).unwrap_or(true),
-                enable_file_write: row.get::<_, bool>(7).unwrap_or(true),
-                enable_network: row.get::<_, bool>(8).unwrap_or(false),
-                hooks: row.get(9)?,
-                created_at: row.get(10)?,
-                updated_at: row.get(11)?,
-            })
-        })
-        .map_err(|e| e.to_string())?
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|e| e.to_string())?;
-
-    Ok(agents)
-}
-
-/// Create a new agent
-#[tauri::command]
-pub async fn create_agent(
-    db: State<'_, Database>,
-    name: String,
-    icon: String,
-    system_prompt: String,
-    default_task: Option<String>,
-    model: Option<String>,
-    enable_file_read: Option<bool>,
-    enable_file_write: Option<bool>,
-    enable_network: Option<bool>,
-    hooks: Option<String>,
-) -> Result<Agent, String> {
-    let conn = db.0.lock().map_err(|e| e.to_string())?;
-    let model = model.unwrap_or_else(|| "sonnet".to_string());
-    let enable_file_read = enable_file_read.unwrap_or(true);
-    let enable_file_write = enable_file_write.unwrap_or(true);
-    let enable_network = enable_network.unwrap_or(false);
-
-    conn.execute(
-        "INSERT INTO agents (name, icon, system_prompt, default_task, model, enable_file_read, enable_file_write, enable_network, hooks) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
-        params![name, icon, system_prompt, default_task, model, enable_file_read, enable_file_write, enable_network, hooks],
-    )
-    .map_err(|e| e.to_string())?;
-
-    let id = conn.last_insert_rowid();
-
-    // Fetch the created agent
-    let agent = conn
-        .query_row(
-            "SELECT id, name, icon, system_prompt, default_task, model, enable_file_read, enable_file_write, enable_network, hooks, created_at, updated_at FROM agents WHERE id = ?1",
-            params![id],
-            |row| {
-                Ok(Agent {
-                    id: Some(row.get(0)?),
-                    name: row.get(1)?,
-                    icon: row.get(2)?,
-                    system_prompt: row.get(3)?,
-                    default_task: row.get(4)?,
-                    model: row.get(5)?,
-                    enable_file_read: row.get(6)?,
-                    enable_file_write: row.get(7)?,
-                    enable_network: row.get(8)?,
-                    hooks: row.get(9)?,
-                    created_at: row.get(10)?,
-                    updated_at: row.get(11)?,
-                })
-            },
-        )
-        .map_err(|e| e.to_string())?;
-
-    Ok(agent)
-}
-
-/// Update an existing agent
-#[tauri::command]
-pub async fn update_agent(
-    db: State<'_, Database>,
-    id: i64,
-    name: String,
-    icon: String,
-    system_prompt: String,
-    default_task: Option<String>,
-    model: Option<String>,
-    enable_file_read: Option<bool>,
-    enable_file_write: Option<bool>,
-    enable_network: Option<bool>,
-    hooks: Option<String>,
-) -> Result<Agent, String> {
-    let conn = db.0.lock().map_err(|e| e.to_string())?;
-    let model = model.unwrap_or_else(|| "sonnet".to_string());
-
-    // Build dynamic query based on provided parameters
-    let mut query =
-        "UPDATE agents SET name = ?1, icon = ?2, system_prompt = ?3, default_task = ?4, model = ?5, hooks = ?6"
-            .to_string();
-    let mut params_vec: Vec<Box<dyn rusqlite::ToSql>> = vec![
-        Box::new(name),
-        Box::new(icon),
-        Box::new(system_prompt),
-        Box::new(default_task),
-        Box::new(model),
-        Box::new(hooks),
-    ];
-    let mut param_count = 6;
-
-    if let Some(efr) = enable_file_read {
-        param_count += 1;
-        query.push_str(&format!(", enable_file_read = ?{}", param_count));
-        params_vec.push(Box::new(efr));
-    }
-    if let Some(efw) = enable_file_write {
-        param_count += 1;
-        query.push_str(&format!(", enable_file_write = ?{}", param_count));
-        params_vec.push(Box::new(efw));
-    }
-    if let Some(en) = enable_network {
-        param_count += 1;
-        query.push_str(&format!(", enable_network = ?{}", param_count));
-        params_vec.push(Box::new(en));
-    }
-
-    param_count += 1;
-    query.push_str(&format!(" WHERE id = ?{}", param_count));
-    params_vec.push(Box::new(id));
-
-    conn.execute(
-        &query,
-        rusqlite::params_from_iter(params_vec.iter().map(|p| p.as_ref())),
-    )
-    .map_err(|e| e.to_string())?;
-
-    // Fetch the updated agent
-    let agent = conn
-        .query_row(
-            "SELECT id, name, icon, system_prompt, default_task, model, enable_file_read, enable_file_write, enable_network, hooks, created_at, updated_at FROM agents WHERE id = ?1",
-            params![id],
-            |row| {
-                Ok(Agent {
-                    id: Some(row.get(0)?),
-                    name: row.get(1)?,
-                    icon: row.get(2)?,
-                    system_prompt: row.get(3)?,
-                    default_task: row.get(4)?,
-                    model: row.get(5)?,
-                    enable_file_read: row.get(6)?,
-                    enable_file_write: row.get(7)?,
-                    enable_network: row.get(8)?,
-                    hooks: row.get(9)?,
-                    created_at: row.get(10)?,
-                    updated_at: row.get(11)?,
-                })
-            },
-        )
-        .map_err(|e| e.to_string())?;
-
-    Ok(agent)
-}
-
-/// Delete an agent
-#[tauri::command]
-pub async fn delete_agent(db: State<'_, Database>, id: i64) -> Result<(), String> {
-    let conn = db.0.lock().map_err(|e| e.to_string())?;
-
-    conn.execute("DELETE FROM agents WHERE id = ?1", params![id])
-        .map_err(|e| e.to_string())?;
-
-    Ok(())
-}
-
-/// Get a single agent by ID
-pub async fn get_agent(db: State<'_, Database>, id: i64) -> Result<Agent, String> {
-    let conn = db.0.lock().map_err(|e| e.to_string())?;
-
-    let agent = conn
-        .query_row(
-            "SELECT id, name, icon, system_prompt, default_task, model, enable_file_read, enable_file_write, enable_network, hooks, created_at, updated_at FROM agents WHERE id = ?1",
-            params![id],
-            |row| {
-                Ok(Agent {
-                    id: Some(row.get(0)?),
-                    name: row.get(1)?,
-                    icon: row.get(2)?,
-                    system_prompt: row.get(3)?,
-                    default_task: row.get(4)?,
-                    model: row.get::<_, String>(5).unwrap_or_else(|_| "sonnet".to_string()),
-                    enable_file_read: row.get::<_, bool>(6).unwrap_or(true),
-                    enable_file_write: row.get::<_, bool>(7).unwrap_or(true),
-                    enable_network: row.get::<_, bool>(8).unwrap_or(false),
-                    hooks: row.get(9)?,
-                    created_at: row.get(10)?,
-                    updated_at: row.get(11)?,
-                })
-            },
-        )
-        .map_err(|e| e.to_string())?;
-
-    Ok(agent)
-}
-
-/// List agent runs (optionally filtered by agent_id)
-#[tauri::command]
-pub async fn list_agent_runs(
-    db: State<'_, Database>,
-    agent_id: Option<i64>,
-) -> Result<Vec<AgentRun>, String> {
-    let conn = db.0.lock().map_err(|e| e.to_string())?;
-
-    let query = if agent_id.is_some() {
-        "SELECT id, agent_id, agent_name, agent_icon, task, model, project_path, session_id, status, pid, process_started_at, created_at, completed_at 
-         FROM agent_runs WHERE agent_id = ?1 ORDER BY created_at DESC"
-    } else {
-        "SELECT id, agent_id, agent_name, agent_icon, task, model, project_path, session_id, status, pid, process_started_at, created_at, completed_at 
-         FROM agent_runs ORDER BY created_at DESC"
-    };
-
-    let mut stmt = conn.prepare(query).map_err(|e| e.to_string())?;
-
-    let run_mapper = |row: &rusqlite::Row| -> rusqlite::Result<AgentRun> {
-        Ok(AgentRun {
-            id: Some(row.get(0)?),
-            agent_id: row.get(1)?,
-            agent_name: row.get(2)?,
-            agent_icon: row.get(3)?,
-            task: row.get(4)?,
-            model: row.get(5)?,
-            project_path: row.get(6)?,
-            session_id: row.get(7)?,
-            status: row
-                .get::<_, String>(8)
-                .unwrap_or_else(|_| "pending".to_string()),
-            pid: row
-                .get::<_, Option<i64>>(9)
-                .ok()
-                .flatten()
-                .map(|p| p as u32),
-            process_started_at: row.get(10)?,
-            created_at: row.get(11)?,
-            completed_at: row.get(12)?,
-        })
-    };
-
-    let runs = if let Some(aid) = agent_id {
-        stmt.query_map(params![aid], run_mapper)
-    } else {
-        stmt.query_map(params![], run_mapper)
-    }
-    .map_err(|e| e.to_string())?
-    .collect::<Result<Vec<_>, _>>()
-    .map_err(|e| e.to_string())?;
-
-    Ok(runs)
-}
-
-/// Get a single agent run by ID
-#[tauri::command]
-pub async fn get_agent_run(db: State<'_, Database>, id: i64) -> Result<AgentRun, String> {
-    let conn = db.0.lock().map_err(|e| e.to_string())?;
-
-    let run = conn
-        .query_row(
-            "SELECT id, agent_id, agent_name, agent_icon, task, model, project_path, session_id, status, pid, process_started_at, created_at, completed_at 
-             FROM agent_runs WHERE id = ?1",
-            params![id],
-            |row| {
-                Ok(AgentRun {
-                    id: Some(row.get(0)?),
-                    agent_id: row.get(1)?,
-                    agent_name: row.get(2)?,
-                    agent_icon: row.get(3)?,
-                    task: row.get(4)?,
-                    model: row.get(5)?,
-                    project_path: row.get(6)?,
-                    session_id: row.get(7)?,
-                    status: row.get::<_, String>(8).unwrap_or_else(|_| "pending".to_string()),
-                    pid: row.get::<_, Option<i64>>(9).ok().flatten().map(|p| p as u32),
-                    process_started_at: row.get(10)?,
-                    created_at: row.get(11)?,
-                    completed_at: row.get(12)?,
-                })
-            },
-        )
-        .map_err(|e| e.to_string())?;
-
-    Ok(run)
-}
-
 /// Execute a CC agent with streaming output
 #[tauri::command]
 pub async fn execute_agent(
@@ -415,7 +58,10 @@ pub async fn execute_agent(
     info!("Executing agent {} with task: {}", agent_id, task);
 
     // Get the agent from database
-    let agent = get_agent(db.clone(), agent_id).await?;
+    let agent = {
+        let conn = db.0.lock().map_err(|e| e.to_string())?;
+        saved_agents::get(&conn, agent_id)?
+    };
     let execution_model = model.unwrap_or(agent.model.clone());
 
     // Create .claude/settings.json with agent hooks if it doesn't exist
@@ -1123,40 +769,6 @@ pub async fn stream_session_output(
     Ok(())
 }
 
-/// Export a single agent to JSON format
-pub async fn export_agent(db: State<'_, Database>, id: i64) -> Result<String, String> {
-    let conn = db.0.lock().map_err(|e| e.to_string())?;
-
-    // Fetch the agent
-    let agent = conn
-        .query_row(
-            "SELECT name, icon, system_prompt, default_task, model, hooks FROM agents WHERE id = ?1",
-            params![id],
-            |row| {
-                Ok(serde_json::json!({
-                    "name": row.get::<_, String>(0)?,
-                    "icon": row.get::<_, String>(1)?,
-                    "system_prompt": row.get::<_, String>(2)?,
-                    "default_task": row.get::<_, Option<String>>(3)?,
-                    "model": row.get::<_, String>(4)?,
-                    "hooks": row.get::<_, Option<String>>(5)?
-                }))
-            },
-        )
-        .map_err(|e| format!("Failed to fetch agent: {}", e))?;
-
-    // Create the export wrapper
-    let export_data = serde_json::json!({
-        "version": 1,
-        "exported_at": chrono::Utc::now().to_rfc3339(),
-        "agent": agent
-    });
-
-    // Convert to pretty JSON string
-    serde_json::to_string_pretty(&export_data)
-        .map_err(|e| format!("Failed to serialize agent: {}", e))
-}
-
 /// Export agent to file with native dialog
 #[tauri::command]
 pub async fn export_agent_to_file(
@@ -1165,88 +777,15 @@ pub async fn export_agent_to_file(
     file_path: String,
 ) -> Result<(), String> {
     // Get the JSON data
-    let json_data = export_agent(db, id).await?;
+    let json_data = {
+        let conn = db.0.lock().map_err(|e| e.to_string())?;
+        saved_agents::export(&conn, id)?
+    };
 
     // Write to file
     std::fs::write(&file_path, json_data).map_err(|e| format!("Failed to write file: {}", e))?;
 
     Ok(())
-}
-
-/// Import an agent from JSON data
-pub async fn import_agent(db: State<'_, Database>, json_data: String) -> Result<Agent, String> {
-    // Parse the JSON data
-    let export_data: AgentExport =
-        serde_json::from_str(&json_data).map_err(|e| format!("Invalid JSON format: {}", e))?;
-
-    // Validate version
-    if export_data.version != 1 {
-        return Err(format!(
-            "Unsupported export version: {}. This version of the app only supports version 1.",
-            export_data.version
-        ));
-    }
-
-    let agent_data = export_data.agent;
-    let conn = db.0.lock().map_err(|e| e.to_string())?;
-
-    // Check if an agent with the same name already exists
-    let existing_count: i64 = conn
-        .query_row(
-            "SELECT COUNT(*) FROM agents WHERE name = ?1",
-            params![agent_data.name],
-            |row| row.get(0),
-        )
-        .map_err(|e| e.to_string())?;
-
-    // If agent with same name exists, append a suffix
-    let final_name = if existing_count > 0 {
-        format!("{} (Imported)", agent_data.name)
-    } else {
-        agent_data.name
-    };
-
-    // Create the agent
-    conn.execute(
-        "INSERT INTO agents (name, icon, system_prompt, default_task, model, enable_file_read, enable_file_write, enable_network, hooks) VALUES (?1, ?2, ?3, ?4, ?5, 1, 1, 0, ?6)",
-        params![
-            final_name,
-            agent_data.icon,
-            agent_data.system_prompt,
-            agent_data.default_task,
-            agent_data.model,
-            agent_data.hooks
-        ],
-    )
-    .map_err(|e| format!("Failed to create agent: {}", e))?;
-
-    let id = conn.last_insert_rowid();
-
-    // Fetch the created agent
-    let agent = conn
-        .query_row(
-            "SELECT id, name, icon, system_prompt, default_task, model, enable_file_read, enable_file_write, enable_network, hooks, created_at, updated_at FROM agents WHERE id = ?1",
-            params![id],
-            |row| {
-                Ok(Agent {
-                    id: Some(row.get(0)?),
-                    name: row.get(1)?,
-                    icon: row.get(2)?,
-                    system_prompt: row.get(3)?,
-                    default_task: row.get(4)?,
-                    model: row.get(5)?,
-                    enable_file_read: row.get(6)?,
-                    enable_file_write: row.get(7)?,
-                    enable_network: row.get(8)?,
-                    hooks: row.get(9)?,
-                    created_at: row.get(10)?,
-                    updated_at: row.get(11)?,
-                })
-            },
-        )
-        .map_err(|e| format!("Failed to fetch created agent: {}", e))?;
-
-    Ok(agent)
 }
 
 /// Import agent from file
@@ -1267,7 +806,8 @@ pub async fn import_agent_from_file(
     json_data = json_data.trim().to_string();
 
     // Import the agent
-    import_agent(db, json_data).await
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    saved_agents::import(&conn, json_data)
 }
 
 /// Load agent session history from JSONL file
@@ -1334,4 +874,97 @@ pub async fn load_agent_session_history(
     } else {
         Err(format!("Session file not found: {}", session_id))
     }
+}
+
+/// List all agents
+#[tauri::command]
+pub async fn list_agents(db: State<'_, Database>) -> Result<Vec<Agent>, String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    saved_agents::list(&conn)
+}
+
+/// Create a new agent
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub async fn create_agent(
+    db: State<'_, Database>,
+    name: String,
+    icon: String,
+    system_prompt: String,
+    default_task: Option<String>,
+    model: Option<String>,
+    enable_file_read: Option<bool>,
+    enable_file_write: Option<bool>,
+    enable_network: Option<bool>,
+    hooks: Option<String>,
+) -> Result<Agent, String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    saved_agents::create(
+        &conn,
+        name,
+        icon,
+        system_prompt,
+        default_task,
+        model,
+        enable_file_read,
+        enable_file_write,
+        enable_network,
+        hooks,
+    )
+}
+
+/// Update an existing agent
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub async fn update_agent(
+    db: State<'_, Database>,
+    id: i64,
+    name: String,
+    icon: String,
+    system_prompt: String,
+    default_task: Option<String>,
+    model: Option<String>,
+    enable_file_read: Option<bool>,
+    enable_file_write: Option<bool>,
+    enable_network: Option<bool>,
+    hooks: Option<String>,
+) -> Result<Agent, String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    saved_agents::update(
+        &conn,
+        id,
+        name,
+        icon,
+        system_prompt,
+        default_task,
+        model,
+        enable_file_read,
+        enable_file_write,
+        enable_network,
+        hooks,
+    )
+}
+
+/// Delete an agent
+#[tauri::command]
+pub async fn delete_agent(db: State<'_, Database>, id: i64) -> Result<(), String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    saved_agents::delete(&conn, id)
+}
+
+/// List agent runs (optionally filtered by agent_id)
+#[tauri::command]
+pub async fn list_agent_runs(
+    db: State<'_, Database>,
+    agent_id: Option<i64>,
+) -> Result<Vec<AgentRun>, String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    saved_agents::list_runs(&conn, agent_id)
+}
+
+/// Get a single agent run by ID
+#[tauri::command]
+pub async fn get_agent_run(db: State<'_, Database>, id: i64) -> Result<AgentRun, String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    saved_agents::get_run(&conn, id)
 }

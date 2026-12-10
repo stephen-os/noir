@@ -4,3 +4,4 @@ pub mod claude_files;
 pub mod claude_settings;
 pub mod hooks;
 pub mod projects;
+pub mod saved_agents;
