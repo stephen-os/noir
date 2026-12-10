@@ -1,4 +1,4 @@
-use crate::infra::{db, paths, settings_file};
+use crate::infra::{db, paths, process, settings_file};
 use anyhow::Result;
 use chrono;
 use log::{debug, error, info, warn};
@@ -499,7 +499,7 @@ fn create_agent_system_command(
     args: Vec<String>,
     project_path: &str,
 ) -> Command {
-    let mut cmd = create_command_with_env(claude_path);
+    let mut cmd = process::command(claude_path);
 
     // Add all arguments
     for arg in args {
@@ -714,6 +714,7 @@ async fn spawn_agent_system(
     info!("📋 Registered process in registry");
 
     let db_path_for_monitor = db_path.clone(); // Clone for the monitor task
+    let registry_for_monitor = registry.0.clone();
 
     // Monitor process status and wait for completion
     tokio::spawn(async move {
@@ -743,25 +744,10 @@ async fn spawn_agent_system(
                     "🔍 Process likely stuck waiting for input, attempting to kill PID: {}",
                     pid
                 );
-                let kill_result = std::process::Command::new("kill")
-                    .arg("-TERM")
-                    .arg(pid.to_string())
-                    .output();
-
-                match kill_result {
-                    Ok(output) if output.status.success() => {
-                        warn!("🔍 Successfully sent TERM signal to process");
-                    }
-                    Ok(_) => {
-                        warn!("🔍 Failed to kill process with TERM, trying KILL");
-                        let _ = std::process::Command::new("kill")
-                            .arg("-KILL")
-                            .arg(pid.to_string())
-                            .output();
-                    }
-                    Err(e) => {
-                        warn!("🔍 Error killing process: {}", e);
-                    }
+                match process::kill_tree(pid) {
+                    Ok(true) => warn!("Killed the stuck process"),
+                    Ok(false) => warn!("taskkill could not kill PID {}", pid),
+                    Err(e) => warn!("Error killing process: {}", e),
                 }
 
                 // Update database
@@ -774,6 +760,7 @@ async fn spawn_agent_system(
 
                 let _ = app.emit("agent-complete", false);
                 let _ = app.emit(&format!("agent-complete:{}", run_id), false);
+                let _ = registry_for_monitor.unregister_process(run_id);
                 return;
             }
 
@@ -826,7 +813,11 @@ async fn spawn_agent_system(
             );
         }
 
-        // Cleanup will be handled by the cleanup_finished_processes function
+        // The run is over. Once its transcript exists, get_session_output reads that,
+        // so drop the run and its buffered output; without one, keep the buffer.
+        if !extracted_session_id.is_empty() {
+            let _ = registry_for_monitor.unregister_process(run_id);
+        }
 
         let _ = app.emit("agent-complete", true);
         let _ = app.emit(&format!("agent-complete:{}", run_id), true);
@@ -1246,64 +1237,6 @@ pub async fn list_claude_installations(
     }
 
     Ok(installations)
-}
-
-/// Helper function to create a tokio Command with proper environment variables
-/// This ensures commands like Claude can find Node.js and other dependencies
-fn create_command_with_env(program: &str) -> Command {
-    // Convert std::process::Command to tokio::process::Command
-    let _std_cmd = crate::claude_binary::create_command_with_env(program);
-
-    // Create a new tokio Command from the program path
-    let mut tokio_cmd = Command::new(program);
-
-    // Copy over all environment variables from the std::process::Command
-    // This is a workaround since we can't directly convert between the two types
-    for (key, value) in std::env::vars() {
-        if key == "PATH"
-            || key == "HOME"
-            || key == "USER"
-            || key == "SHELL"
-            || key == "LANG"
-            || key == "LC_ALL"
-            || key.starts_with("LC_")
-            || key == "NODE_PATH"
-            || key == "NVM_DIR"
-            || key == "NVM_BIN"
-            || key == "HOMEBREW_PREFIX"
-            || key == "HOMEBREW_CELLAR"
-        {
-            tokio_cmd.env(&key, &value);
-        }
-    }
-
-    // Add NVM support if the program is in an NVM directory
-    if program.contains("/.nvm/versions/node/") {
-        if let Some(node_bin_dir) = std::path::Path::new(program).parent() {
-            let current_path = std::env::var("PATH").unwrap_or_default();
-            let node_bin_str = node_bin_dir.to_string_lossy();
-            if !current_path.contains(&node_bin_str.as_ref()) {
-                let new_path = format!("{}:{}", node_bin_str, current_path);
-                tokio_cmd.env("PATH", new_path);
-            }
-        }
-    }
-
-    // Ensure PATH contains common Homebrew locations
-    if let Ok(existing_path) = std::env::var("PATH") {
-        let mut paths: Vec<&str> = existing_path.split(':').collect();
-        for p in ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"].iter() {
-            if !paths.contains(p) {
-                paths.push(p);
-            }
-        }
-        let joined = paths.join(":");
-        tokio_cmd.env("PATH", joined);
-    } else {
-        tokio_cmd.env("PATH", "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin");
-    }
-
-    tokio_cmd
 }
 
 /// Import an agent from JSON data

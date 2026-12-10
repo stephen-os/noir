@@ -23,7 +23,6 @@ pub struct ProcessInfo {
 }
 
 /// Information about a running process with handle
-#[allow(dead_code)]
 pub struct ProcessHandle {
     pub info: ProcessInfo,
     pub child: Arc<Mutex<Option<Child>>>,
@@ -90,21 +89,10 @@ impl ProcessRegistry {
     }
 
     /// Unregister a process (called when it completes)
-    #[allow(dead_code)]
     pub fn unregister_process(&self, run_id: i64) -> Result<(), String> {
         let mut processes = self.processes.lock().map_err(|e| e.to_string())?;
         processes.remove(&run_id);
         Ok(())
-    }
-
-    /// Get all running processes
-    #[allow(dead_code)]
-    pub fn get_running_processes(&self) -> Result<Vec<ProcessInfo>, String> {
-        let processes = self.processes.lock().map_err(|e| e.to_string())?;
-        Ok(processes
-            .values()
-            .map(|handle| handle.info.clone())
-            .collect())
     }
 
     /// Get all running agent processes
@@ -114,13 +102,6 @@ impl ProcessRegistry {
             .values()
             .map(|handle| handle.info.clone())
             .collect())
-    }
-
-    /// Get a specific running process
-    #[allow(dead_code)]
-    pub fn get_process(&self, run_id: i64) -> Result<Option<ProcessInfo>, String> {
-        let processes = self.processes.lock().map_err(|e| e.to_string())?;
-        Ok(processes.get(&run_id).map(|handle| handle.info.clone()))
     }
 
     /// Kill a running process with proper cleanup
@@ -253,106 +234,20 @@ impl ProcessRegistry {
 
         info!("Attempting to kill process {} by PID {}", run_id, pid);
 
-        let kill_result = if cfg!(target_os = "windows") {
-            std::process::Command::new("taskkill")
-                .args(["/F", "/PID", &pid.to_string()])
-                .output()
-        } else {
-            // First try SIGTERM
-            let term_result = std::process::Command::new("kill")
-                .args(["-TERM", &pid.to_string()])
-                .output();
-
-            match &term_result {
-                Ok(output) if output.status.success() => {
-                    info!("Sent SIGTERM to PID {}", pid);
-                    // Give it 2 seconds to exit gracefully
-                    std::thread::sleep(std::time::Duration::from_secs(2));
-
-                    // Check if still running
-                    let check_result = std::process::Command::new("kill")
-                        .args(["-0", &pid.to_string()])
-                        .output();
-
-                    if let Ok(output) = check_result {
-                        if output.status.success() {
-                            // Still running, send SIGKILL
-                            warn!(
-                                "Process {} still running after SIGTERM, sending SIGKILL",
-                                pid
-                            );
-                            std::process::Command::new("kill")
-                                .args(["-KILL", &pid.to_string()])
-                                .output()
-                        } else {
-                            term_result
-                        }
-                    } else {
-                        term_result
-                    }
-                }
-                _ => {
-                    // SIGTERM failed, try SIGKILL directly
-                    warn!("SIGTERM failed for PID {}, trying SIGKILL", pid);
-                    std::process::Command::new("kill")
-                        .args(["-KILL", &pid.to_string()])
-                        .output()
-                }
+        match crate::infra::process::kill_tree(pid) {
+            Ok(true) => {
+                info!("Successfully killed process with PID {}", pid);
+                self.unregister_process(run_id)?;
+                Ok(true)
             }
-        };
-
-        match kill_result {
-            Ok(output) => {
-                if output.status.success() {
-                    info!("Successfully killed process with PID {}", pid);
-                    // Remove from registry
-                    self.unregister_process(run_id)?;
-                    Ok(true)
-                } else {
-                    let error_msg = String::from_utf8_lossy(&output.stderr);
-                    warn!("Failed to kill PID {}: {}", pid, error_msg);
-                    Ok(false)
-                }
+            Ok(false) => {
+                warn!("taskkill could not kill PID {}", pid);
+                Ok(false)
             }
             Err(e) => {
                 error!("Failed to execute kill command for PID {}: {}", pid, e);
                 Err(format!("Failed to execute kill command: {}", e))
             }
-        }
-    }
-
-    /// Check if a process is still running by trying to get its status
-    #[allow(dead_code)]
-    pub async fn is_process_running(&self, run_id: i64) -> Result<bool, String> {
-        let processes = self.processes.lock().map_err(|e| e.to_string())?;
-
-        if let Some(handle) = processes.get(&run_id) {
-            let child_arc = handle.child.clone();
-            drop(processes); // Release the lock before async operation
-
-            let mut child_guard = child_arc.lock().map_err(|e| e.to_string())?;
-            if let Some(ref mut child) = child_guard.as_mut() {
-                match child.try_wait() {
-                    Ok(Some(_)) => {
-                        // Process has exited
-                        *child_guard = None;
-                        Ok(false)
-                    }
-                    Ok(None) => {
-                        // Process is still running
-                        Ok(true)
-                    }
-                    Err(_) => {
-                        // Error checking status, assume not running
-                        *child_guard = None;
-                        Ok(false)
-                    }
-                }
-            } else {
-                Ok(false) // No child handle
-            }
-        } else {
-            Ok(false) // Process not found in registry
         }
     }
 
@@ -376,36 +271,6 @@ impl ProcessRegistry {
         } else {
             Ok(String::new())
         }
-    }
-
-    /// Cleanup finished processes
-    #[allow(dead_code)]
-    pub async fn cleanup_finished_processes(&self) -> Result<Vec<i64>, String> {
-        let mut finished_runs = Vec::new();
-        let processes_lock = self.processes.clone();
-
-        // First, identify finished processes
-        {
-            let processes = processes_lock.lock().map_err(|e| e.to_string())?;
-            let run_ids: Vec<i64> = processes.keys().cloned().collect();
-            drop(processes);
-
-            for run_id in run_ids {
-                if !self.is_process_running(run_id).await? {
-                    finished_runs.push(run_id);
-                }
-            }
-        }
-
-        // Then remove them from the registry
-        {
-            let mut processes = processes_lock.lock().map_err(|e| e.to_string())?;
-            for run_id in &finished_runs {
-                processes.remove(run_id);
-            }
-        }
-
-        Ok(finished_runs)
     }
 }
 
