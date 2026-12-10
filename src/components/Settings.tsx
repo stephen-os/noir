@@ -16,8 +16,7 @@ import { HooksEditor } from "./HooksEditor";
 import { buildSettingsPatch } from "@/features/claude-settings/model";
 import { SlashCommandsManager } from "./SlashCommandsManager";
 import { ProxySettings } from "./ProxySettings";
-import { useTheme, useTrackEvent } from "@/hooks";
-import { TabPersistenceService } from "@/services/tabPersistence";
+import { useTheme } from "@/hooks";
 
 interface SettingsProps {
   /**
@@ -83,10 +82,6 @@ export const Settings: React.FC<SettingsProps> = ({ className }) => {
   const [proxySettingsChanged, setProxySettingsChanged] = useState(false);
   const saveProxySettings = React.useRef<(() => Promise<void>) | null>(null);
 
-  const trackEvent = useTrackEvent();
-
-  // Tab persistence state
-  const [tabPersistenceEnabled, setTabPersistenceEnabled] = useState(true);
   // Startup intro preference
   const [startupIntroEnabled, setStartupIntroEnabled] = useState(true);
 
@@ -94,8 +89,6 @@ export const Settings: React.FC<SettingsProps> = ({ className }) => {
   useEffect(() => {
     loadSettings();
     loadClaudeBinaryPath();
-    // Load tab persistence setting
-    setTabPersistenceEnabled(TabPersistenceService.isEnabled());
     // Load startup intro setting (default to true if not set)
     (async () => {
       const pref = await api.getSetting("startup_intro_enabled");
@@ -676,31 +669,6 @@ export const Settings: React.FC<SettingsProps> = ({ className }) => {
                       {/* Separator */}
                       <div className="border-t border-border pt-4 mt-6" />
 
-                      {/* Tab Persistence Toggle */}
-                      <div className="flex items-center justify-between">
-                        <div className="space-y-1">
-                          <Label htmlFor="tab-persistence">Remember Open Tabs</Label>
-                          <p className="text-caption text-muted-foreground">
-                            Restore your tabs when you restart the app
-                          </p>
-                        </div>
-                        <Switch
-                          id="tab-persistence"
-                          checked={tabPersistenceEnabled}
-                          onCheckedChange={(checked) => {
-                            TabPersistenceService.setEnabled(checked);
-                            setTabPersistenceEnabled(checked);
-                            trackEvent.settingsChanged("tab_persistence_enabled", checked);
-                            setToast({
-                              message: checked
-                                ? "Tab persistence enabled - your tabs will be restored on restart"
-                                : "Tab persistence disabled - tabs will not be saved",
-                              type: "success",
-                            });
-                          }}
-                        />
-                      </div>
-
                       {/* Startup Intro Toggle */}
                       <div className="flex items-center justify-between">
                         <div className="space-y-1">
@@ -719,7 +687,6 @@ export const Settings: React.FC<SettingsProps> = ({ className }) => {
                                 "startup_intro_enabled",
                                 checked ? "true" : "false",
                               );
-                              trackEvent.settingsChanged("startup_intro_enabled", checked);
                               setToast({
                                 message: checked
                                   ? "Welcome intro enabled"

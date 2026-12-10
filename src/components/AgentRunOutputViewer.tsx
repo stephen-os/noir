@@ -19,24 +19,18 @@ import { Badge } from "@/components/ui/badge";
 import { Toast, ToastContainer } from "@/components/ui/toast";
 import { Popover } from "@/components/ui/popover";
 import { api, type AgentRunWithMetrics } from "@/lib/api";
-import { useOutputCache } from "@/lib/outputCache";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { StreamMessage } from "./StreamMessage";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { formatISOTimestamp } from "@/lib/date-utils";
 import { AGENT_ICONS } from "./CCAgents";
 import type { ClaudeStreamMessage } from "./AgentExecution";
-import { useTabState } from "@/hooks/useTabState";
 
 interface AgentRunOutputViewerProps {
   /**
    * The agent run ID to display
    */
   agentRunId: string;
-  /**
-   * Tab ID for this agent run
-   */
-  tabId: string;
   /**
    * Optional className for styling
    */
@@ -52,8 +46,7 @@ interface AgentRunOutputViewerProps {
  *   onClose={() => setSelectedRun(null)}
  * />
  */
-export function AgentRunOutputViewer({ agentRunId, tabId, className }: AgentRunOutputViewerProps) {
-  const { updateTabTitle, updateTabStatus } = useTabState();
+export function AgentRunOutputViewer({ agentRunId, className }: AgentRunOutputViewerProps) {
   const [run, setRun] = useState<AgentRunWithMetrics | null>(null);
   const [messages, setMessages] = useState<ClaudeStreamMessage[]>([]);
   const [rawJsonlOutput, setRawJsonlOutput] = useState<string[]>([]);
@@ -73,7 +66,6 @@ export function AgentRunOutputViewer({ agentRunId, tabId, className }: AgentRunO
   const fullscreenScrollRef = useRef<HTMLDivElement>(null);
   const fullscreenMessagesEndRef = useRef<HTMLDivElement>(null);
   const unlistenRefs = useRef<UnlistenFn[]>([]);
-  const { getCachedOutput, setCachedOutput } = useOutputCache();
 
   // Auto-scroll logic
   const isAtBottom = () => {
@@ -102,18 +94,8 @@ export function AgentRunOutputViewer({ agentRunId, tabId, className }: AgentRunO
         setLoading(true);
         const agentRun = await api.getAgentRun(parseInt(agentRunId));
         setRun(agentRun);
-        updateTabTitle(tabId, `Agent: ${agentRun.agent_name || "Unknown"}`);
-        updateTabStatus(
-          tabId,
-          agentRun.status === "running"
-            ? "running"
-            : agentRun.status === "failed"
-              ? "error"
-              : "complete",
-        );
       } catch (error) {
         console.error("Failed to load agent run:", error);
-        updateTabStatus(tabId, "error");
       } finally {
         setLoading(false);
       }
@@ -122,7 +104,7 @@ export function AgentRunOutputViewer({ agentRunId, tabId, className }: AgentRunO
     if (agentRunId) {
       loadAgentRun();
     }
-  }, [agentRunId, tabId, updateTabTitle, updateTabStatus]);
+  }, [agentRunId]);
 
   // Cleanup on unmount
   useEffect(() => {
@@ -141,33 +123,16 @@ export function AgentRunOutputViewer({ agentRunId, tabId, className }: AgentRunO
     }
   }, [messages, hasUserScrolled, isFullscreen]);
 
-  const loadOutput = async (skipCache = false) => {
+  const loadOutput = async () => {
     if (!run?.id) return;
 
     console.log("[AgentRunOutputViewer] Loading output for run:", {
       runId: run.id,
       status: run.status,
       sessionId: run.session_id,
-      skipCache,
     });
 
     try {
-      // Check cache first if not skipping cache
-      if (!skipCache) {
-        const cached = getCachedOutput(run.id);
-        if (cached) {
-          console.log("[AgentRunOutputViewer] Found cached output");
-          const cachedJsonlLines = cached.output.split("\n").filter((line) => line.trim());
-          setRawJsonlOutput(cachedJsonlLines);
-          setMessages(cached.messages);
-          // If cache is recent (less than 5 seconds old) and session isn't running, use cache only
-          if (Date.now() - cached.lastUpdated < 5000 && run.status !== "running") {
-            console.log("[AgentRunOutputViewer] Using recent cache, skipping refresh");
-            return;
-          }
-        }
-      }
-
       setLoading(true);
 
       // If we have a session_id, try to load from JSONL file first
@@ -192,14 +157,6 @@ export function AgentRunOutputViewer({ agentRunId, tabId, className }: AgentRunO
 
           setMessages(loadedMessages);
           setRawJsonlOutput(history.map((h) => JSON.stringify(h)));
-
-          // Update cache
-          setCachedOutput(run.id, {
-            output: history.map((h) => JSON.stringify(h)).join("\n"),
-            messages: loadedMessages,
-            lastUpdated: Date.now(),
-            status: run.status,
-          });
 
           // Set up live event listeners for running sessions
           if (run.status === "running") {
@@ -245,14 +202,6 @@ export function AgentRunOutputViewer({ agentRunId, tabId, className }: AgentRunO
       }
       console.log("[AgentRunOutputViewer] Parsed", parsedMessages.length, "messages from output");
       setMessages(parsedMessages);
-
-      // Update cache
-      setCachedOutput(run.id, {
-        output: rawOutput,
-        messages: parsedMessages,
-        lastUpdated: Date.now(),
-        status: run.status,
-      });
 
       // Set up live event listeners for running sessions
       if (run.status === "running") {
@@ -442,11 +391,8 @@ export function AgentRunOutputViewer({ agentRunId, tabId, className }: AgentRunO
         };
         setMessages((prev) => [...prev, stopMessage]);
 
-        // Update the tab status
-        updateTabStatus(tabId, "idle");
-
         // Refresh the output to get updated status
-        await loadOutput(true);
+        await loadOutput();
       } else {
         console.warn(
           `[AgentRunOutputViewer] Failed to stop agent session ${run.id} - it may have already finished`,
@@ -472,16 +418,6 @@ export function AgentRunOutputViewer({ agentRunId, tabId, className }: AgentRunO
   // Load output on mount
   useEffect(() => {
     if (!run?.id) return;
-
-    // Check cache immediately for instant display
-    const cached = getCachedOutput(run!.id);
-    if (cached) {
-      const cachedJsonlLines = cached.output.split("\n").filter((line) => line.trim());
-      setRawJsonlOutput(cachedJsonlLines);
-      setMessages(cached.messages);
-    }
-
-    // Then load fresh data
     loadOutput();
   }, [run?.id]);
 

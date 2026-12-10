@@ -195,6 +195,10 @@ accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw
     `features/claude-files`. The `noir:open-agent` / `noir:focus-agent` window events became `openAgent` /
     `focusAgent` in `features/agents`. The maximize button says "Restore" when maximized; window-control failures
     are logged.
+  - ✅ Step 4 (done before step 3): removed opcode's invisible tab system (`TabContext`, `useTabState`, tab and session
+    persistence, Settings' "Remember Open Tabs"), the `OutputCacheProvider`, the no-op analytics layer and its
+    call sites, and the macOS detection: about 4,000 lines. The floating widget now has an error boundary and
+    the theme provider. Clicking a saved-agent run still does nothing until the run viewer is wired in (A8).
 The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded into pass 3.
 
 ### 13. Fix the serious defects the architecture survey found (D11) — ✅ done

@@ -8,7 +8,6 @@ import { cn } from "@/lib/utils";
 import { formatISOTimestamp } from "@/lib/date-utils";
 import type { AgentRunWithMetrics } from "@/lib/api";
 import { AGENT_ICONS } from "./CCAgents";
-import { useTabState } from "@/hooks/useTabState";
 
 interface AgentRunsListProps {
   /**
@@ -38,7 +37,6 @@ const ITEMS_PER_PAGE = 5;
  */
 export const AgentRunsList: React.FC<AgentRunsListProps> = ({ runs, onRunClick, className }) => {
   const [currentPage, setCurrentPage] = useState(1);
-  const { createAgentTab } = useTabState();
 
   // Calculate pagination
   const totalPages = Math.ceil(runs.length / ITEMS_PER_PAGE);
@@ -73,15 +71,9 @@ export const AgentRunsList: React.FC<AgentRunsListProps> = ({ runs, onRunClick, 
     return tokens.toString();
   };
 
-  const handleRunClick = (run: AgentRunWithMetrics) => {
-    // If there's a callback, use it (for full-page navigation)
-    if (onRunClick) {
-      onRunClick(run);
-    } else if (run.id) {
-      // Otherwise, open in new tab
-      createAgentTab(run.id.toString(), run.agent_name);
-    }
-  };
+  // Without onRunClick, clicking a run does nothing yet: the saved-agents view will
+  // open the run viewer (A8).
+  const handleRunClick = (run: AgentRunWithMetrics) => onRunClick?.(run);
 
   if (runs.length === 0) {
     return (

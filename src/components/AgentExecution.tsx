@@ -27,8 +27,6 @@ import { ExecutionControlBar } from "./ExecutionControlBar";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { HooksEditor } from "./HooksEditor";
-import { useTrackEvent, useComponentMetrics, useFeatureAdoptionTracking } from "@/hooks";
-import { useTabState } from "@/hooks/useTabState";
 
 interface AgentExecutionProps {
   /**
@@ -39,10 +37,6 @@ interface AgentExecutionProps {
    * Optional initial project path
    */
   projectPath?: string;
-  /**
-   * Optional tab ID for updating tab status
-   */
-  tabId?: string;
   /**
    * Callback to go back to the agents list
    */
@@ -79,7 +73,6 @@ export interface ClaudeStreamMessage {
 export const AgentExecution: React.FC<AgentExecutionProps> = ({
   agent,
   projectPath: initialProjectPath,
-  tabId,
   onBack,
   className,
 }) => {
@@ -87,18 +80,10 @@ export const AgentExecution: React.FC<AgentExecutionProps> = ({
   const [task, setTask] = useState(agent.default_task || "");
   const [model, setModel] = useState(agent.model || "sonnet");
   const [isRunning, setIsRunning] = useState(false);
-
-  // Get tab state functions
-  const { updateTabStatus } = useTabState();
   const [messages, setMessages] = useState<ClaudeStreamMessage[]>([]);
   const [rawJsonlOutput, setRawJsonlOutput] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [copyPopoverOpen, setCopyPopoverOpen] = useState(false);
-
-  // Analytics tracking
-  const trackEvent = useTrackEvent();
-  useComponentMetrics("AgentExecution");
-  const agentFeatureTracking = useFeatureAdoptionTracking(`agent_${agent.name || "custom"}`);
 
   // Hooks configuration state
   const [isHooksDialogOpen, setIsHooksDialogOpen] = useState(false);
@@ -312,11 +297,6 @@ export const AgentExecution: React.FC<AgentExecutionProps> = ({
   const handleExecute = async () => {
     try {
       setIsRunning(true);
-      // Update tab status to running
-      console.log("Setting tab status to running for tab:", tabId);
-      if (tabId) {
-        updateTabStatus(tabId, "running");
-      }
       setExecutionStartTime(Date.now());
       setMessages([]);
       setRawJsonlOutput([]);
@@ -330,16 +310,6 @@ export const AgentExecution: React.FC<AgentExecutionProps> = ({
       const executionRunId = await api.executeAgent(agent.id!, projectPath, task, model);
       console.log("Agent execution started with run ID:", executionRunId);
       setRunId(executionRunId);
-
-      // Track agent execution start
-      trackEvent.agentStarted({
-        agent_type: agent.name || "custom",
-        agent_name: agent.name,
-        has_custom_prompt: task !== agent.default_task,
-      });
-
-      // Track feature adoption
-      agentFeatureTracking.trackUsage();
 
       // Set up event listeners with run ID isolation
       const outputUnlisten = await listen<string>(`agent-output:${executionRunId}`, (event) => {
@@ -358,42 +328,15 @@ export const AgentExecution: React.FC<AgentExecutionProps> = ({
       const errorUnlisten = await listen<string>(`agent-error:${executionRunId}`, (event) => {
         console.error("Agent error:", event.payload);
         setError(event.payload);
-
-        // Track agent error
-        trackEvent.agentError({
-          error_type: "runtime_error",
-          error_stage: "execution",
-          retry_count: 0,
-          agent_type: agent.name || "custom",
-        });
       });
 
       const completeUnlisten = await listen<boolean>(
         `agent-complete:${executionRunId}`,
         (event) => {
           setIsRunning(false);
-          const duration = executionStartTime ? Date.now() - executionStartTime : undefined;
           setExecutionStartTime(null);
           if (!event.payload) {
             setError("Agent execution failed");
-            // Update tab status to error
-            if (tabId) {
-              updateTabStatus(tabId, "error");
-            }
-            // Track both the old event for compatibility and the new error event
-            trackEvent.agentExecuted(agent.name || "custom", false, agent.name, duration);
-            trackEvent.agentError({
-              error_type: "execution_failed",
-              error_stage: "completion",
-              retry_count: 0,
-              agent_type: agent.name || "custom",
-            });
-          } else {
-            // Update tab status to complete on success
-            if (tabId) {
-              updateTabStatus(tabId, "complete");
-            }
-            trackEvent.agentExecuted(agent.name || "custom", true, agent.name, duration);
           }
         },
       );
@@ -402,10 +345,6 @@ export const AgentExecution: React.FC<AgentExecutionProps> = ({
         setIsRunning(false);
         setExecutionStartTime(null);
         setError("Agent execution was cancelled");
-        // Update tab status to idle when cancelled
-        if (tabId) {
-          updateTabStatus(tabId, "idle");
-        }
       });
 
       unlistenRefs.current = [outputUnlisten, errorUnlisten, completeUnlisten, cancelUnlisten];
@@ -414,10 +353,6 @@ export const AgentExecution: React.FC<AgentExecutionProps> = ({
       setIsRunning(false);
       setExecutionStartTime(null);
       setRunId(null);
-      // Update tab status to error
-      if (tabId) {
-        updateTabStatus(tabId, "error");
-      }
       // Show error in messages
       setMessages((prev) => [
         ...prev,

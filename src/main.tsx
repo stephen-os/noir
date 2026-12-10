@@ -2,10 +2,9 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import { FloatingWidget } from "./components/FloatingWidget";
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import { isFloatingWindow } from "./platform/window";
+import { ThemeProvider } from "./contexts/ThemeContext";
 import { ErrorBoundary } from "./components/ErrorBoundary";
-import { AnalyticsErrorBoundary } from "./components/AnalyticsErrorBoundary";
-import { analytics, resourceMonitor } from "./lib/analytics";
 import "./assets/shimmer.css";
 import "./styles.css";
 import AppIcon from "./assets/noir-logo.png";
@@ -18,24 +17,6 @@ window.addEventListener("unhandledrejection", (e) => {
 window.addEventListener("error", (e) => {
   console.error("[noir] uncaught error:", e.error ?? e.message);
 });
-
-// Initialize analytics before rendering
-analytics.initialize();
-
-// Start resource monitoring (check every 2 minutes)
-resourceMonitor.startMonitoring(120000);
-
-// Add a macOS-specific class to the <html> element to enable platform-specific styling
-// Browser-safe detection using navigator properties (works in Tauri and web preview)
-(() => {
-  const isMacLike =
-    typeof navigator !== "undefined" &&
-    (navigator.platform?.toLowerCase().includes("mac") ||
-      navigator.userAgent?.toLowerCase().includes("mac os x"));
-  if (isMacLike) {
-    document.documentElement.classList.add("is-macos");
-  }
-})();
 
 // Set favicon to the new app icon (avoids needing /public)
 (() => {
@@ -53,24 +34,18 @@ resourceMonitor.startMonitoring(120000);
   }
 })();
 
-// The floating status widget reuses this same bundle in a separate window.
-const isFloating = (() => {
-  try {
-    return getCurrentWindow().label === "floating";
-  } catch {
-    return false;
-  }
-})();
-
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
-    {isFloating ? (
-      <FloatingWidget />
+    {/* The floating status widget reuses this bundle in its own window. */}
+    {isFloatingWindow() ? (
+      <ErrorBoundary>
+        <ThemeProvider>
+          <FloatingWidget />
+        </ThemeProvider>
+      </ErrorBoundary>
     ) : (
       <ErrorBoundary>
-        <AnalyticsErrorBoundary>
-          <App />
-        </AnalyticsErrorBoundary>
+        <App />
       </ErrorBoundary>
     )}
   </React.StrictMode>,

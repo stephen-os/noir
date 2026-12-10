@@ -1,7 +1,5 @@
 import { useState, useEffect } from "react";
 import { api } from "@/lib/api";
-import { OutputCacheProvider } from "@/lib/outputCache";
-import { TabProvider } from "@/contexts/TabContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { getPrefs, pushPrefs } from "@/lib/noirPrefs";
 import { Shell } from "@/app/shell/Shell";
@@ -56,12 +54,8 @@ function App() {
 
   return (
     <ThemeProvider>
-      <OutputCacheProvider>
-        <TabProvider>
-          <Shell />
-          <StartupIntro visible={showIntro} />
-        </TabProvider>
-      </OutputCacheProvider>
+      <Shell />
+      <StartupIntro visible={showIntro} />
     </ThemeProvider>
   );
 }
