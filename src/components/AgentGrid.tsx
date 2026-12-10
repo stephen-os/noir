@@ -16,6 +16,7 @@ import "react-mosaic-component/react-mosaic-component.css";
 import "@/assets/mosaic-noir.css";
 import { TerminalPane } from "./TerminalPane";
 import { reconcileTree, type Tree } from "@/features/agents/layout";
+import { onAgentRequest } from "@/features/agents";
 import { api } from "@/lib/api";
 import { getPrefs } from "@/lib/noirPrefs";
 import { logError } from "@/lib/logError";
@@ -390,44 +391,42 @@ export function AgentGrid({
     });
     const onPrefs = () => setCardHighlight(getPrefs().cardHighlight);
     window.addEventListener("noir:prefs", onPrefs);
-    // Jump to an agent by id or session id: fullscreen it to surface it.
-    const onFocus = (e: Event) => {
-      const d = (e as CustomEvent).detail || {};
-      const match = agentsRef.current.find(
-        (a) => (d.agentId && a.id === d.agentId) || (d.sessionId && a.sessionId === d.sessionId),
-      );
-      if (match) setFullscreenKey(match.key);
-    };
-    window.addEventListener("noir:focus-agent", onFocus as EventListener);
     return () => {
       unAtt.then((f) => f());
       unSess.then((f) => f());
       window.removeEventListener("noir:prefs", onPrefs);
-      window.removeEventListener("noir:focus-agent", onFocus as EventListener);
     };
   }, []);
 
-  // Open a terminal on request (double-click a workspace/session in the sidebar).
-  useEffect(() => {
-    const onOpen = (e: Event) => {
-      const d = (e as CustomEvent).detail || {};
-      counter.current += 1;
-      // Always use a generic agent name, never the resumed conversation's title.
-      const name = NAMES[counter.current % NAMES.length];
-      setAgents((a) => [
-        ...a,
-        {
-          key: crypto.randomUUID(),
-          id: crypto.randomUUID(),
-          name,
-          cwd: d.cwd,
-          initCommand: d.initCommand,
-        },
-      ]);
-    };
-    window.addEventListener("noir:open-agent", onOpen as EventListener);
-    return () => window.removeEventListener("noir:open-agent", onOpen as EventListener);
-  }, []);
+  // Requests from other views: open a card (double-click a workspace or session),
+  // or jump to one by id or session id, which fullscreens it to surface it.
+  useEffect(
+    () =>
+      onAgentRequest((r) => {
+        if (r.kind === "focus") {
+          const match = agentsRef.current.find(
+            (a) =>
+              (r.agentId && a.id === r.agentId) || (r.sessionId && a.sessionId === r.sessionId),
+          );
+          if (match) setFullscreenKey(match.key);
+          return;
+        }
+        counter.current += 1;
+        // Always use a generic agent name, never the resumed conversation's title.
+        const name = NAMES[counter.current % NAMES.length];
+        setAgents((a) => [
+          ...a,
+          {
+            key: crypto.randomUUID(),
+            id: crypto.randomUUID(),
+            name,
+            cwd: r.cwd,
+            initCommand: r.initCommand,
+          },
+        ]);
+      }),
+    [],
+  );
 
   const add = () => {
     const name = NAMES[counter.current % NAMES.length];

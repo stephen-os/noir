@@ -3,7 +3,9 @@ import { api } from "@/lib/api";
 import { OutputCacheProvider } from "@/lib/outputCache";
 import { TabProvider } from "@/contexts/TabContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
-import { NoirShell } from "@/components/NoirShell";
+import { getPrefs, pushPrefs } from "@/lib/noirPrefs";
+import { Shell } from "@/app/shell/Shell";
+import { startSubscriptions } from "@/app/subscriptions";
 import { StartupIntro } from "@/components/StartupIntro";
 
 /**
@@ -23,6 +25,11 @@ function App() {
     } catch (_ignore) {}
     return true; // default if no cache
   });
+
+  useEffect(() => startSubscriptions(), []);
+  // The backend acts on the notification prefs; the Dashboard still keeps them in
+  // localStorage until it reads them from the backend (Phase 3).
+  useEffect(() => pushPrefs(getPrefs()), []);
 
   useEffect(() => {
     let timer: number | undefined;
@@ -51,7 +58,7 @@ function App() {
     <ThemeProvider>
       <OutputCacheProvider>
         <TabProvider>
-          <NoirShell />
+          <Shell />
           <StartupIntro visible={showIntro} />
         </TabProvider>
       </OutputCacheProvider>

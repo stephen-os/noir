@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, Wrench, CornerDownRight, SquareTerminal } from "lucide-react";
-import { api, type Session } from "@/lib/api";
+import { api } from "@/lib/api";
+import type { Session } from "@/platform/ipc";
 
 interface Part {
   kind: "text" | "tool" | "result";

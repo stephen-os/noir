@@ -303,7 +303,7 @@ The shell renders the nav from `VIEWS`. Each view renders inside its own `Suspen
 | `app/` | everything |
 | `views/` | `features/*/index`, `shared/`, `platform/` (rarely; prefer feature hooks) |
 | `features/x/` | its own files, `shared/`, `platform/`. **Not** other features |
-| `shared/` | `shared/` only (and `platform/` for `shared/theme`) |
+| `shared/` | `shared/` only (and `platform/` for `shared/theme` and the nav store's saved state) |
 | `platform/` | Tauri packages only |
 
 ### 5.2 Backend
@@ -826,6 +826,8 @@ shared/navigation.ts    ViewId, useNav(): current, go(id), panelCollapsed (persi
 | Tray listener (:93-101) | `app/subscriptions.ts` |
 | `addWorkspace`, `pickWorkspace`, `openTerminal`, `resumeInTerminal` (:103-156) | Workspaces store actions plus view-level wiring (§7.3) |
 | The `dest ===` chain (:169-248) and the nav arrays (`NoirTitlebar.tsx:23-57`) | `VIEWS` + `ViewHost` |
+
+**As built in Phase 2:** the registry names each view's panel (`ViewDef.panel`) and `ViewHost` renders it, so Code and Threads share one panel instance. Today's `WorkspaceSidebar` keeps its expanded rows and loaded sessions inside the component, so two instances would disagree. Whether each view renders its own panel through `ViewLayout` gets decided in Phase 3 step 2, once that state is in the workspaces store and the query cache.
 
 **Other shell changes:**
 - `main.tsx`:

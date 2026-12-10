@@ -184,8 +184,17 @@ accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw
   - ✅ Step 10: dead dependencies gone. Rust: 6 unused crates, 4 unused plugins and their permissions, shell limited to
     `open` (`6937115`; also lets the floating widget hide itself). npm: 20 unused packages; no `manualChunks`, so startup
     loads 844 KB instead of ~3.2 MB (`3a5ca04`, A22).
-  - Next: Phase 2, the frontend platform and shell (QueryClient, `platform/` on the generated bindings, the view
-    registry, shared UI patterns, removing the opcode providers and analytics).
+- Phase 2 (frontend platform and shell), in progress (`docs/architecture.md` §13):
+  - ✅ Step 1: `src/platform/`: generated commands that reject with an `Error` (`ipc`), typed backend events declared in
+    Rust's `events.rs` with a race-free `subscribe`, zod-checked localStorage values that migrate older shapes
+    (`storage`), and the window and folder-dialog calls (`window`) (`20a2579`).
+  - ✅ Step 2: the `VIEWS` registry (`app/navigation.ts`) drives the nav and `ViewHost`; `NoirShell` and `NoirTitlebar`
+    are gone. One thin file per view in `src/views/` wires the stores into today's components. Shell state moved
+    into stores: `shared/navigation` (current view, panel collapsed, now persisted), `features/workspaces` (selected
+    workspace, picked folders, hidden projects; `noir:workspace` migrated to just the path), `features/sessions`,
+    `features/claude-files`. The `noir:open-agent` / `noir:focus-agent` window events became `openAgent` /
+    `focusAgent` in `features/agents`. The maximize button says "Restore" when maximized; window-control failures
+    are logged.
 The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded into pass 3.
 
 ### 13. Fix the serious defects the architecture survey found (D11) — ✅ done
