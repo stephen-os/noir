@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Save } from "lucide-react";
 import CodeMirror from "@uiw/react-codemirror";
 import { json } from "@codemirror/lang-json";
@@ -47,6 +47,9 @@ export function FileEditorMain({ path }: { path: string | null }) {
   }, [path]);
 
   const canSave = !!path && loadedPath === path;
+  // The file on screen now, so a save that finishes after a switch doesn't touch it.
+  const currentPath = useRef(path);
+  currentPath.current = path;
 
   const save = useCallback(async () => {
     if (!path || loadedPath !== path) return;
@@ -54,9 +57,9 @@ export function FileEditorMain({ path }: { path: string | null }) {
     setSaveError(null);
     try {
       await api.saveClaudeMdFile(path, content);
-      setDirty(false);
+      if (currentPath.current === path) setDirty(false);
     } catch (e) {
-      setSaveError(e instanceof Error ? e.message : String(e));
+      if (currentPath.current === path) setSaveError(e instanceof Error ? e.message : String(e));
     } finally {
       setSaving(false);
     }
