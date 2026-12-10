@@ -2,7 +2,7 @@
 
 Running list of planned work. Not in priority order within sections.
 
-**Status (2026-12-09): seven new ideas open** (see *New ideas* below). Everything in sections 1–3 is either ✅ done or ✗ deliberately won't-do (checkpoints, code-signing, non-Windows — see rationale inline). Shipped through **v0.1.1** (released on GitHub). New ideas go below as they come up.
+**Status (2026-12-09): #4 (rail), #5, #8, #9 and #10 done; #6 and #7 open, waiting on decisions** (see *New ideas* below). Everything in sections 1–3 is either ✅ done or ✗ deliberately won't-do (checkpoints, code-signing, non-Windows — see rationale inline). Shipped through **v0.1.1** (released on GitHub). New ideas go below as they come up.
 
 ---
 
@@ -65,13 +65,22 @@ Pruned the dead components (see A). Lazy-loaded the non-default destinations (`R
 
 ## New ideas (2026-12-08)
 
-### 4. Workspaces should be a live view of available projects
+### 4. Workspaces should be a live view of available projects — ✅ done (rail)
+✅ The Workspaces rail re-reads projects every 5s and on window focus (paused while hidden) and drops rows whose
+folder no longer exists, for both `~/.claude` projects and picked folders. Nothing is deleted: history, pins and
+`noir:extraWorkspaces` are kept, and a restored folder reappears. (commit `d68d6d5`)
+Open question: the **Workspaces tab** still lists projects with missing folders, because that's where their
+history can be deleted. Should it hide them too, or mark them "folder missing"?
+
 Right now the Workspaces list doesn't update dynamically — it's a static snapshot. It should behave as a
 **live view** of the projects actually available on disk. In particular, if a project folder is deleted (or
 otherwise goes missing), it should drop off the Workspaces list rather than lingering as a stale/dead entry.
 (Applies to both `~/.claude/projects` history rows and picked folders in `noir:extraWorkspaces`.)
 
-### 5. Rename the in-app title to "Noir" (capital N)
+### 5. Rename the in-app title to "Noir" (capital N) — ✅ done
+✅ Titlebar, startup intro, floating widget, window titles, tray menu/tooltip, notification titles and the agent
+export dialog now say "Noir". Left lowercase on purpose: `productName` (renames `noir.exe` and the installer), the
+bundle `longDescription`, the `.noir.json` extension, storage keys, paths and console log tags. (commit `9f601b7`)
 Update the in-app representation of the name to **Noir**. The repo/folder stays `noir`; only the app's
 displayed name changes to the capitalized "Noir" (titlebar brand, window title, about/NFO, anywhere the name
 is shown to the user).
@@ -92,14 +101,18 @@ card, so it's visible at a glance which permission mode a card is running in.
 (Note: cards are raw PTYs with no managed stream, so detecting the live mode — which the user toggles in-session
 with Shift+Tab — will need a detection mechanism, likely parsing the terminal output.)
 
-### 8. Remove the window rounding
+### 8. Remove the window rounding — ✅ done
+✅ Dropped the CSS radius/clip-path on `html`/`body`/`#root`, and the main window asks DWM not to round it
+(Windows 11 rounds frameless windows that have `shadow: true`). (commit `44b02b1`)
 Remove the rounded corners on the app window — Stephen wants square/straight window corners instead.
 
-### 9. Remove rounding from the terminal cards
+### 9. Remove rounding from the terminal cards — ✅ done
+✅ Removed the `border-radius` on `.noir-mosaic .mosaic-window`. (commit `cf66291`)
 Remove the rounded corners on the agent/terminal cards too — square corners to match the squared-off window
 (see #8).
 
-### 10. Remove dead opcode leftovers in tests and build scripts
+### 10. Remove dead opcode leftovers in tests and build scripts — ✅ done
+✅ Deleted `src-tauri/tests/TESTS_COMPLETE.md` and the `build:executables*` / `build:dmg` scripts. (commit `54a1e1d`)
 - `src-tauri/tests/TESTS_COMPLETE.md` is a stale opcode doc. It describes a 58-test suite (real-Claude tests,
   `claude_real.rs`, …), but none of those tests are in the tree. The only Rust tests are the unit tests in
   `src-tauri/src/commands/claude.rs`.
