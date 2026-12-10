@@ -25,9 +25,8 @@ use commands::hooks::{
     update_hooks_config,
 };
 use commands::mcp::{
-    mcp_add, mcp_add_from_claude_desktop, mcp_add_json, mcp_get, mcp_get_server_status, mcp_list,
-    mcp_read_project_config, mcp_remove, mcp_reset_project_choices, mcp_save_project_config,
-    mcp_serve, mcp_test_connection,
+    mcp_add, mcp_add_from_claude_desktop, mcp_add_json, mcp_list, mcp_remove, mcp_serve,
+    mcp_test_connection,
 };
 use commands::projects::{
     delete_project, delete_session, existing_dirs, get_home_directory, get_project_sessions,
@@ -97,16 +96,11 @@ pub fn run() {
             // MCP (Model Context Protocol)
             mcp_add,
             mcp_list,
-            mcp_get,
             mcp_remove,
             mcp_add_json,
             mcp_add_from_claude_desktop,
             mcp_serve,
             mcp_test_connection,
-            mcp_reset_project_choices,
-            mcp_get_server_status,
-            mcp_read_project_config,
-            mcp_save_project_config,
             // Storage Management
             storage_list_tables,
             storage_read_table,

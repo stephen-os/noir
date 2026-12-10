@@ -217,22 +217,6 @@ export interface ServerStatus {
 }
 
 /**
- * MCP configuration for project scope (.mcp.json)
- */
-export interface MCPProjectConfig {
-  mcpServers: Record<string, MCPServerConfig>;
-}
-
-/**
- * Individual server configuration in .mcp.json
- */
-export interface MCPServerConfig {
-  command: string;
-  args: string[];
-  env: Record<string, string>;
-}
-
-/**
  * Represents a custom slash command
  */
 export interface SlashCommand {
@@ -799,18 +783,6 @@ export const api = {
   },
 
   /**
-   * Gets details for a specific MCP server
-   */
-  async mcpGet(name: string): Promise<MCPServer> {
-    try {
-      return await apiCall<MCPServer>("mcp_get", { name });
-    } catch (error) {
-      console.error("Failed to get MCP server:", error);
-      throw error;
-    }
-  },
-
-  /**
    * Removes an MCP server
    */
   async mcpRemove(name: string): Promise<string> {
@@ -870,54 +842,6 @@ export const api = {
       return await apiCall<string>("mcp_test_connection", { name });
     } catch (error) {
       console.error("Failed to test MCP connection:", error);
-      throw error;
-    }
-  },
-
-  /**
-   * Resets project-scoped server approval choices
-   */
-  async mcpResetProjectChoices(): Promise<string> {
-    try {
-      return await apiCall<string>("mcp_reset_project_choices");
-    } catch (error) {
-      console.error("Failed to reset project choices:", error);
-      throw error;
-    }
-  },
-
-  /**
-   * Gets the status of MCP servers
-   */
-  async mcpGetServerStatus(): Promise<Record<string, ServerStatus>> {
-    try {
-      return await apiCall<Record<string, ServerStatus>>("mcp_get_server_status");
-    } catch (error) {
-      console.error("Failed to get server status:", error);
-      throw error;
-    }
-  },
-
-  /**
-   * Reads .mcp.json from the current project
-   */
-  async mcpReadProjectConfig(projectPath: string): Promise<MCPProjectConfig> {
-    try {
-      return await apiCall<MCPProjectConfig>("mcp_read_project_config", { projectPath });
-    } catch (error) {
-      console.error("Failed to read project MCP config:", error);
-      throw error;
-    }
-  },
-
-  /**
-   * Saves .mcp.json to the current project
-   */
-  async mcpSaveProjectConfig(projectPath: string, config: MCPProjectConfig): Promise<string> {
-    try {
-      return await apiCall<string>("mcp_save_project_config", { projectPath, config });
-    } catch (error) {
-      console.error("Failed to save project MCP config:", error);
       throw error;
     }
   },

@@ -4,7 +4,6 @@ use log::{error, info};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
-use std::path::PathBuf;
 use std::process::Command;
 use tauri::{AppHandle, Manager};
 
@@ -57,23 +56,6 @@ pub struct ServerStatus {
     pub error: Option<String>,
     /// Last checked timestamp
     pub last_checked: Option<u64>,
-}
-
-/// MCP configuration for project scope (.mcp.json)
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct MCPProjectConfig {
-    #[serde(rename = "mcpServers")]
-    pub mcp_servers: HashMap<String, MCPServerConfig>,
-}
-
-/// Individual server configuration in .mcp.json
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct MCPServerConfig {
-    pub command: String,
-    #[serde(default)]
-    pub args: Vec<String>,
-    #[serde(default)]
-    pub env: HashMap<String, String>,
 }
 
 /// Result of adding a server
@@ -217,191 +199,66 @@ pub async fn mcp_add(
 #[tauri::command]
 pub async fn mcp_list(app: AppHandle) -> Result<Vec<MCPServer>, String> {
     info!("Listing MCP servers");
-
-    match execute_claude_mcp_command(&app, vec!["list"]) {
-        Ok(output) => {
-            info!("Raw output from 'claude mcp list': {:?}", output);
-            let trimmed = output.trim();
-            info!("Trimmed output: {:?}", trimmed);
-
-            // Check if no servers are configured
-            if trimmed.contains("No MCP servers configured") || trimmed.is_empty() {
-                info!("No servers found - empty or 'No MCP servers' message");
-                return Ok(vec![]);
-            }
-
-            // Parse the text output, handling multi-line commands
-            let mut servers = Vec::new();
-            let lines: Vec<&str> = trimmed.lines().collect();
-            info!("Total lines in output: {}", lines.len());
-            for (idx, line) in lines.iter().enumerate() {
-                info!("Line {}: {:?}", idx, line);
-            }
-
-            let mut i = 0;
-
-            while i < lines.len() {
-                let line = lines[i];
-                info!("Processing line {}: {:?}", i, line);
-
-                // Check if this line starts a new server entry
-                if let Some(colon_pos) = line.find(':') {
-                    info!("Found colon at position {} in line: {:?}", colon_pos, line);
-                    // Make sure this is a server name line (not part of a path)
-                    // Server names typically don't contain '/' or '\'
-                    let potential_name = line[..colon_pos].trim();
-                    info!("Potential server name: {:?}", potential_name);
-
-                    if !potential_name.contains('/') && !potential_name.contains('\\') {
-                        info!("Valid server name detected: {:?}", potential_name);
-                        let name = potential_name.to_string();
-                        let mut command_parts = vec![line[colon_pos + 1..].trim().to_string()];
-                        info!("Initial command part: {:?}", command_parts[0]);
-
-                        // Check if command continues on next lines
-                        i += 1;
-                        while i < lines.len() {
-                            let next_line = lines[i];
-                            info!("Checking next line {} for continuation: {:?}", i, next_line);
-
-                            // If the next line starts with a server name pattern, break
-                            if next_line.contains(':') {
-                                let potential_next_name =
-                                    next_line.split(':').next().unwrap_or("").trim();
-                                info!(
-                                    "Found colon in next line, potential name: {:?}",
-                                    potential_next_name
-                                );
-                                if !potential_next_name.is_empty()
-                                    && !potential_next_name.contains('/')
-                                    && !potential_next_name.contains('\\')
-                                {
-                                    info!("Next line is a new server, breaking");
-                                    break;
-                                }
-                            }
-                            // Otherwise, this line is a continuation of the command
-                            info!("Line {} is a continuation", i);
-                            command_parts.push(next_line.trim().to_string());
-                            i += 1;
-                        }
-
-                        // Join all command parts
-                        let full_command = command_parts.join(" ");
-                        info!("Full command for server '{}': {:?}", name, full_command);
-
-                        // For now, we'll create a basic server entry
-                        servers.push(MCPServer {
-                            name: name.clone(),
-                            transport: "stdio".to_string(), // Default assumption
-                            command: Some(full_command),
-                            args: vec![],
-                            env: HashMap::new(),
-                            url: None,
-                            scope: "local".to_string(), // Default assumption
-                            is_active: false,
-                            status: ServerStatus {
-                                running: false,
-                                error: None,
-                                last_checked: None,
-                            },
-                        });
-                        info!("Added server: {:?}", name);
-
-                        continue;
-                    } else {
-                        info!("Skipping line - name contains path separators");
-                    }
-                } else {
-                    info!("No colon found in line {}", i);
-                }
-
-                i += 1;
-            }
-
-            info!("Found {} MCP servers total", servers.len());
-            for (idx, server) in servers.iter().enumerate() {
-                info!(
-                    "Server {}: name='{}', command={:?}",
-                    idx, server.name, server.command
-                );
-            }
-            Ok(servers)
-        }
-        Err(e) => {
-            error!("Failed to list MCP servers: {}", e);
-            Err(e.to_string())
-        }
-    }
+    let output = execute_claude_mcp_command(&app, vec!["list"]).map_err(|e| {
+        error!("Failed to list MCP servers: {}", e);
+        e.to_string()
+    })?;
+    Ok(parse_mcp_list(&output)
+        .into_iter()
+        .map(|(name, command)| MCPServer {
+            name,
+            // `claude mcp list` only prints the command line; the rest are guesses.
+            transport: "stdio".to_string(),
+            command: Some(command),
+            args: vec![],
+            env: HashMap::new(),
+            url: None,
+            scope: "local".to_string(),
+            is_active: false,
+            status: ServerStatus {
+                running: false,
+                error: None,
+                last_checked: None,
+            },
+        })
+        .collect())
 }
 
-/// Gets details for a specific MCP server
-#[tauri::command]
-pub async fn mcp_get(app: AppHandle, name: String) -> Result<MCPServer, String> {
-    info!("Getting MCP server details for: {}", name);
+/// The server name a `claude mcp list` line starts, if it starts one
+/// (`name: command…`). A drive-letter path (`C:\…`) on a continuation line is not
+/// a name.
+fn server_name(line: &str) -> Option<&str> {
+    let (name, rest) = line.split_once(':')?;
+    let name = name.trim();
+    let is_path = name.contains(['/', '\\']) || rest.starts_with(['\\', '/']);
+    (!name.is_empty() && !is_path).then_some(name)
+}
 
-    match execute_claude_mcp_command(&app, vec!["get", &name]) {
-        Ok(output) => {
-            // Parse the structured text output
-            let mut scope = "local".to_string();
-            let mut transport = "stdio".to_string();
-            let mut command = None;
-            let mut args = vec![];
-            let env = HashMap::new();
-            let mut url = None;
-
-            for line in output.lines() {
-                let line = line.trim();
-
-                if line.starts_with("Scope:") {
-                    let scope_part = line.replace("Scope:", "").trim().to_string();
-                    if scope_part.to_lowercase().contains("local") {
-                        scope = "local".to_string();
-                    } else if scope_part.to_lowercase().contains("project") {
-                        scope = "project".to_string();
-                    } else if scope_part.to_lowercase().contains("user")
-                        || scope_part.to_lowercase().contains("global")
-                    {
-                        scope = "user".to_string();
-                    }
-                } else if line.starts_with("Type:") {
-                    transport = line.replace("Type:", "").trim().to_string();
-                } else if line.starts_with("Command:") {
-                    command = Some(line.replace("Command:", "").trim().to_string());
-                } else if line.starts_with("Args:") {
-                    let args_str = line.replace("Args:", "").trim().to_string();
-                    if !args_str.is_empty() {
-                        args = args_str.split_whitespace().map(|s| s.to_string()).collect();
-                    }
-                } else if line.starts_with("URL:") {
-                    url = Some(line.replace("URL:", "").trim().to_string());
-                } else if line.starts_with("Environment:") {
-                    // TODO: Parse environment variables if they're listed
-                    // For now, we'll leave it empty
+/// `(name, command)` for each server in `claude mcp list` output. A long command
+/// can wrap onto the following lines.
+fn parse_mcp_list(output: &str) -> Vec<(String, String)> {
+    let trimmed = output.trim();
+    if trimmed.is_empty() || trimmed.contains("No MCP servers configured") {
+        return Vec::new();
+    }
+    let mut servers: Vec<(String, Vec<String>)> = Vec::new();
+    for line in trimmed.lines() {
+        match server_name(line) {
+            Some(name) => {
+                let command = line.split_once(':').map(|(_, c)| c.trim()).unwrap_or("");
+                servers.push((name.to_string(), vec![command.to_string()]));
+            }
+            None => {
+                if let Some((_, parts)) = servers.last_mut() {
+                    parts.push(line.trim().to_string());
                 }
             }
-
-            Ok(MCPServer {
-                name,
-                transport,
-                command,
-                args,
-                env,
-                url,
-                scope,
-                is_active: false,
-                status: ServerStatus {
-                    running: false,
-                    error: None,
-                    last_checked: None,
-                },
-            })
-        }
-        Err(e) => {
-            error!("Failed to get MCP server: {}", e);
-            Err(e.to_string())
         }
     }
+    servers
+        .into_iter()
+        .map(|(name, parts)| (name, parts.join(" ")))
+        .collect()
 }
 
 /// Removes an MCP server
@@ -473,25 +330,11 @@ pub async fn mcp_add_from_claude_desktop(
         scope
     );
 
-    // Get Claude Desktop config path based on platform
-    let config_path = if cfg!(target_os = "macos") {
-        dirs::home_dir()
-            .ok_or_else(|| "Could not find home directory".to_string())?
-            .join("Library")
-            .join("Application Support")
-            .join("Claude")
-            .join("claude_desktop_config.json")
-    } else if cfg!(target_os = "linux") {
-        // For WSL/Linux, check common locations
-        dirs::config_dir()
-            .ok_or_else(|| "Could not find config directory".to_string())?
-            .join("Claude")
-            .join("claude_desktop_config.json")
-    } else {
-        return Err(
-            "Import from Claude Desktop is only supported on macOS and Linux/WSL".to_string(),
-        );
-    };
+    // Claude Desktop keeps its config in the Claude folder under %APPDATA%.
+    let config_path = dirs::config_dir()
+        .ok_or_else(|| "Could not find the %APPDATA% folder".to_string())?
+        .join("Claude")
+        .join("claude_desktop_config.json");
 
     // Check if config file exists
     if !config_path.exists() {
@@ -656,76 +499,38 @@ pub async fn mcp_test_connection(app: AppHandle, name: String) -> Result<String,
     }
 }
 
-/// Resets project-scoped server approval choices
-#[tauri::command]
-pub async fn mcp_reset_project_choices(app: AppHandle) -> Result<String, String> {
-    info!("Resetting MCP project choices");
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-    match execute_claude_mcp_command(&app, vec!["reset-project-choices"]) {
-        Ok(output) => {
-            info!("Successfully reset MCP project choices");
-            Ok(output.trim().to_string())
-        }
-        Err(e) => {
-            error!("Failed to reset project choices: {}", e);
-            Err(e.to_string())
-        }
-    }
-}
-
-/// Gets the status of MCP servers
-#[tauri::command]
-pub async fn mcp_get_server_status() -> Result<HashMap<String, ServerStatus>, String> {
-    info!("Getting MCP server status");
-
-    // TODO: Implement actual status checking
-    // For now, return empty status
-    Ok(HashMap::new())
-}
-
-/// Reads .mcp.json from the current project
-#[tauri::command]
-pub async fn mcp_read_project_config(project_path: String) -> Result<MCPProjectConfig, String> {
-    info!("Reading .mcp.json from project: {}", project_path);
-
-    let mcp_json_path = PathBuf::from(&project_path).join(".mcp.json");
-
-    if !mcp_json_path.exists() {
-        return Ok(MCPProjectConfig {
-            mcp_servers: HashMap::new(),
-        });
+    #[test]
+    fn parses_servers_and_wrapped_commands() {
+        let out = "github: npx -y @modelcontextprotocol/server-github\nfs: node C:\\tools\\fs-server.js\n  --root\n  C:\\work\n";
+        assert_eq!(
+            parse_mcp_list(out),
+            vec![
+                (
+                    "github".into(),
+                    "npx -y @modelcontextprotocol/server-github".into()
+                ),
+                (
+                    "fs".into(),
+                    "node C:\\tools\\fs-server.js --root C:\\work".into()
+                ),
+            ]
+        );
     }
 
-    match fs::read_to_string(&mcp_json_path) {
-        Ok(content) => match serde_json::from_str::<MCPProjectConfig>(&content) {
-            Ok(config) => Ok(config),
-            Err(e) => {
-                error!("Failed to parse .mcp.json: {}", e);
-                Err(format!("Failed to parse .mcp.json: {}", e))
-            }
-        },
-        Err(e) => {
-            error!("Failed to read .mcp.json: {}", e);
-            Err(format!("Failed to read .mcp.json: {}", e))
-        }
+    #[test]
+    fn a_drive_letter_line_is_a_continuation_not_a_server() {
+        assert_eq!(server_name("C:\\Users\\me\\server.js"), None);
+        assert_eq!(server_name("D:/tools/run"), None);
+        assert_eq!(server_name("memory: npx server-memory"), Some("memory"));
     }
-}
 
-/// Saves .mcp.json to the current project
-#[tauri::command]
-pub async fn mcp_save_project_config(
-    project_path: String,
-    config: MCPProjectConfig,
-) -> Result<String, String> {
-    info!("Saving .mcp.json to project: {}", project_path);
-
-    let mcp_json_path = PathBuf::from(&project_path).join(".mcp.json");
-
-    let json_content = serde_json::to_string_pretty(&config)
-        .map_err(|e| format!("Failed to serialize config: {}", e))?;
-
-    fs::write(&mcp_json_path, json_content)
-        .map_err(|e| format!("Failed to write .mcp.json: {}", e))?;
-
-    Ok("Project MCP configuration saved".to_string())
+    #[test]
+    fn no_servers() {
+        assert!(parse_mcp_list("No MCP servers configured. Use `claude mcp add`.").is_empty());
+        assert!(parse_mcp_list("  \n").is_empty());
+    }
 }
