@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/shared/ui/button";
 import { api } from "@/lib/api";
 import {
   X,
@@ -14,7 +14,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import type { FileEntry } from "@/lib/api";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/lib/utils";
 
 // Global caches that persist across component instances
 const globalDirectoryCache = new Map<string, FileEntry[]>();

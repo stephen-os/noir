@@ -4,6 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { X } from "lucide-react";
 import { logError } from "@/lib/logError";
+import { StatusDot } from "@/shared/components/StatusDot";
 
 interface SessionStatus {
   session_id: string;
@@ -45,11 +46,11 @@ export function FloatingWidget() {
         <span className="font-semibold tracking-wide">Noir</span>
         <div className="flex items-center gap-2">
           <span className="flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-green-500" />
+            <StatusDot status="active" />
             {active}
           </span>
           <span className="flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-amber-500" />
+            <StatusDot status="needs-you" className="animate-none" />
             {attention}
           </span>
           <button
@@ -68,14 +69,8 @@ export function FloatingWidget() {
             key={s.session_id}
             className="flex items-center gap-2 px-1 py-1 rounded hover:bg-zinc-900"
           >
-            <span
-              className={`h-2 w-2 rounded-full shrink-0 ${
-                s.attention
-                  ? "bg-amber-500"
-                  : s.state === "active"
-                    ? "bg-green-500 animate-pulse"
-                    : "bg-zinc-600"
-              }`}
+            <StatusDot
+              status={s.attention ? "needs-you" : s.state === "active" ? "active" : "idle"}
             />
             <span className="truncate">{s.title}</span>
           </div>

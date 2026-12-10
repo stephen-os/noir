@@ -15,11 +15,11 @@ import {
   Shield,
   Command,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { cn } from "@/lib/utils";
-import { Toast, ToastContainer } from "@/components/ui/toast";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
+import { cn } from "@/shared/lib/utils";
+import { Toast, ToastContainer } from "@/shared/ui/toast";
 import type { Project } from "@/lib/api";
 
 interface ProjectSettingsProps {

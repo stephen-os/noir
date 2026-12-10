@@ -13,17 +13,17 @@ import {
   Cpu,
   Rocket,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { Popover } from "@/components/ui/popover";
-import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/shared/lib/utils";
+import { Button } from "@/shared/ui/button";
+import { Popover } from "@/shared/ui/popover";
+import { Textarea } from "@/shared/ui/textarea";
 import {
   TooltipProvider,
   TooltipSimple,
   Tooltip,
   TooltipTrigger,
   TooltipContent,
-} from "@/components/ui/tooltip-modern";
+} from "@/shared/ui/tooltip-modern";
 import { FilePicker } from "./FilePicker";
 import { SlashCommandPicker } from "./SlashCommandPicker";
 import { ImagePreview } from "./ImagePreview";

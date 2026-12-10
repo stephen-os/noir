@@ -15,7 +15,7 @@ import {
 import { open } from "@tauri-apps/plugin-dialog";
 import { api, type Project, type Session } from "@/lib/api";
 import { useLiveProjects } from "@/hooks/useLiveProjects";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/shared/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -23,7 +23,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@/shared/ui/dialog";
 
 interface Props {
   extraWorkspaces: string[];

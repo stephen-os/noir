@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { ArrowLeft, RefreshCw, Bot } from "lucide-react";
 import { getPrefs, setPrefs, type NoirPrefs } from "@/lib/noirPrefs";
+import { StatusDot } from "@/shared/components/StatusDot";
 
 interface SessionStatus {
   session_id: string;
@@ -31,13 +32,13 @@ function decodeProject(name: string): string {
   return parts.slice(-2).join("/") || name;
 }
 
-function StatusDot({ state, attention }: { state: string; attention: boolean }) {
-  const color = attention ? "bg-amber-500" : state === "active" ? "bg-green-500" : "bg-zinc-500";
+function SessionState({ state, attention }: { state: string; attention: boolean }) {
   const label = attention ? "needs you" : state === "active" ? "active" : "idle";
   return (
     <span className="flex items-center gap-1.5 shrink-0">
-      <span
-        className={`h-2.5 w-2.5 rounded-full ${color} ${state === "active" ? "animate-pulse" : ""}`}
+      <StatusDot
+        status={attention ? "needs-you" : state === "active" ? "active" : "idle"}
+        className="h-2.5 w-2.5"
       />
       <span className="text-[10px] uppercase tracking-wide text-muted-foreground w-16">
         {label}
@@ -196,7 +197,7 @@ export function DashboardView({
             }`}
             title={onJump ? "Jump to this agent's card" : undefined}
           >
-            <StatusDot state={s.state} attention={s.attention} />
+            <SessionState state={s.state} attention={s.attention} />
             <Bot size={16} className="text-muted-foreground shrink-0" />
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm">{s.title}</div>

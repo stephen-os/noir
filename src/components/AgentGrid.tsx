@@ -17,6 +17,7 @@ import "@/assets/mosaic-noir.css";
 import { TerminalPane } from "./TerminalPane";
 import { reconcileTree, type Tree } from "@/features/agents/layout";
 import { onAgentRequest } from "@/features/agents";
+import { StatusDot } from "@/shared/components/StatusDot";
 import { api } from "@/lib/api";
 import { getPrefs } from "@/lib/noirPrefs";
 import { logError } from "@/lib/logError";
@@ -134,11 +135,7 @@ function AgentHeader({ agentKey }: { agentKey: string }) {
       }`}
     >
       <div className="flex-1 min-w-0 flex items-center gap-2 px-2">
-        <span
-          className={`h-2 w-2 rounded-full shrink-0 ${
-            needsYou ? "bg-amber-500 animate-pulse" : "bg-green-500"
-          }`}
-        />
+        <StatusDot status={needsYou ? "needs-you" : "active"} />
         {editing ? (
           <input
             autoFocus
@@ -165,7 +162,7 @@ function AgentHeader({ agentKey }: { agentKey: string }) {
             {agent.name}
           </span>
         )}
-        {needsYou && <span className="text-[10px] text-amber-400 shrink-0">needs you</span>}
+        {needsYou && <span className="text-[10px] text-warning shrink-0">needs you</span>}
       </div>
       <div className="flex items-center gap-1.5 px-2 shrink-0">
         <button

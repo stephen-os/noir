@@ -1,5 +1,6 @@
 import { Suspense } from "react";
-import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { ErrorBoundary } from "@/shared/components/ErrorBoundary";
+import { LoadingState } from "@/shared/components/LoadingState";
 import { useNav } from "@/shared/navigation";
 import { PANELS, VIEWS, viewById, type ViewDef } from "../navigation";
 
@@ -38,13 +39,7 @@ function ViewSlot({ view }: { view: ViewDef }) {
   const View = view.component;
   return (
     <ErrorBoundary>
-      <Suspense
-        fallback={
-          <div className="h-full flex items-center justify-center text-sm text-muted-foreground">
-            Loading…
-          </div>
-        }
-      >
+      <Suspense fallback={<LoadingState />}>
         <View />
       </Suspense>
     </ErrorBoundary>

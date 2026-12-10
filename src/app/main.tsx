@@ -4,7 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import noirLogo from "@/assets/noir-logo.png";
 import "@/assets/shimmer.css";
 import "@/styles.css";
-import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { ErrorBoundary } from "@/shared/components/ErrorBoundary";
 import { cachedAppearance } from "@/features/app-settings";
 import { isFloatingWindow } from "@/platform/window";
 import { applyTheme } from "@/shared/theme";

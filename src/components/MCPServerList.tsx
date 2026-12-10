@@ -16,8 +16,8 @@ import {
   ChevronUp,
   Copy,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Button } from "@/shared/ui/button";
+import { Badge } from "@/shared/ui/badge";
 import { api, type MCPServer } from "@/lib/api";
 interface MCPServerListProps {
   /**

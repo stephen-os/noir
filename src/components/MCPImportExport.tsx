@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import { Download, Upload, FileText, Loader2, Info, Settings2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { SelectComponent } from "@/components/ui/select";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
+import { Label } from "@/shared/ui/label";
+import { SelectComponent } from "@/shared/ui/select";
 import { api } from "@/lib/api";
 
 interface MCPImportExportProps {

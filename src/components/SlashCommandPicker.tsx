@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/shared/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { api } from "@/lib/api";
 import {
   X,
@@ -17,7 +17,7 @@ import {
   Building2,
 } from "lucide-react";
 import type { SlashCommand } from "@/lib/api";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/lib/utils";
 interface SlashCommandPickerProps {
   /**
    * The project path for loading project-specific commands

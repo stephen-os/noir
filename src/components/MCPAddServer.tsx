@@ -1,11 +1,11 @@
 import React, { useState } from "react";
 import { Plus, Terminal, Globe, Trash2, Info, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { SelectComponent } from "@/components/ui/select";
-import { Card } from "@/components/ui/card";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { Label } from "@/shared/ui/label";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/shared/ui/tabs";
+import { SelectComponent } from "@/shared/ui/select";
+import { Card } from "@/shared/ui/card";
 import { api } from "@/lib/api";
 interface MCPAddServerProps {
   /**

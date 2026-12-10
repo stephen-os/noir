@@ -1,7 +1,7 @@
 import * as React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, CheckCircle, AlertCircle, Info } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/lib/utils";
 
 export type ToastType = "success" | "error" | "info";
 
@@ -63,9 +63,9 @@ export const Toast: React.FC<ToastProps> = ({
   };
 
   const colors = {
-    success: "text-green-500",
-    error: "text-red-500",
-    info: "text-primary",
+    success: "text-success",
+    error: "text-destructive",
+    info: "text-info",
   };
 
   return (
