@@ -2,6 +2,7 @@ pub mod agents;
 pub mod claude;
 pub mod hooks;
 pub mod mcp;
+pub mod projects;
 pub mod proxy;
 pub mod screenshot;
 pub mod slash_commands;

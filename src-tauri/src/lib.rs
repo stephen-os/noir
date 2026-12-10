@@ -18,16 +18,18 @@ use commands::agents::{
     load_agent_session_history, set_claude_binary_path, stream_session_output, update_agent,
 };
 use commands::claude::{
-    delete_project, delete_session, existing_dirs, get_claude_settings, get_home_directory,
-    get_hooks_config, get_project_sessions, list_directory_contents, list_projects,
-    load_session_history, read_claude_md_file, save_claude_md_file, save_claude_settings,
-    search_files, update_hooks_config,
+    get_claude_settings, get_hooks_config, list_directory_contents, read_claude_md_file,
+    save_claude_md_file, save_claude_settings, search_files, update_hooks_config,
 };
 use commands::hooks::{install_status_hooks, status_hooks_installed, uninstall_status_hooks};
 use commands::mcp::{
     mcp_add, mcp_add_from_claude_desktop, mcp_add_json, mcp_get, mcp_get_server_status, mcp_list,
     mcp_read_project_config, mcp_remove, mcp_reset_project_choices, mcp_save_project_config,
     mcp_serve, mcp_test_connection,
+};
+use commands::projects::{
+    delete_project, delete_session, existing_dirs, get_home_directory, get_project_sessions,
+    list_projects, load_session_history,
 };
 use commands::proxy::{get_proxy_settings, save_proxy_settings};
 use commands::screenshot::capture_snip;
