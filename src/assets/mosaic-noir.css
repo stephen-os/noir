@@ -10,7 +10,6 @@
 /* Each agent window */
 .noir-mosaic .mosaic-window {
   border: 1px solid var(--color-border);
-  border-radius: 0.5rem;
   overflow: hidden;
   box-shadow: none;
 }
