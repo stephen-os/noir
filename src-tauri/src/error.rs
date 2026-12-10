@@ -13,6 +13,9 @@ pub enum AppError {
     /// Reading or writing a file failed.
     #[error("{0}")]
     Io(String),
+    /// The database couldn't be opened or queried.
+    #[error("{0}")]
+    Db(String),
 }
 
 impl AppError {

@@ -1,4 +1,4 @@
-use rusqlite::params;
+use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use tauri::State;
 
@@ -29,7 +29,11 @@ impl Default for ProxySettings {
 #[tauri::command]
 pub async fn get_proxy_settings(db: State<'_, AgentDb>) -> Result<ProxySettings, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
+    Ok(load(&conn))
+}
 
+/// Reads the proxy settings from `app_settings`; missing keys keep their defaults.
+pub fn load(conn: &Connection) -> ProxySettings {
     let mut settings = ProxySettings::default();
 
     // Query each proxy setting
@@ -58,7 +62,7 @@ pub async fn get_proxy_settings(db: State<'_, AgentDb>) -> Result<ProxySettings,
         }
     }
 
-    Ok(settings)
+    settings
 }
 
 /// Save proxy settings to the database

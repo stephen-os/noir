@@ -6,6 +6,8 @@ use serde_json::{Map, Value as JsonValue};
 use std::collections::HashMap;
 use tauri::{AppHandle, Manager, State};
 
+use crate::infra::db;
+
 /// Represents metadata about a database table
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct TableInfo {
@@ -475,7 +477,7 @@ pub async fn storage_reset_database(app: AppHandle) -> Result<(), String> {
     }
 
     // Re-initialize the database which will recreate all tables empty
-    let new_conn = init_database(&app).map_err(|e| format!("Failed to reset database: {}", e))?;
+    let new_conn = db::open(&app).map_err(|e| format!("Failed to reset database: {}", e))?;
 
     // Update the managed state with the new connection
     {
@@ -525,6 +527,3 @@ fn json_to_sql_value(value: &JsonValue) -> Result<Box<dyn rusqlite::ToSql>, Stri
         _ => Err("Unsupported value type".to_string()),
     }
 }
-
-/// Initialize the agents database (re-exported from agents module)
-use super::agents::init_database;
