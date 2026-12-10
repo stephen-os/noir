@@ -161,7 +161,12 @@ accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw
   - ✅ Step 6: `claude.rs` split into `domain/` (projects + path decoding, claude_settings, claude_files, hooks editor and
     status hooks) with thin `commands/` adapters; file work on the blocking pool; `safe_join` on session paths
     (`ab530a0`, `6b5645c`, `abc41aa`).
-  - Next: step 7, split `agents.rs` (saved agents), wiring the run viewer per P1.
+  - ✅ Step 7: saved agents. Removed 5 dead commands (`59be98e`); A16 fixed: Windows PATH, `taskkill /T`, runs
+    unregistered when done (`bbc6c7f`); `Database` handle and Claude-binary commands split out (`529ea6a`); library, runs
+    and import/export in `domain/saved_agents` with tests (`e3177de`); Claude discovery in `domain/claude_binary`, Windows
+    only (`d29d792`). Run output stays on events, not a Channel: a viewer opened later must be able to subscribe. Wiring
+    the run viewer into the UI is frontend work, done with the saved-agents view in Phase 3.
+  - Next: step 8, the remaining modules (MCP, usage, storage, slash commands, status + `~/.noir/prefs.json` (P5), proxy).
 
 The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded into pass 3.
 
