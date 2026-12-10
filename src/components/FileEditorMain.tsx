@@ -16,38 +16,51 @@ function langExt(path: string) {
 /** Main-area editor for the file selected in the FileTreePanel. */
 export function FileEditorMain({ path }: { path: string | null }) {
   const [content, setContent] = useState("");
+  // The file whose contents are in the editor; saving is only allowed for it.
+  const [loadedPath, setLoadedPath] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!path) {
-      setContent("");
-      return;
-    }
+    setLoadedPath(null);
+    setLoadError(null);
+    setSaveError(null);
+    setDirty(false);
+    setContent("");
+    if (!path) return;
+    let cancelled = false;
     api
       .readClaudeMdFile(path)
       .then((t) => {
+        if (cancelled) return;
         setContent(t);
-        setDirty(false);
+        setLoadedPath(path);
       })
       .catch((e) => {
-        setContent(`// failed to read file: ${e}`);
-        setDirty(false);
+        if (!cancelled) setLoadError(String(e));
       });
+    return () => {
+      cancelled = true;
+    };
   }, [path]);
 
+  const canSave = !!path && loadedPath === path;
+
   const save = useCallback(async () => {
-    if (!path) return;
+    if (!path || loadedPath !== path) return;
     setSaving(true);
+    setSaveError(null);
     try {
       await api.saveClaudeMdFile(path, content);
       setDirty(false);
-    } catch {
-      /* ignore */
+    } catch (e) {
+      setSaveError(String(e));
     } finally {
       setSaving(false);
     }
-  }, [path, content]);
+  }, [path, loadedPath, content]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -72,9 +85,14 @@ export function FileEditorMain({ path }: { path: string | null }) {
     <div className="h-full flex flex-col bg-background">
       <div className="flex items-center gap-3 px-4 py-2 border-b border-border/50">
         <span className="text-xs text-muted-foreground truncate flex-1">{path}</span>
+        {saveError && (
+          <span className="text-xs text-destructive truncate" title={saveError}>
+            Save failed: {saveError}
+          </span>
+        )}
         <button
           onClick={save}
-          disabled={saving}
+          disabled={saving || !canSave}
           className="flex items-center gap-1 px-2 py-1 rounded-md text-xs hover:bg-accent/50 disabled:opacity-40"
           title="Save (Ctrl+S)"
         >
@@ -82,17 +100,27 @@ export function FileEditorMain({ path }: { path: string | null }) {
         </button>
       </div>
       <div className="flex-1 overflow-hidden">
-        <CodeMirror
-          value={content}
-          theme="dark"
-          height="100%"
-          style={{ height: "100%", fontSize: 13 }}
-          extensions={langExt(path)}
-          onChange={(v) => {
-            setContent(v);
-            setDirty(true);
-          }}
-        />
+        {loadError ? (
+          <div className="h-full flex items-center justify-center p-6 text-sm text-destructive">
+            Couldn't open this file: {loadError}
+          </div>
+        ) : !canSave ? (
+          <div className="h-full flex items-center justify-center text-sm text-muted-foreground">
+            Loading…
+          </div>
+        ) : (
+          <CodeMirror
+            value={content}
+            theme="dark"
+            height="100%"
+            style={{ height: "100%", fontSize: 13 }}
+            extensions={langExt(path)}
+            onChange={(v) => {
+              setContent(v);
+              setDirty(true);
+            }}
+          />
+        )}
       </div>
     </div>
   );
