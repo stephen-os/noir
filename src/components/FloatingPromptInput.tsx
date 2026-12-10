@@ -23,7 +23,7 @@ import { FilePicker } from "./FilePicker";
 import { SlashCommandPicker } from "./SlashCommandPicker";
 import { ImagePreview } from "./ImagePreview";
 import { type FileEntry, type SlashCommand } from "@/lib/api";
-import { isTauriRuntime } from "@/lib/apiAdapter";
+import { isTauri } from "@tauri-apps/api/core";
 import { isAnyElementVisible } from "@/lib/domVisibility";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 
@@ -355,7 +355,7 @@ const FloatingPromptInputInner = (
 
     const setupListener = async () => {
       // Native file drag-drop is only available in the desktop app.
-      if (!isTauriRuntime()) return;
+      if (!isTauri()) return;
 
       try {
         // If a listener from a previous mount/render is still around, clean it up.
