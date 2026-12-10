@@ -39,7 +39,7 @@ export function FileEditorMain({ path }: { path: string | null }) {
         setLoadedPath(path);
       })
       .catch((e) => {
-        if (!cancelled) setLoadError(String(e));
+        if (!cancelled) setLoadError(e instanceof Error ? e.message : String(e));
       });
     return () => {
       cancelled = true;
@@ -56,7 +56,7 @@ export function FileEditorMain({ path }: { path: string | null }) {
       await api.saveClaudeMdFile(path, content);
       setDirty(false);
     } catch (e) {
-      setSaveError(String(e));
+      setSaveError(e instanceof Error ? e.message : String(e));
     } finally {
       setSaving(false);
     }

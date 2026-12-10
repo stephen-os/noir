@@ -254,7 +254,7 @@ export const Settings: React.FC<SettingsProps> = ({
       setToast({ message: "Settings saved successfully!", type: "success" });
     } catch (err) {
       console.error("Failed to save settings:", err);
-      setError(`Failed to save settings: ${err}`);
+      setError(`Failed to save settings: ${err instanceof Error ? err.message : String(err)}`);
       setToast({ message: "Failed to save settings", type: "error" });
     } finally {
       setSaving(false);
