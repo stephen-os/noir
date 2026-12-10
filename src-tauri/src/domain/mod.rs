@@ -8,3 +8,4 @@ pub mod prefs;
 pub mod projects;
 pub mod proxy;
 pub mod saved_agents;
+pub mod usage;

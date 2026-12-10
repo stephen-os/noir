@@ -43,9 +43,7 @@ use commands::storage::{
 use commands::terminal::{
     terminal_close, terminal_create, terminal_list, terminal_resize, terminal_write,
 };
-use commands::usage::{
-    get_session_stats, get_usage_by_date_range, get_usage_details, get_usage_stats,
-};
+use commands::usage::{get_session_stats, get_usage_by_date_range, get_usage_stats};
 
 pub fn run() {
     env_logger::init();
@@ -95,7 +93,6 @@ pub fn run() {
             // Usage & Analytics
             get_usage_stats,
             get_usage_by_date_range,
-            get_usage_details,
             get_session_stats,
             // MCP (Model Context Protocol)
             mcp_add,

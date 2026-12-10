@@ -140,17 +140,6 @@ export interface AgentRunWithMetrics {
 }
 
 // Usage Dashboard types
-export interface UsageEntry {
-  project: string;
-  timestamp: string;
-  model: string;
-  input_tokens: number;
-  output_tokens: number;
-  cache_write_tokens: number;
-  cache_read_tokens: number;
-  cost: number;
-}
-
 export interface ModelUsage {
   model: string;
   total_cost: number;
@@ -762,20 +751,6 @@ export const api = {
       });
     } catch (error) {
       console.error("Failed to get session stats:", error);
-      throw error;
-    }
-  },
-
-  /**
-   * Gets detailed usage entries with optional filtering
-   * @param limit - Optional limit for number of entries
-   * @returns Promise resolving to array of usage entries
-   */
-  async getUsageDetails(limit?: number): Promise<UsageEntry[]> {
-    try {
-      return await apiCall<UsageEntry[]>("get_usage_details", { limit });
-    } catch (error) {
-      console.error("Failed to get usage details:", error);
       throw error;
     }
   },
