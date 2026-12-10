@@ -1,7 +1,8 @@
 # Noir architecture proposal
 
 > **Status:** draft v0.2, pass 1 of 3 · 2026-12-09 · based on commit `1042c9f`
-> Nothing here is implemented yet. Decisions **[D1]**–**[D10]** were accepted on 2026-12-09. **[D11]** is still open (§6).
+> Nothing here is implemented yet. Decisions **[D1]**–**[D11]** were accepted on 2026-12-09 (§6).
+> The raw survey this draft is based on, with file:line references, is in [`architecture-survey/`](architecture-survey/). It's a snapshot and will go stale as the code changes.
 
 **The three passes**
 
@@ -361,7 +362,7 @@ Each decision lists the options, the trade-offs and the recommendation.
 | D1–D9 | The recommended option in each section below | Accepted 2026-12-09 |
 | D8, terminal theming | Option 2: the terminal stays dark on purpose; the code editor and floating widget follow the app theme | Accepted 2026-12-09 (with D8) |
 | D10 | Remove `noir-web` and the frontend's web mode | Accepted 2026-12-09 |
-| D11 | Fix A1–A6 before the rewrite? | **Open** |
+| D11 | Fix A1–A6 now, as separate commits, before the rewrite | Accepted 2026-12-09 |
 
 ### [D1] Vocabulary
 
