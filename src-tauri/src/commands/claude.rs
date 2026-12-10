@@ -9,7 +9,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::process::{Child, Command};
 use tokio::sync::Mutex;
-use super::hooks::is_noir_group;
+use super::hooks::split_noir_groups;
 
 /// Global state to track current Claude process
 pub struct ClaudeProcessState {
@@ -2046,8 +2046,8 @@ pub async fn get_hooks_config(
 
 /// Merges the events the hooks editor sends into the existing `hooks` object.
 /// Events it doesn't send are kept, an event left with no groups is removed, and
-/// noir's own status-hook groups stay exactly as they are on disk (the Dashboard
-/// toggle owns them).
+/// noir's own status-hook commands stay exactly as they are on disk (the
+/// Dashboard toggle owns them), even inside a group shared with user commands.
 fn merge_hooks_config(
     existing: Option<&serde_json::Value>,
     incoming: serde_json::Map<String, serde_json::Value>,
@@ -2057,15 +2057,13 @@ fn merge_hooks_config(
         .cloned()
         .unwrap_or_default();
     for (event, groups) in incoming {
-        let noir_groups: Vec<serde_json::Value> = merged
+        let on_disk = merged
             .get(&event)
             .and_then(|g| g.as_array())
-            .map(|gs| gs.iter().filter(|g| is_noir_group(g)).cloned().collect())
+            .cloned()
             .unwrap_or_default();
-        let mut next: Vec<serde_json::Value> = groups
-            .as_array()
-            .map(|gs| gs.iter().filter(|g| !is_noir_group(g)).cloned().collect())
-            .unwrap_or_default();
+        let (_, noir_groups) = split_noir_groups(&on_disk);
+        let (mut next, _) = split_noir_groups(groups.as_array().map(Vec::as_slice).unwrap_or(&[]));
         next.extend(noir_groups);
         if next.is_empty() {
             merged.remove(&event);
@@ -2270,6 +2268,29 @@ mod tests {
             patch(json!({ "Stop": [user_group("mine"), noir_group("Stop")] })),
         );
         assert_eq!(merged["Stop"], json!([user_group("mine")]));
+    }
+
+    #[test]
+    fn hooks_merge_follows_the_editor_inside_mixed_groups() {
+        let noir_cmd = noir_group("Stop")["hooks"][0].clone();
+        let existing = json!({ "Stop": [
+            { "matcher": "m", "hooks": [noir_cmd.clone(), { "type": "command", "command": "userX" }] }
+        ]});
+        // The editor hides noir's command; the user deleted userX.
+        let deleted = merge_hooks_config(Some(&existing), patch(json!({ "Stop": [] })));
+        assert_eq!(deleted["Stop"], json!([{ "matcher": "m", "hooks": [noir_cmd.clone()] }]));
+        // The user edited userX instead: no duplicate of the old command.
+        let edited = merge_hooks_config(
+            Some(&existing),
+            patch(json!({ "Stop": [{ "matcher": "m", "hooks": [{ "type": "command", "command": "userY" }] }] })),
+        );
+        assert_eq!(
+            edited["Stop"],
+            json!([
+                { "matcher": "m", "hooks": [{ "type": "command", "command": "userY" }] },
+                { "matcher": "m", "hooks": [noir_cmd] }
+            ])
+        );
     }
 
     #[test]

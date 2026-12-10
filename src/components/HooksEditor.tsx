@@ -82,15 +82,19 @@ interface EditableHookMatcher extends Omit<HookMatcher, 'hooks'> {
   expanded?: boolean;
 }
 
+/** noir's own status hook: managed from the Dashboard, and kept by the backend on save. */
+const isNoirHook = (hook: HookCommand) => String(hook?.command ?? "").includes("noir-hook");
+
 /**
  * Flattens a non-tool event's matcher groups into the editor's command list,
- * keeping each group's matcher. Legacy flat command entries are accepted too.
+ * keeping each group's matcher and leaving out noir's own hook. Legacy flat
+ * command entries are accepted too.
  */
 function toEditableCommands(groups: unknown): EditableHookCommand[] {
   if (!Array.isArray(groups)) return [];
   return groups.flatMap((group: any) =>
     Array.isArray(group?.hooks)
-      ? group.hooks.map((hook: HookCommand) => ({
+      ? group.hooks.filter((hook: HookCommand) => !isNoirHook(hook)).map((hook: HookCommand) => ({
           ...hook,
           ...(group.matcher ? { matcher: group.matcher } : {}),
           id: HooksManager.generateId(),

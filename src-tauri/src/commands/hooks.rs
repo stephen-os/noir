@@ -29,19 +29,44 @@ if ($payload) {
 
 const HOOK_EVENTS: [&str; 4] = ["Notification", "Stop", "SubagentStop", "UserPromptSubmit"];
 
-pub(crate) fn is_noir_group(group: &Value) -> bool {
+fn is_noir_command(hook: &Value) -> bool {
+    hook.get("command")
+        .and_then(|c| c.as_str())
+        .map(|c| c.contains("noir-hook"))
+        .unwrap_or(false)
+}
+
+fn is_noir_group(group: &Value) -> bool {
     group
         .get("hooks")
         .and_then(|h| h.as_array())
-        .map(|hs| {
-            hs.iter().any(|h| {
-                h.get("command")
-                    .and_then(|c| c.as_str())
-                    .map(|c| c.contains("noir-hook"))
-                    .unwrap_or(false)
-            })
-        })
+        .map(|hs| hs.iter().any(is_noir_command))
         .unwrap_or(false)
+}
+
+/// Splits an event's matcher groups into the user's part and noir's part,
+/// command by command, so a group mixing both keeps its user commands. Each
+/// half keeps the group's other fields (e.g. `matcher`); emptied groups are
+/// dropped. Entries that aren't matcher groups count as the user's.
+pub(crate) fn split_noir_groups(groups: &[Value]) -> (Vec<Value>, Vec<Value>) {
+    let mut user = Vec::new();
+    let mut noir = Vec::new();
+    for group in groups {
+        let Some(hooks) = group.get("hooks").and_then(|h| h.as_array()) else {
+            user.push(group.clone());
+            continue;
+        };
+        let (noir_hooks, user_hooks): (Vec<Value>, Vec<Value>) =
+            hooks.iter().cloned().partition(is_noir_command);
+        for (part, out) in [(user_hooks, &mut user), (noir_hooks, &mut noir)] {
+            if !part.is_empty() {
+                let mut g = group.clone();
+                g["hooks"] = Value::Array(part);
+                out.push(g);
+            }
+        }
+    }
+    (user, noir)
 }
 
 #[tauri::command]
@@ -127,9 +152,11 @@ pub fn uninstall_status_hooks() -> Result<(), String> {
         let events: Vec<String> = hooks.keys().cloned().collect();
         for event in events {
             if let Some(arr) = hooks.get_mut(&event).and_then(|a| a.as_array_mut()) {
-                arr.retain(|group| !is_noir_group(group));
-                if arr.is_empty() {
+                let (user, _) = split_noir_groups(arr);
+                if user.is_empty() {
                     hooks.remove(&event);
+                } else {
+                    *arr = user;
                 }
             }
         }
@@ -149,4 +176,43 @@ pub fn status_hooks_installed() -> Result<bool, String> {
     }
     let s = std::fs::read_to_string(&settings_path).map_err(|e| e.to_string())?;
     Ok(s.contains("noir-hook"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn cmd(c: &str) -> Value {
+        json!({ "type": "command", "command": c })
+    }
+
+    #[test]
+    fn split_keeps_user_commands_from_a_mixed_group() {
+        let noir = cmd("powershell -File C:/x/.noir/hooks/noir-hook.ps1");
+        let groups = vec![
+            json!({ "matcher": "m", "hooks": [noir.clone(), cmd("userX")] }),
+            json!({ "hooks": [cmd("userY")] }),
+            json!({ "hooks": [noir.clone()] }),
+        ];
+        let (user, noir_part) = split_noir_groups(&groups);
+        assert_eq!(
+            user,
+            vec![
+                json!({ "matcher": "m", "hooks": [cmd("userX")] }),
+                json!({ "hooks": [cmd("userY")] }),
+            ]
+        );
+        assert_eq!(
+            noir_part,
+            vec![json!({ "matcher": "m", "hooks": [noir.clone()] }), json!({ "hooks": [noir] })]
+        );
+    }
+
+    #[test]
+    fn split_treats_non_group_entries_as_the_users() {
+        let flat = cmd("echo legacy");
+        let (user, noir) = split_noir_groups(&[flat.clone()]);
+        assert_eq!(user, vec![flat]);
+        assert!(noir.is_empty());
+    }
 }
