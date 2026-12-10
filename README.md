@@ -55,7 +55,7 @@ an NSIS installer. The hook helper that powers needs-you detection is Windows-on
 Grab the installer from the repo's Releases, or build it yourself (below). It produces:
 
 ```
-src-tauri/target/release/bundle/nsis/noir_<version>_x64-setup.exe
+src-tauri/target/release/bundle/nsis/Noir_<version>_x64-setup.exe
 ```
 
 Run it and follow the prompts. The build is unsigned, so Windows SmartScreen will warn on

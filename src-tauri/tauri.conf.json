@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "noir",
+  "productName": "Noir",
   "version": "0.1.1",
   "identifier": "com.noir.app",
   "build": {
@@ -72,7 +72,7 @@
     "copyright": "© 2025 Asterisk. All rights reserved.",
     "category": "DeveloperTool",
     "shortDescription": "GUI app and Toolkit for Claude Code",
-    "longDescription": "noir is a Windows dashboard for running and watching multiple Claude Code agents at once.",
+    "longDescription": "Noir is a Windows dashboard for running and watching multiple Claude Code agents at once.",
     "linux": {
       "appimage": {
         "bundleMediaFramework": true
