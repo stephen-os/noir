@@ -1,7 +1,7 @@
 # Noir architecture proposal
 
-> **Status:** draft v0.2, pass 1 of 3 · 2026-12-09 · based on commit `1042c9f`
-> Nothing here is implemented yet. Decisions **[D1]**–**[D11]** were accepted on 2026-12-09 (§6).
+> **Status:** draft v0.3, pass 2 of 3 · 2026-12-09 · based on commit `1042c9f`
+> The rewrite itself hasn't started. Decisions **[D1]**–**[D11]** were accepted on 2026-12-09 (§6), and the D11 defect fixes are done. Pass 2 (§10–§14) adds decisions **[P1]**–**[P6]**, which need your call.
 > The raw survey this draft is based on, with file:line references, is in [`architecture-survey/`](architecture-survey/). It's a snapshot and will go stale as the code changes.
 
 **The three passes**
@@ -743,6 +743,476 @@ You said the layout will change. These are the frictions the survey surfaced:
 - **Noir:** Preferences (theme, notifications, tray, intro, proxy, storage, binary path).
 
 With the view registry in place, regrouping is a matter of editing `VIEWS` and a few view files.
+
+---
+
+# Pass 2: the full map
+
+Pass 2 maps every view and every backend module onto the target, and sets the migration order.
+
+**How to read it:**
+- **§10** lists the new decisions this pass raises.
+- **§11** goes view by view: what each view becomes, where today's code moves, and which defects and dead pieces land there.
+- **§12** does the same for the backend.
+- **§13** is the step-by-step migration order.
+- **§14** is the checklist the pass-3 review applies to each view, plus the VM smoke tests.
+
+Line numbers refer to `1042c9f` unless they're marked otherwise.
+
+## 10. Decisions for pass 2
+
+| # | Question | Recommendation |
+|---|---|---|
+| **P1** | What happens to each dead or unwired piece? (table below) | Remove what's inert or duplicated; keep the headless-run UI parked in its feature; wire the run viewer |
+| **P2** | One transcript renderer for Threads and saved agents? | Yes. Move StreamMessage and ToolWidgets into `shared/transcript/` as pure presentational components, so Threads gets the rich tool rendering too |
+| **P3** | Settings saving | Each section saves itself (its own form state and Save button). This replaces today's single Save, which pulls child state out through refs and loses hook edits when you switch tabs |
+| **P4** | A feature that needs another feature's UI (the saved-agent run view embeds the hooks editor) | The view passes it in as a slot (`hooksEditor={(path) => <HooksEditor …/>}`). That keeps D2's "features don't import each other" |
+| **P5** | Where all app preferences live | Move everything to `~/.noir/prefs.json`, owned by the backend: notifications, tray, card highlight, notify-on-finish, theme, custom colours, startup intro, proxy, Claude binary path. Migrate once from localStorage and SQLite `app_settings`. Today these are spread over 3 stores, and `agents.db` belongs to the saved-agents feature, not to noir |
+| **P6** | When to do the navigation regroup (§9) | Decide it before Phase 3 reaches Dashboard and Settings, because it moves noir's preferences and the hooks toggle. Until then, views keep today's layout, composed from the new features |
+
+### P1: what to do with each dead or unwired piece
+
+| Piece (Appendix B) | Recommendation | Why |
+|---|---|---|
+| Analytics layer (~2.2k lines, all no-ops) | **Remove** | It does nothing, and noir's privacy rule says no analytics. It's call-site noise in 6 files |
+| opcode tab system: `TabContext`, `useTabState`, `tabPersistence`, `sessionPersistence`, "Remember Open Tabs" | **Remove** | Invisible, still writes to localStorage, and the source of A8 |
+| `OutputCacheProvider` | **Remove** | Polls every 3 s for viewers that aren't mounted. The run viewer gets its output from a Channel instead |
+| Duplicate variants: `FilePicker.optimized`, `SessionList*`, `UsageDashboard.original`, `ToolWidgets.new`, `widgets/*` | **Remove** | Live versions exist (or both copies are dead) |
+| `AgentRunOutputViewer` | **Wire it in** as the saved-agent run viewer, opened from Recent Executions | Fixes A8. Of the three near-duplicate viewers, this is the most complete |
+| `AgentRunView`, `SessionOutputViewer`, `AgentsModal`, `AgentExecutionDemo` | **Remove** | Superseded by the wired viewer and CCAgents. `AgentsModal` also calls an unregistered command |
+| Headless prompt UI: `FloatingPromptInput`, `FilePicker`, `SlashCommandPicker`, `ImagePreview`, `TokenCounter`, `WebviewPreview`, `PreviewPromptDialog`, `linkDetector` | **Park** in `features/saved-agents/unwired/` | Only useful if saved agents ever get an interactive headless session. Parked code is excluded from the lint rule that requires it to be wired, and listed in the feature's README |
+| `RunningClaudeSessions` + the `execute/continue/resume/cancel_claude_code` commands + the managed-session half of the process registry | **Remove** | PTY cards never register as managed sessions, so this can only ever show an empty list |
+| opcode project UI: `ProjectList`, `Topbar`, `ClaudeBinaryDialog`, `ClaudeFileEditor`, `ClaudeMemoriesDropdown` | **Remove** | Superseded by Workspaces, the titlebar, Settings and the Files view |
+| `ProjectSettings` (per-project hooks, commands, CLAUDE.md) | **Park** in `features/hooks/unwired/` | Per-project hooks and commands are a real feature gap. Wire it when the navigation regroup gives it a home |
+| Generic hooks `useApiCall`, `useLoadingState`, `usePagination`, `usePerformanceMonitor` | **Remove** | TanStack Query and `shared/components/Pagination` replace them. **Keep `useDebounce`** (Storage search needs it) |
+| zustand example stores | **Remove** | The real per-feature stores replace them |
+| UI primitives `split-pane`, `tooltip-modern` | **Remove** | `radio-group` and `scroll-area` stay in `shared/ui` as part of the kit |
+| Unused api wrappers and backend commands (33 / 34) | **Remove with their UI**, domain by domain | The generated bindings make "no caller" a compile-time fact |
+| Unused npm packages and crates (B.2a, B.3) | **Remove**, except zod (D3) | |
+| macOS and Linux leftovers (target deps, plists, mobile icons, `macos-private-api`, `cfg!` branches) | **Remove** | Settled won't-do. They come out as each backend module is migrated |
+| `cc_agents/*.opcode.json`, `asterisk-logo.png`, dead CSS classes | **Remove** | |
+
+---
+
+## 11. View-by-view map
+
+Each view below shows its target composition, the features it uses, where today's code moves, and what gets fixed along the way. "→" means "moves to / becomes".
+
+### 11.0 Shell (`app/`) and shared pieces
+
+```
+app/main.tsx            window switch (main | floating) + global error listeners
+app/App.tsx             QueryClientProvider, ThemeProvider, Toaster, StartupIntro gate
+app/navigation.ts       VIEWS registry
+app/subscriptions.ts    tray:focus-needs-you → go("code") + agents.focus(id); starts feature subscriptions
+app/shell/Shell.tsx     Titlebar + ViewHost
+app/shell/Titlebar.tsx  brand, NavBar, panel toggle, widget toggle, window controls
+app/shell/NavBar.tsx    renders VIEWS by group
+app/shell/ViewHost.tsx  keepAlive views + the current view, each in Suspense + ErrorBoundary
+app/shell/StartupIntro.tsx
+shared/navigation.ts    ViewId, useNav(): current, go(id), panelCollapsed (persisted)
+```
+
+**Where `NoirShell`'s state goes:**
+
+| Today (`NoirShell.tsx`) | Target |
+|---|---|
+| `dest`, `collapsed` (:36-37) | `shared/navigation` store; collapse becomes persisted |
+| `workspace`, `extraWorkspaces`, `hiddenProjects` (:38-64, 68-88) | `features/workspaces` store. `noir:workspace` keeps only the path. Keys are migrated |
+| `session` (:65) | `features/sessions` store (`selectedSession`) |
+| `selectedFile` (:66) | `features/claude-files` store |
+| `pushPrefs` on mount (:89-91) | Gone: the backend owns prefs (P5) |
+| Tray listener (:93-101) | `app/subscriptions.ts` |
+| `addWorkspace`, `pickWorkspace`, `openTerminal`, `resumeInTerminal` (:103-156) | Workspaces store actions plus view-level wiring (§7.3) |
+| The `dest ===` chain (:169-248) and the nav arrays (`NoirTitlebar.tsx:23-57`) | `VIEWS` + `ViewHost` |
+
+**Other shell changes:**
+- `main.tsx`:
+  - macOS detection, `analytics.initialize()` and `resourceMonitor` go (P1).
+  - The floating window gets `ThemeProvider` and an error boundary. Today it has neither.
+- `App.tsx`: `TabProvider` and `OutputCacheProvider` go (P1). The startup-intro preference comes from prefs (P5); there's no more synchronous localStorage read.
+- `StartupIntro`:
+  - Uses the same logo asset as the titlebar.
+  - Fixes the invalid `radial-gradient` declaration (`StartupIntro.tsx:31`).
+  - Drops the no-op motion props.
+- Window controls: add the missing `.catch`es (`NoirTitlebar.tsx:125,132,139`); the maximize title should flip to "Restore".
+
+**Shared pieces built in Phase 2:** `ViewLayout`, `PanelLayout`, `EmptyState`, `ErrorState`, `LoadingState`, `ConfirmDialog`, the toast API, `StatusDot`, `KeyValueEditor`, `Pagination`, `InlineRename`. Also `shared/lib`: `baseName` (3 copies today), path compare (case-insensitive on Windows), and the formatters (currency, tokens, relative time).
+
+### 11.1 Workspaces view
+
+```
+views/workspaces/WorkspacesView.tsx   <ViewLayout title="Workspaces" actions={<AddFolderButton/>}>
+                                        <WorkspaceManager onOpen=… onOpenTerminal=…/>
+features/workspaces/
+  model.ts               Workspace = { kind: "project" | "folder", path, … }; dedupe(projects, folders);
+                         isMissing; sort/filter                                          + model.test.ts
+  workspaces.queries.ts  useProjects() (5 s poll, focus refetch, paused while hidden, keeps last good
+                         data on error); useMissingFolders(); useProjectSessions(id) (on expand);
+                         deleteProject / deleteSession mutations (invalidate)
+  workspaces.store.ts    selectedPath, pickedFolders, pinned, hidden, pinnedOnly, search;
+                         addFolder / removeFolder (also unpins) / togglePin; persisted
+  hooks/usePickFolder.ts the one folder dialog (3 copies today)
+  components/
+    WorkspacePanel.tsx   the left panel (used by Code and Threads): header, search, pinned filter, list
+    WorkspaceRow.tsx     pin, remove, missing badge, single- vs double-click
+    SessionList.tsx      expandable sessions with loading / error / empty (2 copies today)
+    WorkspaceManager.tsx full-page list with delete-history actions
+```
+
+**Where the code moves from:**
+- `WorkspaceSidebar.tsx` (369) → `WorkspacePanel` + `WorkspaceRow` + `SessionList`.
+- `WorkspacesManager.tsx` (358) → `WorkspaceManager` + the shared `SessionList` + `ConfirmDialog`.
+- `hooks/useLiveProjects.ts` → `useProjects` / `useMissingFolders`.
+
+**Behaviour kept on purpose:** the panel hides missing folders, while the manager shows them badged with Open disabled (backlog #4).
+
+**Fixes that come with it:**
+- A18: removing a folder unpins it, session lists refresh, and errors show as errors.
+- Per-project loading state instead of a single `loadingId` slot.
+- Click timers are cleared on unmount.
+- No re-render on identical polls.
+- Windows-safe path comparison.
+- `window.alert` becomes the toast API.
+- `noir:projects-changed` is replaced by query invalidation.
+
+### 11.2 Code view
+
+Covered in §7. In short, it's `views/code/CodeView.tsx` = `WorkspacePanel` + `AgentGrid` from `features/agents`, which includes `terminal/`.
+
+**Pass-2 additions:**
+- The `cardHighlight` pref comes from the prefs query (P5).
+- `attention` is seeded from `get_agent_statuses` when the view mounts, so it survives a reload. Today it's event-only.
+
+### 11.3 Threads view
+
+```
+views/threads/ThreadsView.tsx   <ViewLayout panel={<WorkspacePanel onOpenSession={select}/>}>
+                                  <ThreadTranscript session={selected} onResume={…}/>
+features/sessions/
+  model.ts               transcript line → entry parsing (typed; today renderEntry, ThreadView.tsx:16-64)
+                                                                                   + model.test.ts
+  sessions.queries.ts    useSessionHistory(sessionId, projectId)
+  sessions.store.ts      selectedSession { id, projectId, projectPath, title }
+  components/
+    ThreadTranscript.tsx header (title, Resume in a card) + message list (uses shared/transcript, P2)
+shared/transcript/       Message, ToolCall, ToolResult, and per-tool widgets (from StreamMessage +
+                         ToolWidgets, split one widget per file)
+```
+
+**Fixes that come with it:**
+- A19: query keys stop stale responses from showing.
+- Entries clear when you switch threads.
+- Errors and empty threads show differently.
+- Stable keys for messages.
+- Resume no longer builds a fake `Project` (`NoirShell.tsx:217-225`).
+
+### 11.4 Saved agents view (today "Agents")
+
+```
+views/saved-agents/SavedAgentsView.tsx   library | editor | run, chosen by feature state;
+                                         passes the hooks-editor slot (P4)
+features/saved-agents/
+  model.ts               generated SavedAgent / AgentRun types; icon registry (today exported from
+                         CCAgents.tsx:54-56, which makes a circular import with AgentRunsList);
+                         one list of model options (2 copies today)
+  savedAgents.queries.ts list / create / update / delete / import / export; runs list
+  run/
+    useAgentRun.ts       starts a run with a Channel for output; bounded message buffer;
+                         no 10 Hz re-render timer
+    RunView.tsx          RunHeader + RunConfig + RunOutput + controls
+    RunConfig.tsx        task, model, **project picker** (A7)
+    RunOutput.tsx        virtualized list over shared/transcript (one copy; today the fullscreen
+                         modal duplicates it, AgentExecution.tsx:806-936)
+    RunViewer.tsx        past run viewer (today AgentRunOutputViewer, wired in per P1, fixes A8)
+  components/
+    AgentLibrary.tsx  AgentCard.tsx  AgentEditor.tsx  IconPicker.tsx  AgentRunsList.tsx
+  unwired/               parked headless prompt UI (P1) + README
+```
+
+**Where the code moves from:**
+- `CCAgents.tsx` (564) → `AgentLibrary` + view state + the import/export queries.
+- `AgentExecution.tsx` (999) → `run/*`.
+- `CreateAgent.tsx` → `AgentEditor`.
+- `StreamMessage.tsx` + `ToolWidgets.tsx` (3,739 lines together) → `shared/transcript/` (P2).
+
+**Fixes that come with it:**
+- A7 (project picker) and A8 (run viewer).
+- A16, backend: Windows PATH handling and Windows process kill.
+- Duration is always undefined today: the start time is read from a stale closure.
+- Output growth is O(n²), and the tool-result map is rebuilt for every message.
+- Output can be lost before the listeners attach. Channels fix this.
+- Model names: "Claude 4 Sonnet/Opus" becomes the current names.
+- Fullscreen overlays no longer cover the titlebar.
+
+### 11.5 Files view
+
+```
+views/files/FilesView.tsx   <ViewLayout panel={<ClaudeFileTree/>}><ClaudeFileEditor/></ViewLayout>
+features/claude-files/
+  files.queries.ts      useDirectory(path), useFile(path), useSaveFile()
+  files.store.ts        selectedFile, expanded folders (kept when a folder collapses)
+  components/
+    ClaudeFileTree.tsx  TreeNode.tsx  ClaudeFileEditor.tsx (keeps the A3 guard; asks before
+                        discarding unsaved edits; editor theme follows the app, D8)
+```
+
+**Backend:**
+- `read_claude_md_file` / `save_claude_md_file` → `files_read` / `files_write`, restricted to `~/.claude` (part of A21).
+- Non-UTF-8 files show a clear "can't edit this file" message.
+
+**Fixes that come with it:**
+- The tree keeps nested expansion state.
+- The home-directory fallback stops producing `//.claude`.
+- CodeMirror extensions are memoized per path; today they're recreated on every keystroke.
+
+### 11.6 Usage view
+
+```
+views/usage/UsageView.tsx  <ViewLayout title="Usage & cost" actions={<RangePicker/> <Refresh/>}>
+features/usage/
+  usage.queries.ts      useUsageStats(range), useSessionStats(range) (cache replaces the module Map)
+  model.ts              one date-range convention, model display names that match real model ids
+  components/
+    UsageSummary.tsx  ModelBreakdown.tsx  ProjectBreakdown.tsx  DailyChart.tsx (hand-rolled, kept)
+```
+
+**Fixes that come with it:**
+- The "By Session" tab actually lists projects, so it gets merged or renamed.
+- The duplicated pagination goes to `shared/Pagination`.
+- The effect re-runs and resets pagination after every load (`UsageDashboard.tsx:166`).
+- UTC vs local dates are mixed.
+- Division by zero.
+- A15, backend: usage commands go async + `spawn_blocking`.
+- **Pricing:** the backend prices only Opus 4 and Sonnet 4 and charges $0 for every other model (`usage.rs:66-137`). This needs an updated table, which I'd treat as its own small task.
+
+### 11.7 MCP view
+
+```
+views/mcp/McpView.tsx
+features/mcp/
+  mcp.queries.ts        servers list; add / addJson / remove / importDesktop / test mutations
+  model.ts              transport + scope types, argument parsing that respects quotes and spaces
+  components/
+    McpServerList.tsx  McpServerRow.tsx  AddServerForm.tsx (one form, transport switch, KeyValueEditor)
+    ImportExport.tsx
+```
+
+**Backend (A10):**
+- `claude mcp` runs with the selected project as its working directory, so local and project scopes hit the right folder.
+- Claude Desktop import reads the Windows config (`%APPDATA%\Claude\claude_desktop_config.json`).
+- The list stops hardcoding transport, scope and "running".
+
+**Decisions to make during migration:**
+- `mcp_serve` spawns an orphan process. I'd remove it.
+- `mcp_get_server_status` is a stub. Remove it or implement it.
+
+**Fixes that come with it:**
+- Confirm before delete.
+- Success messages no longer show as error toasts.
+- The list keeps its state on refresh instead of unmounting.
+
+### 11.8 Commands view
+
+```
+views/commands/CommandsView.tsx   passes the selected workspace's path (A11)
+features/slash-commands/
+  commands.queries.ts   list(projectPath?), save, delete
+  components/  CommandList.tsx  CommandEditor.tsx (dialog)
+```
+
+**Fixes that come with it:**
+- **A11:**
+  - Project commands become visible.
+  - Renaming deletes the old file (`slash_command_save` takes the previous id).
+  - The view scrolls (`ViewLayout`).
+- Save errors show inside the dialog.
+- Windows path splitting for namespaced commands (`slash_commands.rs:97`).
+
+**Settings › Commands** renders the same feature component until the regroup (P6) picks one home.
+
+### 11.9 Dashboard view and the floating widget
+
+```
+views/dashboard/DashboardView.tsx  <ViewLayout title="Dashboard">
+                                     <StatusList onJump={focusAgentBySession}/>
+                                     <NotificationPrefs/>   (app-settings, until P6)
+                                     <StatusHooksToggle/>   (hooks)
+floating/FloatingApp.tsx           compact StatusList; ThemeProvider + ErrorBoundary
+features/status/
+  status.queries.ts     useSessionStatuses(): seeded by get_agent_statuses, updated by status:update
+  model.ts              generated SessionStatus (2 copies today), counts, display name
+  components/  StatusList.tsx  StatusRow.tsx  StatusLegend.tsx  (StatusDot from shared)
+```
+
+**Fixes that come with it:**
+- The title changes from "Agents" to "Dashboard".
+- A20: the backend sends the decoded project path, so names stop being lossy.
+- `onJump` to an unbound session says so instead of doing nothing.
+- Hook-toggle errors become visible.
+- The floating widget's "No active sessions" copy is wrong (it lists idle sessions too), and the widget follows the theme (D8).
+
+**Backend:**
+- `status:update` carries only what changed, or stays as is, but the scan moves off the async runtime onto a blocking thread (A15).
+- Prefs are persisted (P5, fixes A17).
+
+### 11.10 Settings view
+
+```
+views/settings/SettingsView.tsx   tabs, each a self-saving section (P3):
+  General      app-settings: ThemePicker, CustomColors, StartupIntro, ClaudeBinary
+               claude-settings: includeCoAuthoredBy, verbose, cleanupPeriodDays
+  Permissions  claude-settings: RuleList ×3 (allow / ask / deny, one component; today allow and
+               deny are copy-pasted and ask isn't editable)
+  Environment  claude-settings: KeyValueEditor
+  Advanced     claude-settings: apiKeyHelper + an accurate "will be saved" preview
+  Hooks        hooks: HooksEditor
+  Commands     slash-commands (until P6)
+  Storage      app-settings/storage: TableBrowser, RowEditor, SqlConsole, ResetDialog
+  Proxy        app-settings: ProxySettings
+features/claude-settings/
+  model.ts              buildSettingsPatch (moved from Settings.tsx, A1)            + model.test.ts
+  claudeSettings.queries.ts   useClaudeSettings(), useSaveClaudeSettings(patch)
+features/hooks/
+  model.ts              matcher-group ⇄ editor conversion (moved from HooksEditor, A2),
+                        validation, Windows (PowerShell) templates                 + model.test.ts
+  hooks.queries.ts      get / update per scope; status-hook install / uninstall / installed
+  components/  HooksEditor.tsx  EventTabs.tsx  MatcherGroupEditor.tsx  CommandRow.tsx
+               TemplatesDialog.tsx  StatusHooksToggle.tsx
+  unwired/ProjectSettings.tsx (P1)
+features/app-settings/
+  prefs.queries.ts      usePrefs() / setPrefs() against ~/.noir/prefs.json (P5)
+  components/  ThemePicker.tsx  CustomColors.tsx  NotificationPrefs.tsx  ProxySettings.tsx
+               ClaudeBinary.tsx (today ClaudeVersionSelector, simplified mode only)
+  storage/     TableBrowser.tsx  RowEditor.tsx  SqlConsole.tsx  ResetDialog.tsx (+ useDebounce)
+```
+
+**Where the code moves from:**
+- `Settings.tsx` (1,022) is split by tab.
+- `HooksEditor.tsx` (930) is split into the components above, and its duplicated initializer and serializer collapse into `model.ts`.
+- `StorageTab.tsx` (955) → `storage/*`.
+
+**Fixes that come with it:**
+- The `key={activeTab}` hook-edit loss goes away with P3.
+- A14 (custom theme colours at startup) and A13 (settings mirror) go away with P5.
+- Hook templates no longer use macOS `osascript` and bash.
+- Storage search is debounced.
+- Two toast containers collapse into one.
+- "Remember Open Tabs" goes (P1).
+
+---
+
+## 12. Backend module map
+
+| Today (lines) | Target | Notes |
+|---|---|---|
+| `main.rs` (421) | `main.rs` (3 lines) → `lib.rs` builder; `app/setup.rs`, `app/tray.rs`, `app/window.rs` | DB init once; proxy loaded through `app_settings`; tray reads status through `domain/status` |
+| `lib.rs` (14, unused) | the real builder | One module tree |
+| `commands/claude.rs` (2,671) | `domain/projects` (list, delete, path encode/decode + cache + the 31 existing tests), `domain/sessions` (history, delete), `domain/claude_settings` (merge patch), `domain/claude_files` (read, write, list inside `~/.claude`), `domain/hooks` (get, update, merge), plus thin `commands/*` | The headless execute/continue/resume/cancel commands go (P1). `validate_hook_command` (`bash -n`) is removed or reimplemented for PowerShell |
+| `commands/agents.rs` (1,863) | `infra/db.rs` (connection + migrations, using the managed connection only); `domain/saved_agents/{library, runs, runner, import_export}`; `domain/claude_binary` (binary-path setting) | The runner gets a Channel, Windows PATH and process kill (A16), and unregisters runs on completion |
+| `claude_binary.rs` (720) | `domain/claude_binary` + `infra/process` (`create_command_with_env` with `CREATE_NO_WINDOW`, one copy instead of 4) | Unix discovery goes |
+| `process/registry.rs` (537) | `domain/saved_agents/registry.rs` | The managed-session half goes (P1). Bounded output buffer |
+| `commands/mcp.rs` (726) | `domain/mcp` | Working directory, Windows Desktop path, real list parsing (A10) |
+| `commands/usage.rs` (714) | `domain/usage` | Async + blocking pool (A15); pricing table |
+| `commands/storage.rs` (530) | `domain/storage` | Validate column names, not just table names (A21) |
+| `commands/slash_commands.rs` (471) | `domain/slash_commands` | Rename deletes the old file; Windows paths (A11) |
+| `commands/status.rs` (453) | `domain/status` | Scans on a blocking thread; prefs persisted (P5); drop the never-read `sessions` / `agent_sessions` writes |
+| `commands/terminal.rs` (226) | `domain/terminal` | Output over a Channel; kill on id reuse; remove on exit (A12) |
+| `commands/hooks.rs` (152) | `domain/hooks/status_hooks.rs` | Writes through `infra/settings_file`; `installed` uses the structural check |
+| `commands/proxy.rs` (162) | `domain/app_settings/proxy.rs` | The single loader, also used at startup (today main.rs has a copy) |
+| `commands/screenshot.rs` (68) | `domain/screenshot` | |
+| `commands/floating.rs` (42) | `app/window.rs` | |
+| (new) | `error.rs`, `events.rs`, `infra/{paths, settings_file, process, db, jsonl}` | `settings_file` takes over the 5 read-modify-write sites, including the A1/A2 merge functions |
+
+**Commands are renamed** to `<domain>_<verb>` as each domain is migrated. The generated bindings (D5) make each rename a compile-checked edit on the frontend.
+
+**Capabilities:**
+- The floating window gets its own capability: statuses, window toggle and hide only.
+- `fs:*` and `clipboard-manager:*` go with their unused plugins.
+
+---
+
+## 13. Migration order
+
+Each step is one or a few commits, and leaves the app working (definition of done in §8).
+
+**Phase 0: guardrails** (no behaviour change)
+1. Prettier: config, one formatting commit.
+2. `rustfmt`: one formatting commit.
+3. ESLint flat config as warnings: typescript-eslint, react-hooks, the boundaries rule, and the raw-colour ban.
+4. Vitest + `mockIPC`. First tests: `buildSettingsPatch`, the hooks conversion, the layout-tree functions.
+5. Remove `bun.lockb`; `npm run check` grows to tsc + lint + test + cargo check + cargo test.
+6. Write `docs/smoke-checklist.md` (§14).
+7. Fix or quarantine the 5 failing Rust tests (A23), so `cargo test` is green.
+
+**Phase 1: backend**
+1. `error.rs` (`AppError`) + `infra/paths.rs`; replace the ~20 duplicated path lookups.
+2. `infra/settings_file.rs` (merge, atomic write, backup, lock); move all 5 `settings.json` writers onto it.
+3. `infra/db.rs`: one connection, migrations once, no panic on a bad DB. Proxy loader de-duplicated.
+4. `main.rs` / `lib.rs` / `app/` split: setup, tray, window.
+5. **Spike:** `tauri-specta` on the terminal domain, including terminal output over a Channel. Go or no-go for D5.
+6. Split `claude.rs` into projects, sessions, claude_settings, claude_files and hooks.
+7. Split `agents.rs` into saved_agents and claude_binary; move the process registry.
+8. The remaining modules: mcp, usage, storage, slash_commands, status (+ `~/.noir/prefs.json`, P5), proxy, screenshot.
+9. Generated bindings for everything; `api.ts` wrappers delegate to them; command renames; per-window capabilities.
+10. Remove the dead commands, crates and plugins agreed in P1.
+
+**Phase 2: frontend platform and shell**
+1. `platform/ipc` (generated), `platform/events`, `platform/storage` (with localStorage key migrations), `platform/window`.
+2. QueryClient, the `shared/navigation` store, the `VIEWS` registry, `Shell` and `ViewHost`.
+3. `shared/components` patterns; `success`/`warning`/`info` tokens; `StatusDot`.
+4. Remove `TabProvider`, `OutputCacheProvider`, the analytics layer and macOS detection (P1). Floating window gets ThemeProvider + error boundary.
+
+**Phase 3: views, one at a time** (each includes its pass-3 review, §14)
+1. **Dashboard + floating widget.** Smallest; proves subscriptions, query cache and backend prefs.
+2. **Workspaces.** Builds `WorkspacePanel`, which Code and Threads need.
+3. **Threads.** Builds `shared/transcript` (P2).
+4. **Code.** The heart of the app; needs workspaces and status first (§7).
+5. **Files.**
+6. **Commands.**
+7. **MCP.**
+8. **Usage**, plus the pricing-table task.
+9. **Settings:** claude-settings, hooks, app-settings, storage, proxy.
+10. **Saved agents.** Largest and least used; the ToolWidgets split is already done by step 3.
+11. **Wrap-up.** Delete the emptied legacy folders (`components/`, `hooks/`, `contexts/`, `services/`, `stores/`); turn lint rules into errors; update CLAUDE.md's architecture map.
+
+**Why this order:**
+- Backend first: smaller, compiler-checked, and it unblocks the generated contract.
+- Small noir-native views next, to prove the patterns.
+- Code after the features it depends on.
+- opcode's views last; saved agents, the biggest and least used, at the very end.
+- The navigation regroup (P6) slots in before Phase 3 step 1, or after step 11 if you'd rather keep today's layout until the end.
+
+---
+
+## 14. Pass 3: review checklist and smoke tests
+
+### 14.1 The per-view review checklist
+
+Every line of the view's code is read against this list during its Phase 3 step:
+
+1. **Structure.** Files sit where §11 says. The view file only composes and wires. No component over ~250 lines without a reason. No imports across features (lint is clean).
+2. **State.** Every piece of state has the home D3 gives it. No window events, no direct localStorage, no `listen` outside subscriptions.
+3. **Data.** Every backend call goes through a query or mutation. Loading, error and empty states are all present and distinct. Mutations invalidate what they change.
+4. **Backend boundary.** Generated bindings only; errors shown via `ErrorState` or a toast, never swallowed.
+5. **UI.** Shared patterns used. Semantic tokens only. Compact density. Motion only through primitives.
+6. **Logic.** Data transformations live in `model.ts` and have tests.
+7. **Defects.** Every Appendix A item mapped to this view is fixed or explicitly deferred in `BACKLOG.md`.
+8. **Dead code.** Every P1 item in this feature is removed, parked with a README entry, or wired.
+9. **Smoke.** The view's smoke checklist passes in the VM.
+
+### 14.2 VM smoke tests (seed for `docs/smoke-checklist.md`)
+
+| View | Checks |
+|---|---|
+| Shell | App starts; every nav item opens its view; minimize hides to tray and tray restores; floating widget toggles; a forced error in one view leaves the agents running |
+| Workspaces | Projects listed; deleting a folder on disk shows it as missing; pin and unpin; add and remove a picked folder; delete history asks for confirmation |
+| Code | New card in the selected workspace; rename; split and drag; fullscreen; screenshot inserts a path; close a card; restart noir and cards resume (`claude --resume`); needs-you highlight with hooks installed |
+| Threads | Open a thread; switch quickly between two threads; Resume in a card |
+| Files | Open, edit and save a file; switching files mid-load doesn't cross-save; an unreadable file shows an error and can't be saved |
+| Dashboard / floating | Statuses update live; jump to a card; install and uninstall status hooks; notification prefs persist across restarts |
+| Settings | Changing one setting leaves unrelated `settings.json` keys untouched; hooks save keeps `UserPromptSubmit`; theme persists; proxy saves |
+| Commands, MCP, Usage, Saved agents | List, create, edit, delete; errors show the backend message |
 
 ---
 
