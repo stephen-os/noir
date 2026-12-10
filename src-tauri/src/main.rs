@@ -74,6 +74,34 @@ fn minimize_main_window(app: tauri::AppHandle) {
     }
 }
 
+/// Ask DWM not to round the window's corners. With `shadow: true`, Windows 11
+/// rounds frameless windows by default; Windows 10 doesn't round and rejects
+/// the attribute, which is harmless.
+#[cfg(windows)]
+fn square_window_corners(window: &tauri::WebviewWindow) {
+    #[link(name = "dwmapi")]
+    extern "system" {
+        fn DwmSetWindowAttribute(hwnd: isize, attr: u32, value: *const u32, size: u32) -> i32;
+    }
+    const DWMWA_WINDOW_CORNER_PREFERENCE: u32 = 33;
+    const DWMWCP_DONOTROUND: u32 = 1;
+    if let Ok(hwnd) = window.hwnd() {
+        let hr = unsafe {
+            DwmSetWindowAttribute(
+                hwnd.0 as isize,
+                DWMWA_WINDOW_CORNER_PREFERENCE,
+                &DWMWCP_DONOTROUND,
+                std::mem::size_of::<u32>() as u32,
+            )
+        };
+        if hr != 0 {
+            log::warn!("DwmSetWindowAttribute(corner preference) failed: {hr:#x}");
+        } else {
+            log::info!("Window corners set to square");
+        }
+    }
+}
+
 fn main() {
     // Initialize logger
     env_logger::init();
@@ -233,6 +261,11 @@ fn main() {
                         let _ = mw.hide();
                     }
                 });
+            }
+
+            #[cfg(windows)]
+            if let Some(window) = app.get_webview_window("main") {
+                square_window_corners(&window);
             }
 
             // Apply window vibrancy with rounded corners on macOS
