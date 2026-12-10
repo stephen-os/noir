@@ -18,6 +18,10 @@ Development and testing therefore happen in an isolated **Windows 11 VMware VM**
 - `scripts/seed-claude-fixture.ps1`: seeds a throwaway `~/.claude` + `~/.noir` from `fixtures/claude/`, plus a demo project at `~/dev/demo-app` with session history and token usage. It doesn't overwrite existing files unless you pass `-Force`, and it refuses to run outside VMware.
 - Use VMware snapshots (e.g. `baseline-clean`) to keep dev and test state separate.
 
+**Two `.claude` folders, two jobs:**
+- `noir/.claude/` (gitignored) holds Claude's own dev setup: global rules (`CLAUDE.md`), `settings.json`, agents and skills. It's a trimmed snapshot of `github.com/stephen-os/claude` with no `.git` link. To refresh it, re-copy from a fresh clone; never push from it.
+- `~/.claude` in the VM is the **test subject** that noir manages. Mod it freely to exercise noir's features. Don't keep real dev config there: noir, the seed script (`-Force`) and snapshot reverts can all overwrite it.
+
 ## Commands
 
 ```powershell
