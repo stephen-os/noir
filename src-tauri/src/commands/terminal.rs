@@ -7,6 +7,7 @@
 
 use std::collections::HashMap;
 use std::io::{Read, Write};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use base64::{engine::general_purpose::STANDARD, Engine as _};
@@ -16,6 +17,8 @@ use tauri::State;
 
 /// A single running PTY-backed terminal session.
 struct TerminalSession {
+    /// Tells this session apart from a later one that reuses its id.
+    generation: u64,
     master: Box<dyn MasterPty + Send>,
     writer: Box<dyn Write + Send>,
     child: Box<dyn portable_pty::Child + Send + Sync>,
@@ -129,7 +132,28 @@ pub fn terminal_create(
         let _ = writer.flush();
     }
 
-    // Reader thread: stream PTY output to the card until EOF.
+    static NEXT_GENERATION: AtomicU64 = AtomicU64::new(0);
+    let generation = NEXT_GENERATION.fetch_add(1, Ordering::Relaxed);
+    let session = TerminalSession {
+        generation,
+        master: pair.master,
+        writer,
+        child,
+    };
+    // Registered before the reader starts, so even an instant exit finds it below.
+    let previous = registry
+        .sessions
+        .lock()
+        .map_err(|e| e.to_string())?
+        .insert(id.clone(), session);
+    // An id reused before its terminal was closed: don't leave the old process running.
+    if let Some(mut old) = previous {
+        let _ = old.child.kill();
+    }
+
+    // Reader thread: stream PTY output to the card until EOF, then drop the
+    // session from the registry (unless a newer terminal has taken its id).
+    let sessions = registry.sessions.clone();
     std::thread::spawn(move || {
         let mut buf = [0u8; 4096];
         loop {
@@ -143,22 +167,12 @@ pub fn terminal_create(
             }
         }
         let _ = on_event.send(TerminalEvent::Exit);
+        if let Ok(mut map) = sessions.lock() {
+            if map.get(&id).is_some_and(|s| s.generation == generation) {
+                map.remove(&id);
+            }
+        }
     });
-
-    let session = TerminalSession {
-        master: pair.master,
-        writer,
-        child,
-    };
-    let previous = registry
-        .sessions
-        .lock()
-        .map_err(|e| e.to_string())?
-        .insert(id, session);
-    // An id reused before its terminal was closed: don't leave the old process running.
-    if let Some(mut old) = previous {
-        let _ = old.child.kill();
-    }
     Ok(())
 }
 
@@ -211,11 +225,4 @@ pub fn terminal_close(registry: State<'_, TerminalRegistry>, id: String) -> Resu
         let _ = session.child.kill();
     }
     Ok(())
-}
-
-/// List the ids of all currently-open terminals.
-#[tauri::command]
-pub fn terminal_list(registry: State<'_, TerminalRegistry>) -> Result<Vec<String>, String> {
-    let sessions = registry.sessions.lock().map_err(|e| e.to_string())?;
-    Ok(sessions.keys().cloned().collect())
 }
