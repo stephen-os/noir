@@ -2447,7 +2447,11 @@ mod tests {
 
     /// Creates `<temp>/<rel>` on disk and returns (real path, Claude folder name).
     fn make_real_project(temp: &TempDir, rel: &str) -> (String, String) {
-        let real = temp.path().join(rel);
+        // Join per component: `join("a/b")` keeps the `/` on Windows, while the
+        // decoder returns native separators.
+        let real = rel
+            .split('/')
+            .fold(temp.path().to_path_buf(), |path, part| path.join(part));
         fs::create_dir_all(&real).unwrap();
         let real = real.to_string_lossy().to_string();
         let encoded = claude_dir_name(&real);
