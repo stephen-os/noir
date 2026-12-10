@@ -166,7 +166,16 @@ accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw
     and import/export in `domain/saved_agents` with tests (`e3177de`); Claude discovery in `domain/claude_binary`, Windows
     only (`d29d792`). Run output stays on events, not a Channel: a viewer opened later must be able to subscribe. Wiring
     the run viewer into the UI is frontend work, done with the saved-agents view in Phase 3.
-  - Next: step 8, the remaining modules (MCP, usage, storage, slash commands, status + `~/.noir/prefs.json` (P5), proxy).
+  - ✅ Step 8: the remaining modules.
+    - P5, backend half: `~/.noir/prefs.json` holds the notification prefs, proxy and Claude binary path, loaded at
+      startup and migrated from SQLite (`7c816ac`; fixes A17). Theme, colours and startup intro move in Phase 2.
+    - Status scan and usage scans off the main thread; transcripts re-read only when changed (`2c4b8cf`, `5783ae3`; A15).
+    - Storage checks column names (`0744570`); slash-command renames remove the old file, Windows namespaces
+      (`092ef42`); MCP Desktop import on Windows and sturdier list parsing (`d8e7cd2`); terminals forgotten on exit
+      (`04994f4`); structural status-hooks check (`c87504d`). 9 more dead commands removed along the way.
+    - Open question: MCP's "Use Claude Code as MCP server" (`mcp_serve`) starts a `claude mcp serve` nothing connects
+      to. Keep or remove?
+  - Next: step 9, generated bindings for every command, the `<domain>_<verb>` renames and per-window capabilities.
 
 The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded into pass 3.
 
