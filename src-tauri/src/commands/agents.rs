@@ -9,7 +9,7 @@ use serde_json::Value as JsonValue;
 use std::io::{BufRead, BufReader};
 use std::process::Stdio;
 use std::sync::Mutex;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 // Sidecar support removed; using system binary execution only
 use tokio::io::{AsyncBufReadExt, BufReader as TokioBufReader};
 use tokio::process::Command;
@@ -17,7 +17,11 @@ use tokio::process::Command;
 /// Finds the full path to the claude binary
 /// This is necessary because macOS apps have a limited PATH environment
 fn find_claude_binary(app_handle: &AppHandle) -> Result<String, String> {
-    crate::domain::claude_binary::find_claude_binary(app_handle)
+    let stored = app_handle
+        .state::<crate::domain::prefs::SharedPrefs>()
+        .get()
+        .claude_binary_path;
+    crate::domain::claude_binary::find_claude_binary(stored.as_deref())
 }
 
 /// Read JSONL content from a session file

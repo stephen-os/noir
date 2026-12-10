@@ -7,22 +7,27 @@ use std::sync::Mutex;
 
 use tauri::{App, Manager};
 
-use crate::commands::proxy::{self as proxy, apply_proxy_settings};
 use crate::commands::status::{spawn_hook_watcher, spawn_status_watcher, StatusState};
 use crate::commands::terminal::TerminalRegistry;
+use crate::domain::prefs::{self, SharedPrefs};
+use crate::domain::proxy;
 use crate::infra::db;
 use crate::infra::db::Database;
 use crate::process::ProcessRegistryState;
 
 pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     // Open the database once. If it can't be opened, noir still starts: the
-    // features that need it (saved agents, storage, proxy) report the error.
-    match db::open(app.handle()) {
-        Ok(conn) => {
-            apply_proxy_settings(&proxy::load(&conn));
-            app.manage(Database(Mutex::new(conn)));
-        }
-        Err(e) => log::error!("Database unavailable, starting without it: {e}"),
+    // features that need it (saved agents, storage) report the error.
+    let conn = db::open(app.handle())
+        .map_err(|e| log::error!("Database unavailable, starting without it: {e}"))
+        .ok();
+
+    // Preferences first: the proxy must be in place before anything is spawned.
+    let prefs = prefs::load(conn.as_ref());
+    proxy::apply(&prefs.proxy);
+    app.manage(SharedPrefs(Mutex::new(prefs)));
+    if let Some(conn) = conn {
+        app.manage(Database(Mutex::new(conn)));
     }
 
     // Initialize process registry

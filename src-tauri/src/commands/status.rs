@@ -15,6 +15,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
 
+use crate::domain::prefs::{NotificationPrefs, SharedPrefs};
 use crate::infra::paths;
 
 const ACTIVE_WINDOW_MS: u64 = 15_000;
@@ -38,28 +39,6 @@ pub struct SessionStatus {
     pub attention: bool,
 }
 
-/// User-tunable attention behaviours (pushed from the frontend).
-#[derive(Clone, Serialize, Deserialize)]
-pub struct NoirPrefs {
-    pub notify_on_attention: bool,
-    pub tray_badge: bool,
-    pub card_highlight: bool,
-    /// Fire a desktop notification when an agent finishes its turn (Stop).
-    #[serde(default)]
-    pub notify_on_finish: bool,
-}
-
-impl Default for NoirPrefs {
-    fn default() -> Self {
-        Self {
-            notify_on_attention: true,
-            tray_badge: true,
-            card_highlight: true,
-            notify_on_finish: false,
-        }
-    }
-}
-
 #[derive(Default)]
 pub struct StatusState {
     pub sessions: Arc<Mutex<Vec<SessionStatus>>>,
@@ -71,7 +50,6 @@ pub struct StatusState {
     pub agent_names: Arc<Mutex<HashMap<String, String>>>,
     /// noir agent card id -> latest Claude session_id (drives resume + jump-to-agent).
     pub agent_sessions: Arc<Mutex<HashMap<String, String>>>,
-    pub prefs: Arc<Mutex<NoirPrefs>>,
 }
 
 #[derive(Deserialize)]
@@ -224,17 +202,20 @@ pub fn register_agents(
     Ok(())
 }
 
+/// Saves the notification preferences to prefs.json.
 #[tauri::command]
-pub fn set_noir_prefs(state: State<'_, StatusState>, prefs: NoirPrefs) -> Result<(), String> {
-    if let Ok(mut p) = state.prefs.lock() {
-        *p = prefs;
-    }
+pub fn set_noir_prefs(
+    shared: State<'_, SharedPrefs>,
+    prefs: NotificationPrefs,
+) -> Result<(), String> {
+    shared.update(|p| p.notifications = prefs)?;
     Ok(())
 }
 
+/// The notification preferences from prefs.json.
 #[tauri::command]
-pub fn get_noir_prefs(state: State<'_, StatusState>) -> Result<NoirPrefs, String> {
-    Ok(state.prefs.lock().map(|p| p.clone()).unwrap_or_default())
+pub fn get_noir_prefs(shared: State<'_, SharedPrefs>) -> Result<NotificationPrefs, String> {
+    Ok(shared.get().notifications)
 }
 
 fn update_tray_attention(app: &AppHandle, count: usize) {
@@ -399,7 +380,7 @@ pub fn spawn_hook_watcher(app: AppHandle) {
                 }
             }
 
-            let prefs = state.prefs.lock().map(|p| p.clone()).unwrap_or_default();
+            let prefs = app.state::<SharedPrefs>().get().notifications;
 
             // Name lookup used by both attention and finish notifications.
             let agent_name = |aid: &str| -> String {

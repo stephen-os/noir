@@ -29,42 +29,17 @@ pub struct ClaudeInstallation {
     pub installation_type: InstallationType,
 }
 
-/// Main function to find the Claude binary
-/// Checks database first for stored path and preference, then prioritizes accordingly
-pub fn find_claude_binary(app_handle: &tauri::AppHandle) -> Result<String, String> {
+/// The `claude` executable to run: the one chosen in Settings while it still
+/// exists, otherwise the best installation found on this machine.
+pub fn find_claude_binary(stored_path: Option<&str>) -> Result<String, String> {
     info!("Searching for claude binary...");
 
-    // First check if we have a stored path and preference in the database
-    if let Ok(db_path) = crate::infra::db::path(app_handle) {
-        if db_path.exists() {
-            if let Ok(conn) = rusqlite::Connection::open(&db_path) {
-                // Check for stored path first
-                if let Ok(stored_path) = conn.query_row(
-                    "SELECT value FROM app_settings WHERE key = 'claude_binary_path'",
-                    [],
-                    |row| row.get::<_, String>(0),
-                ) {
-                    info!("Found stored claude path in database: {}", stored_path);
-
-                    // Check if the path still exists
-                    let path_buf = PathBuf::from(&stored_path);
-                    if path_buf.exists() && path_buf.is_file() {
-                        return Ok(stored_path);
-                    } else {
-                        warn!("Stored claude path no longer exists: {}", stored_path);
-                    }
-                }
-
-                // Check user preference
-                let preference = conn.query_row(
-                    "SELECT value FROM app_settings WHERE key = 'claude_installation_preference'",
-                    [],
-                    |row| row.get::<_, String>(0),
-                ).unwrap_or_else(|_| "system".to_string());
-
-                info!("User preference for Claude installation: {}", preference);
-            }
+    if let Some(stored) = stored_path {
+        if PathBuf::from(stored).is_file() {
+            info!("Using the claude path chosen in Settings: {}", stored);
+            return Ok(stored.to_string());
         }
+        warn!("Stored claude path no longer exists: {}", stored);
     }
 
     // Discover all available system installations

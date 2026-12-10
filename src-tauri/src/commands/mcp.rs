@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 
 /// Helper function to create a std::process::Command with proper environment variables
 /// This ensures commands like Claude can find Node.js and other dependencies
@@ -17,7 +17,12 @@ fn create_command_with_env(program: &str) -> Command {
 /// Finds the full path to the claude binary
 /// This is necessary because macOS apps have a limited PATH environment
 fn find_claude_binary(app_handle: &AppHandle) -> Result<String> {
-    crate::domain::claude_binary::find_claude_binary(app_handle).map_err(|e| anyhow::anyhow!(e))
+    let stored = app_handle
+        .state::<crate::domain::prefs::SharedPrefs>()
+        .get()
+        .claude_binary_path;
+    crate::domain::claude_binary::find_claude_binary(stored.as_deref())
+        .map_err(|e| anyhow::anyhow!(e))
 }
 
 /// Represents an MCP server configuration

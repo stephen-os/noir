@@ -4,5 +4,7 @@ pub mod claude_binary;
 pub mod claude_files;
 pub mod claude_settings;
 pub mod hooks;
+pub mod prefs;
 pub mod projects;
+pub mod proxy;
 pub mod saved_agents;

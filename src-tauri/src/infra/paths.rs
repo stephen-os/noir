@@ -48,6 +48,11 @@ pub fn noir_snips_dir() -> Result<PathBuf, AppError> {
     Ok(noir_dir()?.join("snips"))
 }
 
+/// `~/.noir/prefs.json`: noir's own preferences.
+pub fn noir_prefs_file() -> Result<PathBuf, AppError> {
+    Ok(noir_dir()?.join("prefs.json"))
+}
+
 /// `~/.claude`, which must already exist, canonicalized.
 pub fn existing_claude_dir() -> Result<PathBuf, AppError> {
     let dir = claude_dir()?;

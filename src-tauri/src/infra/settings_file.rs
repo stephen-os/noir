@@ -67,7 +67,7 @@ fn sibling(path: &Path, suffix: &str) -> PathBuf {
     path.with_file_name(name)
 }
 
-fn write_atomically(path: &Path, text: &str) -> Result<(), AppError> {
+pub(crate) fn write_atomically(path: &Path, text: &str) -> Result<(), AppError> {
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir)
             .map_err(|e| AppError::io(format!("Couldn't create {}", dir.display()), e))?;
