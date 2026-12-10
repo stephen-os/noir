@@ -190,7 +190,7 @@ export const CCAgents: React.FC<CCAgentsProps> = ({ onBack, className }) => {
       const filePath = await save({
         defaultPath: `${agent.name.toLowerCase().replace(/\s+/g, '-')}.noir.json`,
         filters: [{
-          name: 'noir agent',
+          name: 'Noir agent',
           extensions: ['noir.json']
         }]
       });
@@ -219,7 +219,7 @@ export const CCAgents: React.FC<CCAgentsProps> = ({ onBack, className }) => {
       const filePath = await open({
         multiple: false,
         filters: [{
-          name: 'noir agent',
+          name: 'Noir agent',
           extensions: ['noir.json', 'json']
         }]
       });

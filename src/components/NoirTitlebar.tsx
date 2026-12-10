@@ -100,8 +100,8 @@ export function NoirTitlebar({ active, onNavigate, onToggleSidebar, onToggleWidg
         >
           <PanelLeft size={16} />
         </button>
-        <img src={noirLogo} alt="noir" className="h-6 w-6 rounded-full object-cover" />
-        <span className="text-sm font-semibold tracking-tight px-1">noir</span>
+        <img src={noirLogo} alt="Noir" className="h-6 w-6 rounded-full object-cover" />
+        <span className="text-sm font-semibold tracking-tight px-1">Noir</span>
         <div className="w-px h-5 bg-border/50 mx-1" />
         {PRIMARY.map(navBtn)}
         <div className="w-px h-5 bg-border/50 mx-1" />

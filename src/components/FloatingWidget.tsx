@@ -40,7 +40,7 @@ export function FloatingWidget() {
         data-tauri-drag-region
         className="flex items-center justify-between px-3 py-2 border-b border-zinc-800 cursor-move"
       >
-        <span className="font-semibold tracking-wide">noir</span>
+        <span className="font-semibold tracking-wide">Noir</span>
         <div className="flex items-center gap-2">
           <span className="flex items-center gap-1">
             <span className="h-2 w-2 rounded-full bg-green-500" />

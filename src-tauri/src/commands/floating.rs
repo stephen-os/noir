@@ -25,7 +25,7 @@ pub fn toggle_floating_window(app: &AppHandle) {
         FLOATING_LABEL,
         WebviewUrl::App("index.html".into()),
     )
-    .title("noir")
+    .title("Noir")
     .inner_size(300.0, 220.0)
     .min_inner_size(220.0, 140.0)
     .decorations(false)

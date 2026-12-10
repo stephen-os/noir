@@ -235,9 +235,9 @@ pub fn get_noir_prefs(state: State<'_, StatusState>) -> Result<NoirPrefs, String
 fn update_tray_attention(app: &AppHandle, count: usize) {
     if let Some(tray) = app.tray_by_id("main-tray") {
         let tip = if count > 0 {
-            format!("noir — {} agent{} need you", count, if count == 1 { "" } else { "s" })
+            format!("Noir — {} agent{} need you", count, if count == 1 { "" } else { "s" })
         } else {
-            "noir".to_string()
+            "Noir".to_string()
         };
         let _ = tray.set_tooltip(Some(tip.as_str()));
         // Paint an amber dot on the tray icon while agents are waiting; restore
@@ -415,7 +415,7 @@ pub fn spawn_hook_watcher(app: AppHandle) {
                     let _ = app
                         .notification()
                         .builder()
-                        .title("noir — agent needs you")
+                        .title("Noir — agent needs you")
                         .body(format!("{} needs your input", agent_name(aid)))
                         .show();
                 }
@@ -426,7 +426,7 @@ pub fn spawn_hook_watcher(app: AppHandle) {
                     let _ = app
                         .notification()
                         .builder()
-                        .title("noir — agent finished")
+                        .title("Noir — agent finished")
                         .body(format!("{} finished its turn", agent_name(aid)))
                         .show();
                 }

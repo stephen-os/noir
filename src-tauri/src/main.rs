@@ -189,12 +189,12 @@ fn main() {
             app.manage(ClaudeProcessState::default());
 
             // System tray + background behavior.
-            let show_item = MenuItem::with_id(app, "show", "Show noir", true, None::<&str>)?;
+            let show_item = MenuItem::with_id(app, "show", "Show Noir", true, None::<&str>)?;
             let focus_item =
                 MenuItem::with_id(app, "focus_needs_you", "Go to a waiting agent", true, None::<&str>)?;
             let widget_item =
                 MenuItem::with_id(app, "toggle_widget", "Toggle status widget", true, None::<&str>)?;
-            let quit_item = MenuItem::with_id(app, "quit", "Quit noir", true, None::<&str>)?;
+            let quit_item = MenuItem::with_id(app, "quit", "Quit Noir", true, None::<&str>)?;
             let tray_menu =
                 Menu::with_items(app, &[&show_item, &focus_item, &widget_item, &quit_item])?;
             if let Err(e) = TrayIconBuilder::with_id("main-tray")
@@ -203,7 +203,7 @@ fn main() {
                         .cloned()
                         .expect("failed to get default window icon"),
                 )
-                .tooltip("noir")
+                .tooltip("Noir")
                 .menu(&tray_menu)
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "show" => {
