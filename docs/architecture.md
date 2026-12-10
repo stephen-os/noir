@@ -360,6 +360,7 @@ Each decision lists the options, the trade-offs and the recommendation.
 | | Decision | Status |
 |---|---|---|
 | D1–D9 | The recommended option in each section below | Accepted 2026-12-09 |
+| D5 spike | `tauri-specta` (pinned RC) on the terminal domain, with terminal output over a per-card Channel: generated bindings work end to end. **Go.** | Done 2026-12-10 (`59509c7`) |
 | D8, terminal theming | Option 2: the terminal stays dark on purpose; the code editor and floating widget follow the app theme | Accepted 2026-12-09 (with D8) |
 | D10 | Remove `noir-web` and the frontend's web mode | Accepted 2026-12-09 |
 | D11 | Fix A1–A6 now, as separate commits, before the rewrite | Accepted 2026-12-09 · done: A1–A6 fixed |

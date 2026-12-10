@@ -149,7 +149,14 @@ accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw
 - Pass 3: line-by-line review of each view against the design, done as part of its migration.
 - ✅ Phase 0, guardrails: ESLint with the architecture rules, Vitest (first 21 tests), Prettier + rustfmt passes,
   `npm run check` = tsc + lint + tests + cargo check + cargo test, smoke checklist (commits `70b0574`..`b48e2cc`).
-- Next: Phase 1 (backend), see `docs/architecture.md` §13.
+- Phase 1 (backend), in progress (`docs/architecture.md` §13):
+  - ✅ Step 4: one module tree in `lib.rs`; startup in `app/` (setup, tray, window); macOS and mobile leftovers gone (`e3cc074`).
+  - ✅ Step 1: `infra/paths.rs`, one definition of every `~/.claude` and `~/.noir` path (`0cace0b`).
+  - ✅ Step 2: every `settings.json` write goes through `infra/settings_file` (atomic, backup, key order kept, never overwrites invalid JSON) (`6061432`).
+  - ✅ Step 3: `agents.db` opens once and never panics at startup (`54694e2`).
+  - ✅ Step 5: D5 spike is a go: generated bindings via `tauri-specta`; terminal output over a per-card Channel (`59509c7`).
+  - Dev builds skip debug info for dependencies: `target/` went from ~25 GB to ~3 GB (`5af459b`).
+  - Next: step 6, split `claude.rs` into domain modules.
 
 The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded into pass 3.
 
