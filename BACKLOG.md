@@ -156,7 +156,12 @@ accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw
   - ✅ Step 3: `agents.db` opens once and never panics at startup (`54694e2`).
   - ✅ Step 5: D5 spike is a go: generated bindings via `tauri-specta`; terminal output over a per-card Channel (`59509c7`).
   - Dev builds skip debug info for dependencies: `target/` went from ~25 GB to ~3 GB (`5af459b`).
-  - Next: step 6, split `claude.rs` into domain modules.
+  - ✅ Step 10 (part): removed the dead frontend files P1 listed (`3e9fbe6`) and the 13 `claude.rs` commands only dead code
+    called, with the managed-session registry (`b67d5bc`).
+  - ✅ Step 6: `claude.rs` split into `domain/` (projects + path decoding, claude_settings, claude_files, hooks editor and
+    status hooks) with thin `commands/` adapters; file work on the blocking pool; `safe_join` on session paths
+    (`ab530a0`, `6b5645c`, `abc41aa`).
+  - Next: step 7, split `agents.rs` (saved agents), wiring the run viewer per P1.
 
 The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded into pass 3.
 
