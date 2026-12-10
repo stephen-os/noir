@@ -11,6 +11,12 @@
   padding: 8px 10px;
 }
 
+/* xterm.css paints the viewport #000, and it spans .xterm's padding; match the
+   theme background so the padding doesn't show as a black frame. */
+.noir-term .xterm .xterm-viewport {
+  background-color: #0b0b0e;
+}
+
 /* Slim, theme-matched scrollbar */
 .noir-term .xterm-viewport::-webkit-scrollbar {
   width: 10px;
