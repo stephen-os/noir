@@ -1,12 +1,14 @@
 import type { ITheme } from "@xterm/xterm";
 
 /**
- * Terminal palette tuned to noir's dark aesthetic (near-black panels, zinc text,
- * violet accent) so integrated terminals read as part of the app rather than a
- * raw OS terminal.
+ * Terminal theme. Only the background is set, so the terminal sits flush in the
+ * card; text, cursor, selection and the 16 ANSI colors are left to xterm's
+ * defaults so noir doesn't change how programs (e.g. Claude Code) color their
+ * output. The old noir palette is kept commented out below.
  */
 export const noirTerminalTheme: ITheme = {
   background: "#0b0b0e",
+  /*
   foreground: "#d4d4d8",
   cursor: "#a78bfa",
   cursorAccent: "#0b0b0e",
@@ -28,6 +30,7 @@ export const noirTerminalTheme: ITheme = {
   brightMagenta: "#d8b4fe",
   brightCyan: "#67e8f9",
   brightWhite: "#f4f4f5",
+  */
 };
 
 export const noirTerminalOptions = {
