@@ -15,6 +15,8 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
 
+use crate::infra::paths;
+
 const ACTIVE_WINDOW_MS: u64 = 15_000;
 const SCAN_INTERVAL_SECS: u64 = 4;
 
@@ -79,7 +81,7 @@ pub struct AgentInfo {
 }
 
 fn claude_projects_dir() -> Option<PathBuf> {
-    dirs::home_dir().map(|h| h.join(".claude").join("projects"))
+    paths::claude_projects_dir().ok()
 }
 
 fn now_ms() -> u64 {
@@ -307,9 +309,9 @@ pub fn spawn_status_watcher(app: AppHandle) {
 pub fn spawn_hook_watcher(app: AppHandle) {
     use tauri_plugin_notification::NotificationExt;
     tauri::async_runtime::spawn(async move {
-        let path = match dirs::home_dir() {
-            Some(h) => h.join(".noir").join("hook-events.jsonl"),
-            None => return,
+        let path = match paths::noir_hook_events_file() {
+            Ok(path) => path,
+            Err(_) => return,
         };
         let mut offset: u64 = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
         loop {

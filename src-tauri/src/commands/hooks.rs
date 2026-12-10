@@ -9,6 +9,8 @@
 
 use serde_json::{json, Value};
 
+use crate::infra::paths;
+
 const NOIR_HOOK_PS1: &str = r#"$ErrorActionPreference = 'SilentlyContinue'
 $payload = [Console]::In.ReadToEnd()
 if ($payload) {
@@ -71,16 +73,14 @@ pub(crate) fn split_noir_groups(groups: &[Value]) -> (Vec<Value>, Vec<Value>) {
 
 #[tauri::command]
 pub fn install_status_hooks() -> Result<(), String> {
-    let home = dirs::home_dir().ok_or("could not resolve home directory")?;
-
     // 1. Write the helper script.
-    let hooks_dir = home.join(".noir").join("hooks");
+    let hooks_dir = paths::noir_hooks_dir()?;
     std::fs::create_dir_all(&hooks_dir).map_err(|e| e.to_string())?;
     let script_path = hooks_dir.join("noir-hook.ps1");
     std::fs::write(&script_path, NOIR_HOOK_PS1).map_err(|e| e.to_string())?;
 
     // 2. Merge hook entries into ~/.claude/settings.json.
-    let settings_path = home.join(".claude").join("settings.json");
+    let settings_path = paths::claude_settings_file()?;
     let mut root: Value = if settings_path.exists() {
         let s = std::fs::read_to_string(&settings_path).map_err(|e| e.to_string())?;
         if s.trim().is_empty() {
@@ -142,8 +142,7 @@ pub fn install_status_hooks() -> Result<(), String> {
 
 #[tauri::command]
 pub fn uninstall_status_hooks() -> Result<(), String> {
-    let home = dirs::home_dir().ok_or("could not resolve home directory")?;
-    let settings_path = home.join(".claude").join("settings.json");
+    let settings_path = paths::claude_settings_file()?;
     if !settings_path.exists() {
         return Ok(());
     }
@@ -171,8 +170,7 @@ pub fn uninstall_status_hooks() -> Result<(), String> {
 
 #[tauri::command]
 pub fn status_hooks_installed() -> Result<bool, String> {
-    let home = dirs::home_dir().ok_or("could not resolve home directory")?;
-    let settings_path = home.join(".claude").join("settings.json");
+    let settings_path = paths::claude_settings_file()?;
     if !settings_path.exists() {
         return Ok(false);
     }

@@ -1,0 +1,49 @@
+//! Where Claude Code and noir keep their files: one definition of each path.
+
+use std::path::PathBuf;
+
+use crate::error::AppError;
+
+pub fn home() -> Result<PathBuf, AppError> {
+    dirs::home_dir().ok_or_else(|| AppError::NotFound("Could not find your home directory".into()))
+}
+
+/// `~/.claude`: Claude Code's config and history.
+pub fn claude_dir() -> Result<PathBuf, AppError> {
+    Ok(home()?.join(".claude"))
+}
+
+/// `~/.claude/projects`: one folder of session transcripts per project.
+pub fn claude_projects_dir() -> Result<PathBuf, AppError> {
+    Ok(claude_dir()?.join("projects"))
+}
+
+/// `~/.claude/commands`: the user's slash commands.
+pub fn claude_commands_dir() -> Result<PathBuf, AppError> {
+    Ok(claude_dir()?.join("commands"))
+}
+
+/// `~/.claude/settings.json`: the user-scope Claude Code settings.
+pub fn claude_settings_file() -> Result<PathBuf, AppError> {
+    Ok(claude_dir()?.join("settings.json"))
+}
+
+/// `~/.noir`: noir's own files.
+pub fn noir_dir() -> Result<PathBuf, AppError> {
+    Ok(home()?.join(".noir"))
+}
+
+/// `~/.noir/hooks`: the status-hook helper script.
+pub fn noir_hooks_dir() -> Result<PathBuf, AppError> {
+    Ok(noir_dir()?.join("hooks"))
+}
+
+/// `~/.noir/hook-events.jsonl`: what the status hooks append to.
+pub fn noir_hook_events_file() -> Result<PathBuf, AppError> {
+    Ok(noir_dir()?.join("hook-events.jsonl"))
+}
+
+/// `~/.noir/snips`: screenshots inserted into agent cards.
+pub fn noir_snips_dir() -> Result<PathBuf, AppError> {
+    Ok(noir_dir()?.join("snips"))
+}

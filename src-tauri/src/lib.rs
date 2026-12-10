@@ -3,8 +3,11 @@
 mod app;
 mod claude_binary;
 mod commands;
+mod error;
+mod infra;
 mod process;
 
+use app::window::{minimize_main_window, toggle_floating};
 use commands::agents::{
     cleanup_finished_processes, create_agent, delete_agent, execute_agent, export_agent,
     export_agent_to_file, get_agent, get_agent_run, get_agent_run_with_real_time_metrics,
@@ -22,13 +25,12 @@ use commands::claude::{
     resume_claude_code, save_claude_md_file, save_claude_settings, save_system_prompt,
     search_files, update_hooks_config, validate_hook_command,
 };
+use commands::hooks::{install_status_hooks, status_hooks_installed, uninstall_status_hooks};
 use commands::mcp::{
     mcp_add, mcp_add_from_claude_desktop, mcp_add_json, mcp_get, mcp_get_server_status, mcp_list,
     mcp_read_project_config, mcp_remove, mcp_reset_project_choices, mcp_save_project_config,
     mcp_serve, mcp_test_connection,
 };
-use app::window::{minimize_main_window, toggle_floating};
-use commands::hooks::{install_status_hooks, status_hooks_installed, uninstall_status_hooks};
 use commands::proxy::{get_proxy_settings, save_proxy_settings};
 use commands::screenshot::capture_snip;
 use commands::status::{get_agent_statuses, get_noir_prefs, register_agents, set_noir_prefs};

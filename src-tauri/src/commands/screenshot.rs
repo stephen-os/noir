@@ -7,6 +7,8 @@
 
 use std::time::{Duration, Instant};
 
+use crate::infra::paths;
+
 #[tauri::command]
 pub async fn capture_snip() -> Result<String, String> {
     use arboard::Clipboard;
@@ -49,10 +51,7 @@ pub async fn capture_snip() -> Result<String, String> {
             continue; // same image as before the snip; keep waiting
         }
 
-        let dir = dirs::home_dir()
-            .ok_or("could not resolve home directory")?
-            .join(".noir")
-            .join("snips");
+        let dir = paths::noir_snips_dir()?;
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         let fname = format!("snip-{}.png", chrono::Local::now().format("%Y%m%d-%H%M%S"));
         let path = dir.join(fname);

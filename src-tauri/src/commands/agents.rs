@@ -1,6 +1,6 @@
+use crate::infra::paths;
 use anyhow::Result;
 use chrono;
-use dirs;
 use log::{debug, error, info, warn};
 use rusqlite::{params, Connection, Result as SqliteResult};
 use serde::{Deserialize, Serialize};
@@ -167,10 +167,7 @@ impl AgentRunMetrics {
 
 /// Read JSONL content from a session file
 pub async fn read_session_jsonl(session_id: &str, project_path: &str) -> Result<String, String> {
-    let claude_dir = dirs::home_dir()
-        .ok_or("Failed to get home directory")?
-        .join(".claude")
-        .join("projects");
+    let claude_dir = paths::claude_projects_dir()?;
 
     // Encode project path to match Claude Code's directory naming
     let session_file =
@@ -1364,9 +1361,7 @@ pub async fn get_session_output(
     }
 
     // Get the Claude directory
-    let claude_dir = dirs::home_dir()
-        .ok_or("Failed to get home directory")?
-        .join(".claude");
+    let claude_dir = paths::claude_dir()?;
 
     // Find the correct project directory by searching for the session file
     let projects_dir = claude_dir.join("projects");
@@ -1457,9 +1452,9 @@ pub async fn stream_session_output(
 
     // Spawn a task to monitor the file
     tokio::spawn(async move {
-        let claude_dir = match dirs::home_dir() {
-            Some(home) => home.join(".claude").join("projects"),
-            None => return,
+        let claude_dir = match paths::claude_projects_dir() {
+            Ok(dir) => dir,
+            Err(_) => return,
         };
 
         let session_file =
@@ -1802,9 +1797,7 @@ pub async fn load_agent_session_history(
 ) -> Result<Vec<serde_json::Value>, String> {
     log::info!("Loading agent session history for session: {}", session_id);
 
-    let claude_dir = dirs::home_dir()
-        .ok_or("Failed to get home directory")?
-        .join(".claude");
+    let claude_dir = paths::claude_dir()?;
 
     let projects_dir = claude_dir.join("projects");
 

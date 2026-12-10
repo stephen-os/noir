@@ -1,4 +1,5 @@
 use super::hooks::split_noir_groups;
+use crate::infra::paths;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -137,9 +138,7 @@ fn find_claude_binary(app_handle: &AppHandle) -> Result<String, String> {
 
 /// Gets the path to the ~/.claude directory
 fn get_claude_dir() -> Result<PathBuf> {
-    dirs::home_dir()
-        .context("Could not find home directory")?
-        .join(".claude")
+    paths::claude_dir()?
         .canonicalize()
         .context("Could not find ~/.claude directory")
 }
@@ -615,9 +614,7 @@ fn create_system_command(claude_path: &str, args: Vec<String>, project_path: &st
 /// Gets the user's home directory path
 #[tauri::command]
 pub async fn get_home_directory() -> Result<String, String> {
-    dirs::home_dir()
-        .and_then(|path| path.to_str().map(|s| s.to_string()))
-        .ok_or_else(|| "Could not determine home directory".to_string())
+    Ok(paths::home()?.to_string_lossy().into_owned())
 }
 
 /// Lists all projects in the ~/.claude/projects directory
