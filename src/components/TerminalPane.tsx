@@ -125,9 +125,7 @@ export function TerminalPane({
         noirAgentId: noirAgentId ?? null,
         cols: term.cols,
         rows: term.rows,
-      }).catch((e) =>
-        term.write(`\r\n\x1b[31mfailed to start terminal: ${e}\x1b[0m\r\n`)
-      );
+      }).catch((e) => term.write(`\r\n\x1b[31mfailed to start terminal: ${e}\x1b[0m\r\n`));
     })();
 
     const onData = term.onData((data) => {

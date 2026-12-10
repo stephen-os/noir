@@ -5,15 +5,12 @@
 // below is preserved as a local no-op so existing call sites keep compiling and
 // nothing ever leaves this machine.
 
-import type {
-  EventName,
-  AnalyticsSettings,
-} from './types';
+import type { EventName, AnalyticsSettings } from "./types";
 
-export * from './types';
-export * from './events';
-export { ConsentManager } from './consent';
-export { ResourceMonitor, resourceMonitor } from './resourceMonitor';
+export * from "./types";
+export * from "./events";
+export { ConsentManager } from "./consent";
+export { ResourceMonitor, resourceMonitor } from "./resourceMonitor";
 
 class AnalyticsService {
   private static instance: AnalyticsService;
@@ -99,7 +96,9 @@ export class PerformanceTracker {
     }
   }
 
-  static getStats(operation: string): { p50: number; p95: number; p99: number; count: number } | null {
+  static getStats(
+    operation: string,
+  ): { p50: number; p95: number; p99: number; count: number } | null {
     const data = this.performanceData.get(operation);
     if (!data || data.length === 0) return null;
 

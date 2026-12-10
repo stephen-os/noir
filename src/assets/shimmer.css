@@ -45,7 +45,8 @@
   95% {
     background-position: 200% center;
   }
-  96%, 100% {
+  96%,
+  100% {
     background-position: 200% center;
     -webkit-text-fill-color: currentColor;
     background: none;
@@ -66,27 +67,27 @@
 
 @keyframes symbol-rotate {
   0% {
-    content: '◐';
+    content: "◐";
     opacity: 1;
     transform: translateY(0) scale(1);
   }
   25% {
-    content: '◓';
+    content: "◓";
     opacity: 1;
     transform: translateY(0) scale(1);
   }
   50% {
-    content: '◑';
+    content: "◑";
     opacity: 1;
     transform: translateY(0) scale(1);
   }
   75% {
-    content: '◒';
+    content: "◒";
     opacity: 1;
     transform: translateY(0) scale(1);
   }
   100% {
-    content: '◐';
+    content: "◐";
     opacity: 1;
     transform: translateY(0) scale(1);
   }
@@ -119,8 +120,14 @@
 }
 
 /* Layered brand text: base solid text plus shimmering overlay to avoid flicker */
-.brand-text { position: relative; display: inline-block; }
-.brand-text-solid { position: relative; color: currentColor; }
+.brand-text {
+  position: relative;
+  display: inline-block;
+}
+.brand-text-solid {
+  position: relative;
+  color: currentColor;
+}
 .brand-text-shimmer {
   position: absolute;
   inset: 0;
@@ -145,7 +152,7 @@
 
 .rotating-symbol {
   display: inline-block;
-  color: #8B5CF6;
+  color: #8b5cf6;
   font-size: 1.5rem; /* Make it bigger! */
   margin-right: 0.5rem;
   font-weight: bold;
@@ -156,7 +163,7 @@
 }
 
 .rotating-symbol::before {
-  content: '◐';
+  content: "◐";
   display: inline-block;
   animation: symbol-rotate 2s linear infinite;
   font-size: inherit;
@@ -175,7 +182,7 @@
 }
 
 .shimmer-hover::before {
-  content: '';
+  content: "";
   position: absolute;
   top: -50%;
   left: 0;
@@ -202,4 +209,4 @@
 
 .shimmer-hover:hover::before {
   animation: shimmer 1s ease-out;
-} 
+}

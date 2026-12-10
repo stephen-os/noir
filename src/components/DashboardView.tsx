@@ -39,7 +39,9 @@ function StatusDot({ state, attention }: { state: string; attention: boolean }) 
       <span
         className={`h-2.5 w-2.5 rounded-full ${color} ${state === "active" ? "animate-pulse" : ""}`}
       />
-      <span className="text-[10px] uppercase tracking-wide text-muted-foreground w-16">{label}</span>
+      <span className="text-[10px] uppercase tracking-wide text-muted-foreground w-16">
+        {label}
+      </span>
     </span>
   );
 }
@@ -89,7 +91,9 @@ export function DashboardView({
   }, []);
 
   useEffect(() => {
-    invoke<boolean>("status_hooks_installed").then(setHooksOn).catch(() => setHooksOn(false));
+    invoke<boolean>("status_hooks_installed")
+      .then(setHooksOn)
+      .catch(() => setHooksOn(false));
   }, []);
 
   const toggleHooks = async () => {
@@ -196,7 +200,9 @@ export function DashboardView({
             <Bot size={16} className="text-muted-foreground shrink-0" />
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm">{s.title}</div>
-              <div className="truncate text-xs text-muted-foreground">{decodeProject(s.project)}</div>
+              <div className="truncate text-xs text-muted-foreground">
+                {decodeProject(s.project)}
+              </div>
             </div>
             <div className="text-right text-xs text-muted-foreground shrink-0">
               <div>{relativeTime(s.last_modified_ms)}</div>

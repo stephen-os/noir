@@ -26,11 +26,13 @@ export function StartupIntro({ visible }: { visible: boolean }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.25 }}
-            style={{
-              background:
-                "radial-gradient(800px circle at 50% 55%, var(--color-primary)/8, transparent 65%)",
-              pointerEvents: "none",
-            } as CSSProperties}
+            style={
+              {
+                background:
+                  "radial-gradient(800px circle at 50% 55%, var(--color-primary)/8, transparent 65%)",
+                pointerEvents: "none",
+              } as CSSProperties
+            }
           />
 
           {/* Subtle vignette */}
@@ -49,7 +51,6 @@ export function StartupIntro({ visible }: { visible: boolean }) {
             transition={{ type: "spring", stiffness: 280, damping: 22 }}
             className="relative flex flex-col items-center justify-center gap-1"
           >
-
             {/* noir logo slides left; brand text reveals to the right */}
             <div className="relative flex items-center justify-center">
               {/* Logo wrapper that gently slides left */}
@@ -69,7 +70,12 @@ export function StartupIntro({ visible }: { visible: boolean }) {
                   src={noirLogo}
                   alt="Noir"
                   className="h-20 w-20 rounded-lg shadow-sm"
-                  transition={{ repeat: Infinity, repeatType: "loop", ease: "linear", duration: 0.5 }}
+                  transition={{
+                    repeat: Infinity,
+                    repeatType: "loop",
+                    ease: "linear",
+                    duration: 0.5,
+                  }}
                 />
               </motion.div>
 
@@ -83,8 +89,6 @@ export function StartupIntro({ visible }: { visible: boolean }) {
                 <BrandText />
               </motion.div>
             </div>
-
-
           </motion.div>
         </motion.div>
       )}
@@ -98,7 +102,9 @@ function BrandText() {
   return (
     <div className="text-5xl font-extrabold tracking-tight brand-text">
       <span className="brand-text-solid">Noir</span>
-      <span aria-hidden="true" className="brand-text-shimmer">Noir</span>
+      <span aria-hidden="true" className="brand-text-shimmer">
+        Noir
+      </span>
     </div>
   );
 }

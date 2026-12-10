@@ -16,12 +16,24 @@ describe("buildSettingsPatch", () => {
   });
 
   it("sends only the changed top-level keys", () => {
-    const patch = buildSettingsPatch(disk, { ...disk, verbose: true }, lists.allow, lists.deny, lists.env);
+    const patch = buildSettingsPatch(
+      disk,
+      { ...disk, verbose: true },
+      lists.allow,
+      lists.deny,
+      lists.env,
+    );
     expect(patch).toEqual({ verbose: true });
   });
 
   it("removes a key that was cleared", () => {
-    const patch = buildSettingsPatch(disk, { ...disk, model: undefined }, lists.allow, lists.deny, lists.env);
+    const patch = buildSettingsPatch(
+      disk,
+      { ...disk, model: undefined },
+      lists.allow,
+      lists.deny,
+      lists.env,
+    );
     expect(patch).toEqual({ model: null });
   });
 
@@ -36,7 +48,13 @@ describe("buildSettingsPatch", () => {
   });
 
   it("never sends keys the editor doesn't manage when they're untouched", () => {
-    const patch = buildSettingsPatch(disk, { ...disk, verbose: true }, lists.allow, lists.deny, lists.env);
+    const patch = buildSettingsPatch(
+      disk,
+      { ...disk, verbose: true },
+      lists.allow,
+      lists.deny,
+      lists.env,
+    );
     expect(patch).not.toHaveProperty("hooks");
     expect(patch).not.toHaveProperty("permissions");
   });

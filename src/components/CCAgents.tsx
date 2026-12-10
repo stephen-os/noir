@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { 
-  Plus, 
-  Edit, 
-  Trash2, 
+import {
+  Plus,
+  Edit,
+  Trash2,
   Play,
   Bot,
   ArrowLeft,
@@ -11,7 +11,7 @@ import {
   Download,
   Upload,
   FileJson,
-  ChevronDown
+  ChevronDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
@@ -57,7 +57,7 @@ export type AgentIconName = keyof typeof AGENT_ICONS;
 
 /**
  * CCAgents component for managing Claude Code agents
- * 
+ *
  * @example
  * <CCAgents onBack={() => setView('home')} />
  */
@@ -188,24 +188,26 @@ export const CCAgents: React.FC<CCAgentsProps> = ({ onBack, className }) => {
     try {
       // Show native save dialog
       const filePath = await save({
-        defaultPath: `${agent.name.toLowerCase().replace(/\s+/g, '-')}.noir.json`,
-        filters: [{
-          name: 'Noir agent',
-          extensions: ['noir.json']
-        }]
+        defaultPath: `${agent.name.toLowerCase().replace(/\s+/g, "-")}.noir.json`,
+        filters: [
+          {
+            name: "Noir agent",
+            extensions: ["noir.json"],
+          },
+        ],
       });
-      
+
       if (!filePath) {
         // User cancelled the dialog
         return;
       }
-      
+
       // Export the agent to the selected file
-      await invoke('export_agent_to_file', { 
+      await invoke("export_agent_to_file", {
         id: agent.id!,
-        filePath 
+        filePath,
       });
-      
+
       setToast({ message: `Agent "${agent.name}" exported successfully`, type: "success" });
     } catch (err) {
       console.error("Failed to export agent:", err);
@@ -218,20 +220,22 @@ export const CCAgents: React.FC<CCAgentsProps> = ({ onBack, className }) => {
       // Show native open dialog
       const filePath = await open({
         multiple: false,
-        filters: [{
-          name: 'Noir agent',
-          extensions: ['noir.json', 'json']
-        }]
+        filters: [
+          {
+            name: "Noir agent",
+            extensions: ["noir.json", "json"],
+          },
+        ],
       });
-      
+
       if (!filePath) {
         // User cancelled the dialog
         return;
       }
-      
+
       // Import the agent from the selected file
       await api.importAgentFromFile(filePath as string);
-      
+
       setToast({ message: "Agent imported successfully", type: "success" });
       await loadAgents();
     } catch (err) {
@@ -252,12 +256,7 @@ export const CCAgents: React.FC<CCAgentsProps> = ({ onBack, className }) => {
   };
 
   if (view === "create") {
-    return (
-      <CreateAgent
-        onBack={() => setView("list")}
-        onAgentCreated={handleAgentCreated}
-      />
-    );
+    return <CreateAgent onBack={() => setView("list")} onAgentCreated={handleAgentCreated} />;
   }
 
   if (view === "edit" && selectedAgent) {
@@ -296,12 +295,7 @@ export const CCAgents: React.FC<CCAgentsProps> = ({ onBack, className }) => {
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={onBack}
-                className="h-8 w-8"
-              >
+              <Button variant="ghost" size="icon" onClick={onBack} className="h-8 w-8">
                 <ArrowLeft className="h-4 w-4" />
               </Button>
               <div>
@@ -314,11 +308,7 @@ export const CCAgents: React.FC<CCAgentsProps> = ({ onBack, className }) => {
             <div className="flex items-center gap-2">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button
-                    size="default"
-                    variant="outline"
-                    className="flex items-center gap-2"
-                  >
+                  <Button size="default" variant="outline" className="flex items-center gap-2">
                     <Download className="h-4 w-4" />
                     Import
                     <ChevronDown className="h-3 w-3" />
@@ -348,7 +338,8 @@ export const CCAgents: React.FC<CCAgentsProps> = ({ onBack, className }) => {
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="mb-4 rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body-small text-destructive">
+            className="mb-4 rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body-small text-destructive"
+          >
             {error}
           </motion.div>
         )}
@@ -399,9 +390,7 @@ export const CCAgents: React.FC<CCAgentsProps> = ({ onBack, className }) => {
                                 <div className="mb-4 p-4 rounded-full bg-primary/10 text-primary">
                                   {renderIcon(agent.icon)}
                                 </div>
-                                <h3 className="text-heading-4 mb-2">
-                                  {agent.name}
-                                </h3>
+                                <h3 className="text-heading-4 mb-2">{agent.name}</h3>
                                 <p className="text-caption text-muted-foreground">
                                   Created: {new Date(agent.created_at).toLocaleDateString()}
                                 </p>
@@ -460,7 +449,7 @@ export const CCAgents: React.FC<CCAgentsProps> = ({ onBack, className }) => {
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                          onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                           disabled={currentPage === 1}
                         >
                           Previous
@@ -471,7 +460,7 @@ export const CCAgents: React.FC<CCAgentsProps> = ({ onBack, className }) => {
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                          onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                           disabled={currentPage === totalPages}
                         >
                           Next
@@ -494,9 +483,7 @@ export const CCAgents: React.FC<CCAgentsProps> = ({ onBack, className }) => {
                       <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
                     </div>
                   ) : (
-                    <AgentRunsList 
-                      runs={runs} 
-                    />
+                    <AgentRunsList runs={runs} />
                   )}
                 </div>
               )}
@@ -508,11 +495,7 @@ export const CCAgents: React.FC<CCAgentsProps> = ({ onBack, className }) => {
       {/* Toast Notification */}
       <ToastContainer>
         {toast && (
-          <Toast
-            message={toast.message}
-            type={toast.type}
-            onDismiss={() => setToast(null)}
-          />
+          <Toast message={toast.message} type={toast.type} onDismiss={() => setToast(null)} />
         )}
       </ToastContainer>
 
@@ -525,8 +508,8 @@ export const CCAgents: React.FC<CCAgentsProps> = ({ onBack, className }) => {
               Delete Agent
             </DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete the agent "{agentToDelete?.name}"? 
-              This action cannot be undone and will permanently remove the agent and all its associated data.
+              Are you sure you want to delete the agent "{agentToDelete?.name}"? This action cannot
+              be undone and will permanently remove the agent and all its associated data.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">

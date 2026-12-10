@@ -14,7 +14,7 @@ interface ScrollAreaProps extends React.HTMLAttributes<HTMLDivElement> {
 
 /**
  * ScrollArea component for scrollable content with custom scrollbar styling
- * 
+ *
  * @example
  * <ScrollArea className="h-[200px]">
  *   <div>Scrollable content here</div>
@@ -23,15 +23,11 @@ interface ScrollAreaProps extends React.HTMLAttributes<HTMLDivElement> {
 export const ScrollArea = React.forwardRef<HTMLDivElement, ScrollAreaProps>(
   ({ className, children, ...props }, ref) => {
     return (
-      <div
-        ref={ref}
-        className={cn("relative overflow-auto", className)}
-        {...props}
-      >
+      <div ref={ref} className={cn("relative overflow-auto", className)} {...props}>
         {children}
       </div>
     );
-  }
+  },
 );
 
-ScrollArea.displayName = "ScrollArea"; 
+ScrollArea.displayName = "ScrollArea";

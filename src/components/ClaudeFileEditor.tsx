@@ -24,32 +24,28 @@ interface ClaudeFileEditorProps {
 
 /**
  * ClaudeFileEditor component for editing project-specific CLAUDE.md files
- * 
+ *
  * @example
- * <ClaudeFileEditor 
- *   file={claudeMdFile} 
- *   onBack={() => setEditingFile(null)} 
+ * <ClaudeFileEditor
+ *   file={claudeMdFile}
+ *   onBack={() => setEditingFile(null)}
  * />
  */
-export const ClaudeFileEditor: React.FC<ClaudeFileEditorProps> = ({
-  file,
-  onBack,
-  className,
-}) => {
+export const ClaudeFileEditor: React.FC<ClaudeFileEditorProps> = ({ file, onBack, className }) => {
   const [content, setContent] = useState<string>("");
   const [originalContent, setOriginalContent] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
-  
+
   const hasChanges = content !== originalContent;
-  
+
   // Load the file content on mount
   useEffect(() => {
     loadFileContent();
   }, [file.absolute_path]);
-  
+
   const loadFileContent = async () => {
     try {
       setLoading(true);
@@ -64,7 +60,7 @@ export const ClaudeFileEditor: React.FC<ClaudeFileEditorProps> = ({
       setLoading(false);
     }
   };
-  
+
   const handleSave = async () => {
     try {
       setSaving(true);
@@ -81,17 +77,17 @@ export const ClaudeFileEditor: React.FC<ClaudeFileEditorProps> = ({
       setSaving(false);
     }
   };
-  
+
   const handleBack = () => {
     if (hasChanges) {
       const confirmLeave = window.confirm(
-        "You have unsaved changes. Are you sure you want to leave?"
+        "You have unsaved changes. Are you sure you want to leave?",
       );
       if (!confirmLeave) return;
     }
     onBack();
   };
-  
+
   return (
     <div className={cn("flex flex-col h-full bg-background", className)}>
       <div className="w-full max-w-5xl mx-auto flex flex-col h-full">
@@ -103,12 +99,7 @@ export const ClaudeFileEditor: React.FC<ClaudeFileEditorProps> = ({
           className="flex items-center justify-between p-4 border-b border-border"
         >
           <div className="flex items-center space-x-3">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleBack}
-              className="h-8 w-8"
-            >
+            <Button variant="ghost" size="icon" onClick={handleBack} className="h-8 w-8">
               <ArrowLeft className="h-4 w-4" />
             </Button>
             <div className="min-w-0 flex-1">
@@ -118,12 +109,8 @@ export const ClaudeFileEditor: React.FC<ClaudeFileEditorProps> = ({
               </p>
             </div>
           </div>
-          
-          <Button
-            onClick={handleSave}
-            disabled={!hasChanges || saving}
-            size="sm"
-          >
+
+          <Button onClick={handleSave} disabled={!hasChanges || saving} size="sm">
             {saving ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : (
@@ -132,7 +119,7 @@ export const ClaudeFileEditor: React.FC<ClaudeFileEditorProps> = ({
             {saving ? "Saving..." : "Save"}
           </Button>
         </motion.div>
-        
+
         {/* Error display */}
         {error && (
           <motion.div
@@ -143,7 +130,7 @@ export const ClaudeFileEditor: React.FC<ClaudeFileEditorProps> = ({
             {error}
           </motion.div>
         )}
-        
+
         {/* Editor */}
         <div className="flex-1 p-4 overflow-hidden">
           {loading ? (
@@ -151,7 +138,10 @@ export const ClaudeFileEditor: React.FC<ClaudeFileEditorProps> = ({
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             </div>
           ) : (
-            <div className="h-full rounded-lg border border-border overflow-hidden shadow-sm" data-color-mode="dark">
+            <div
+              className="h-full rounded-lg border border-border overflow-hidden shadow-sm"
+              data-color-mode="dark"
+            >
               <MDEditor
                 value={content}
                 onChange={(val) => setContent(val || "")}
@@ -163,17 +153,13 @@ export const ClaudeFileEditor: React.FC<ClaudeFileEditorProps> = ({
           )}
         </div>
       </div>
-      
+
       {/* Toast Notification */}
       <ToastContainer>
         {toast && (
-          <Toast
-            message={toast.message}
-            type={toast.type}
-            onDismiss={() => setToast(null)}
-          />
+          <Toast message={toast.message} type={toast.type} onDismiss={() => setToast(null)} />
         )}
       </ToastContainer>
     </div>
   );
-}; 
+};

@@ -169,7 +169,9 @@ export function WorkspaceSidebar({
     .filter((r) => !missing.has(r.path))
     .filter((r) => !(r.isProject && r.project && hiddenProjects?.has(r.project.id)))
     .filter((r) => !onlyPinned || pinned.has(r.path))
-    .filter((r) => !q || baseName(r.path).toLowerCase().includes(q) || r.path.toLowerCase().includes(q))
+    .filter(
+      (r) => !q || baseName(r.path).toLowerCase().includes(q) || r.path.toLowerCase().includes(q),
+    )
     .sort((a, b) => Number(pinned.has(b.path)) - Number(pinned.has(a.path)));
 
   return (
@@ -254,8 +256,8 @@ export function WorkspaceSidebar({
             {q
               ? `No workspaces match “${query.trim()}”.`
               : onlyPinned
-              ? "No pinned workspaces."
-              : "No workspaces yet — use + to open a folder."}
+                ? "No pinned workspaces."
+                : "No workspaces yet — use + to open a folder."}
           </div>
         )}
 
@@ -273,7 +275,7 @@ export function WorkspaceSidebar({
                   {...rowHandlers(
                     row.isProject ? `ws:${p!.id}` : `x:${row.path}`,
                     () => (row.isProject ? toggle(p!) : onSelect(synthProject(row.path))),
-                    () => onOpenTerminal(row.isProject ? p! : synthProject(row.path))
+                    () => onOpenTerminal(row.isProject ? p! : synthProject(row.path)),
                   )}
                   className={`flex-1 min-w-0 flex items-center gap-1 px-2 py-1.5 text-xs text-left ${
                     active ? "text-foreground" : "text-muted-foreground"
@@ -342,7 +344,7 @@ export function WorkspaceSidebar({
                       {...rowHandlers(
                         `s:${s.id}`,
                         () => onOpenSession(s, p),
-                        () => onResumeInTerminal(s, p)
+                        () => onResumeInTerminal(s, p),
                       )}
                       className={`w-full flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] text-left ${
                         activeSessionId === s.id

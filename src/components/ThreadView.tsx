@@ -148,7 +148,10 @@ export function ThreadView({
                 }
                 if (p.kind === "tool") {
                   return (
-                    <div key={j} className="rounded border border-border/40 bg-black/30 overflow-hidden">
+                    <div
+                      key={j}
+                      className="rounded border border-border/40 bg-black/30 overflow-hidden"
+                    >
                       <div className="flex items-center gap-1.5 px-2 py-1 text-[11px] text-amber-300/90 border-b border-border/30">
                         <Wrench size={11} /> {p.name}
                       </div>
@@ -162,7 +165,10 @@ export function ThreadView({
                 }
                 // result
                 return (
-                  <div key={j} className="rounded border border-border/30 bg-black/20 overflow-hidden">
+                  <div
+                    key={j}
+                    className="rounded border border-border/30 bg-black/20 overflow-hidden"
+                  >
                     <div className="flex items-center gap-1.5 px-2 py-1 text-[11px] text-muted-foreground border-b border-border/20">
                       <CornerDownRight size={11} /> result
                     </div>

@@ -264,7 +264,7 @@ const ICON_CATEGORIES = {
     { name: "swords", icon: Swords },
     { name: "shield", icon: Shield },
   ],
-  "Communication": [
+  Communication: [
     { name: "mail", icon: Mail },
     { name: "send", icon: Send },
     { name: "message-circle", icon: MessageCircle },
@@ -274,7 +274,7 @@ const ICON_CATEGORIES = {
     { name: "podcast", icon: Podcast },
     { name: "megaphone", icon: Megaphone },
   ],
-  "Miscellaneous": [
+  Miscellaneous: [
     { name: "activity", icon: Activity },
     { name: "anchor", icon: Anchor },
     { name: "award", icon: Award },
@@ -299,7 +299,7 @@ const ICON_CATEGORIES = {
   ],
 } as const;
 
-type IconCategory = typeof ICON_CATEGORIES[keyof typeof ICON_CATEGORIES];
+type IconCategory = (typeof ICON_CATEGORIES)[keyof typeof ICON_CATEGORIES];
 type IconItem = IconCategory[number];
 
 interface IconPickerProps {
@@ -325,12 +325,7 @@ interface IconPickerProps {
  * Icon picker component with search and categories
  * Similar to Notion's icon picker interface
  */
-export const IconPicker: React.FC<IconPickerProps> = ({
-  value,
-  onSelect,
-  isOpen,
-  onClose,
-}) => {
+export const IconPicker: React.FC<IconPickerProps> = ({ value, onSelect, isOpen, onClose }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [hoveredIcon, setHoveredIcon] = useState<string | null>(null);
 
@@ -342,9 +337,7 @@ export const IconPicker: React.FC<IconPickerProps> = ({
     const filtered: Record<string, IconItem[]> = {};
 
     Object.entries(ICON_CATEGORIES).forEach(([category, icons]) => {
-      const matchingIcons = icons.filter(({ name }) =>
-        name.toLowerCase().includes(query)
-      );
+      const matchingIcons = icons.filter(({ name }) => name.toLowerCase().includes(query));
       if (matchingIcons.length > 0) {
         filtered[category] = matchingIcons;
       }
@@ -389,9 +382,7 @@ export const IconPicker: React.FC<IconPickerProps> = ({
         <div className="h-[60vh] px-6 py-4 overflow-y-auto">
           {Object.keys(filteredCategories).length === 0 ? (
             <div className="flex flex-col items-center justify-center h-32 text-center">
-              <p className="text-sm text-muted-foreground">
-                No icons found for "{searchQuery}"
-              </p>
+              <p className="text-sm text-muted-foreground">No icons found for "{searchQuery}"</p>
             </div>
           ) : (
             <div className="space-y-6">
@@ -404,9 +395,7 @@ export const IconPicker: React.FC<IconPickerProps> = ({
                     exit={{ opacity: 0, y: -10 }}
                     transition={{ duration: 0.2 }}
                   >
-                    <h3 className="text-sm font-medium text-muted-foreground mb-3">
-                      {category}
-                    </h3>
+                    <h3 className="text-sm font-medium text-muted-foreground mb-3">{category}</h3>
                     <div className="grid grid-cols-10 gap-2">
                       {icons.map((item: IconItem) => {
                         const Icon = item.icon;
@@ -421,7 +410,7 @@ export const IconPicker: React.FC<IconPickerProps> = ({
                             className={cn(
                               "p-2.5 rounded-lg transition-colors relative group",
                               "hover:bg-accent hover:text-accent-foreground",
-                              value === item.name && "bg-primary/10 text-primary"
+                              value === item.name && "bg-primary/10 text-primary",
                             )}
                           >
                             <Icon className="h-5 w-5" />
@@ -460,4 +449,4 @@ export const AVAILABLE_ICONS = Object.values(ICON_CATEGORIES)
 // Export icon map for easy access
 export const ICON_MAP = Object.values(ICON_CATEGORIES)
   .flat()
-  .reduce((acc, { name, icon }) => ({ ...acc, [name]: icon }), {} as Record<string, LucideIcon>); 
+  .reduce((acc, { name, icon }) => ({ ...acc, [name]: icon }), {} as Record<string, LucideIcon>);

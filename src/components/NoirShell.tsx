@@ -13,18 +13,24 @@ import type { Project, Session } from "@/lib/api";
 
 // Non-default destinations load on demand — this keeps the heavy editor/syntax
 // vendors (pulled in by Agents and Files) out of the initial bundle.
-const FileEditorMain = lazy(() => import("./FileEditorMain").then((m) => ({ default: m.FileEditorMain })));
+const FileEditorMain = lazy(() =>
+  import("./FileEditorMain").then((m) => ({ default: m.FileEditorMain })),
+);
 const WorkspacesManager = lazy(() =>
-  import("./WorkspacesManager").then((m) => ({ default: m.WorkspacesManager }))
+  import("./WorkspacesManager").then((m) => ({ default: m.WorkspacesManager })),
 );
 const ThreadView = lazy(() => import("./ThreadView").then((m) => ({ default: m.ThreadView })));
-const DashboardView = lazy(() => import("./DashboardView").then((m) => ({ default: m.DashboardView })));
+const DashboardView = lazy(() =>
+  import("./DashboardView").then((m) => ({ default: m.DashboardView })),
+);
 const Settings = lazy(() => import("./Settings").then((m) => ({ default: m.Settings })));
 const CCAgents = lazy(() => import("./CCAgents").then((m) => ({ default: m.CCAgents })));
-const UsageDashboard = lazy(() => import("./UsageDashboard").then((m) => ({ default: m.UsageDashboard })));
+const UsageDashboard = lazy(() =>
+  import("./UsageDashboard").then((m) => ({ default: m.UsageDashboard })),
+);
 const MCPManager = lazy(() => import("./MCPManager").then((m) => ({ default: m.MCPManager })));
 const SlashCommandsManager = lazy(() =>
-  import("./SlashCommandsManager").then((m) => ({ default: m.SlashCommandsManager }))
+  import("./SlashCommandsManager").then((m) => ({ default: m.SlashCommandsManager })),
 );
 
 /**
@@ -94,7 +100,9 @@ export function NoirShell() {
   useEffect(() => {
     const un = listen<string>("tray:focus-needs-you", (ev) => {
       setDest("code");
-      window.dispatchEvent(new CustomEvent("noir:focus-agent", { detail: { agentId: ev.payload } }));
+      window.dispatchEvent(
+        new CustomEvent("noir:focus-agent", { detail: { agentId: ev.payload } }),
+      );
     });
     return () => {
       un.then((f) => f());
@@ -152,7 +160,7 @@ export function NoirShell() {
           initCommand: `claude --resume ${s.id}`,
           name: s.first_message ? s.first_message.slice(0, 24) : "resume",
         },
-      })
+      }),
     );
   };
 
@@ -171,26 +179,26 @@ export function NoirShell() {
             the root one would unmount AgentGrid and kill every agent's PTY. */}
         {showPanel && (
           <ErrorBoundary key={dest === "files" ? "files-panel" : "workspace-panel"}>
-          {dest === "files" ? (
-            <FileTreePanel selected={selectedFile} onSelect={setSelectedFile} />
-          ) : (
-            <WorkspaceSidebar
-              activePath={workspace?.path}
-              activeSessionId={session?.id}
-              extraWorkspaces={extraWorkspaces}
-              hiddenProjects={hiddenProjects}
-              onSelect={setWorkspace}
-              onAddWorkspace={addWorkspace}
-              onRemoveWorkspace={removeWorkspace}
-              onOpenSession={(s, p) => {
-                setWorkspace(p);
-                setSession(s);
-                setDest("threads");
-              }}
-              onOpenTerminal={openTerminal}
-              onResumeInTerminal={resumeInTerminal}
-            />
-          )}
+            {dest === "files" ? (
+              <FileTreePanel selected={selectedFile} onSelect={setSelectedFile} />
+            ) : (
+              <WorkspaceSidebar
+                activePath={workspace?.path}
+                activeSessionId={session?.id}
+                extraWorkspaces={extraWorkspaces}
+                hiddenProjects={hiddenProjects}
+                onSelect={setWorkspace}
+                onAddWorkspace={addWorkspace}
+                onRemoveWorkspace={removeWorkspace}
+                onOpenSession={(s, p) => {
+                  setWorkspace(p);
+                  setSession(s);
+                  setDest("threads");
+                }}
+                onOpenTerminal={openTerminal}
+                onResumeInTerminal={resumeInTerminal}
+              />
+            )}
           </ErrorBoundary>
         )}
         <div className="flex-1 min-w-0 min-h-0">
@@ -200,58 +208,58 @@ export function NoirShell() {
           </div>
           {dest !== "code" && (
             <ErrorBoundary key={dest}>
-            <Suspense
-              fallback={
-                <div className="h-full flex items-center justify-center text-sm text-muted-foreground">
-                  Loading…
-                </div>
-              }
-            >
-          {dest === "workspaces" && (
-            <WorkspacesManager
-              extraWorkspaces={extraWorkspaces}
-              hiddenProjects={hiddenProjects}
-              onAddWorkspace={addWorkspace}
-              onRemoveWorkspace={removeWorkspace}
-              onToggleHidden={toggleHiddenProject}
-              onOpen={openWorkspace}
-            />
-          )}
-          {dest === "threads" && (
-            <ThreadView
-              session={session}
-              onBack={() => setDest("code")}
-              onResume={
-                session
-                  ? () =>
-                      resumeInTerminal(session, {
-                        id: session.project_id,
-                        path: session.project_path,
-                        sessions: [],
-                        created_at: 0,
-                      })
-                  : undefined
-              }
-            />
-          )}
-          {dest === "agents" && <CCAgents onBack={() => setDest("code")} />}
-          {dest === "files" && <FileEditorMain path={selectedFile} />}
-          {dest === "usage" && <UsageDashboard onBack={() => setDest("code")} />}
-          {dest === "mcp" && <MCPManager onBack={() => setDest("code")} />}
-          {dest === "commands" && <SlashCommandsManager />}
-          {dest === "dashboard" && (
-            <DashboardView
-              onBack={() => setDest("code")}
-              onJump={(sessionId) => {
-                setDest("code");
-                window.dispatchEvent(
-                  new CustomEvent("noir:focus-agent", { detail: { sessionId } })
-                );
-              }}
-            />
-          )}
-          {dest === "settings" && <Settings onBack={() => setDest("code")} />}
-            </Suspense>
+              <Suspense
+                fallback={
+                  <div className="h-full flex items-center justify-center text-sm text-muted-foreground">
+                    Loading…
+                  </div>
+                }
+              >
+                {dest === "workspaces" && (
+                  <WorkspacesManager
+                    extraWorkspaces={extraWorkspaces}
+                    hiddenProjects={hiddenProjects}
+                    onAddWorkspace={addWorkspace}
+                    onRemoveWorkspace={removeWorkspace}
+                    onToggleHidden={toggleHiddenProject}
+                    onOpen={openWorkspace}
+                  />
+                )}
+                {dest === "threads" && (
+                  <ThreadView
+                    session={session}
+                    onBack={() => setDest("code")}
+                    onResume={
+                      session
+                        ? () =>
+                            resumeInTerminal(session, {
+                              id: session.project_id,
+                              path: session.project_path,
+                              sessions: [],
+                              created_at: 0,
+                            })
+                        : undefined
+                    }
+                  />
+                )}
+                {dest === "agents" && <CCAgents onBack={() => setDest("code")} />}
+                {dest === "files" && <FileEditorMain path={selectedFile} />}
+                {dest === "usage" && <UsageDashboard onBack={() => setDest("code")} />}
+                {dest === "mcp" && <MCPManager onBack={() => setDest("code")} />}
+                {dest === "commands" && <SlashCommandsManager />}
+                {dest === "dashboard" && (
+                  <DashboardView
+                    onBack={() => setDest("code")}
+                    onJump={(sessionId) => {
+                      setDest("code");
+                      window.dispatchEvent(
+                        new CustomEvent("noir:focus-agent", { detail: { sessionId } }),
+                      );
+                    }}
+                  />
+                )}
+                {dest === "settings" && <Settings onBack={() => setDest("code")} />}
+              </Suspense>
             </ErrorBoundary>
           )}
         </div>

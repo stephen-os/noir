@@ -45,7 +45,9 @@
 .noir-mosaic .drop-target {
   background: color-mix(in oklch, var(--color-primary) 10%, transparent);
   border: 1px solid transparent;
-  transition: background 0.1s, border-color 0.1s;
+  transition:
+    background 0.1s,
+    border-color 0.1s;
 }
 .noir-mosaic .drop-target.drop-target-hover {
   background: color-mix(in oklch, var(--color-primary) 22%, transparent);

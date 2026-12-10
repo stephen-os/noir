@@ -23,7 +23,7 @@ export interface ProjectPathSource {
  * @param projects - Projects as returned by `api.listProjects()`
  */
 export function buildProjectPathIndex(
-  projects: ReadonlyArray<ProjectPathSource>
+  projects: ReadonlyArray<ProjectPathSource>,
 ): Map<string, string> {
   const index = new Map<string, string>();
   for (const project of projects) {
@@ -45,7 +45,7 @@ export function buildProjectPathIndex(
 export function resolveRestoredProjectPath(
   storedPath: string,
   projectId: string,
-  currentPaths: ReadonlyMap<string, string>
+  currentPaths: ReadonlyMap<string, string>,
 ): string {
   return currentPaths.get(projectId) ?? storedPath;
 }

@@ -11,12 +11,7 @@ import { createPortal } from "react-dom";
 import { Plus, X, Bot, Camera, Maximize2, Minimize2, FolderOpen } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import {
-  Mosaic,
-  MosaicWindow,
-  useMosaicWindow,
-  type MosaicPath,
-} from "react-mosaic-component";
+import { Mosaic, MosaicWindow, useMosaicWindow, type MosaicPath } from "react-mosaic-component";
 import "react-mosaic-component/react-mosaic-component.css";
 import "@/assets/mosaic-noir.css";
 import { TerminalPane } from "./TerminalPane";
@@ -73,7 +68,10 @@ function loadTree(agents: Agent[]): Tree | null {
   } catch {
     /* ignore */
   }
-  return reconcileTree(null, agents.map((a) => a.key));
+  return reconcileTree(
+    null,
+    agents.map((a) => a.key),
+  );
 }
 
 // ── Shared state the per-window chrome reads by agent key ─────────────────────
@@ -104,8 +102,17 @@ const useAgentCtx = (): Ctx => {
  * is the handle. Buttons stop propagation so clicks don't start a drag.
  */
 function AgentHeader({ agentKey }: { agentKey: string }) {
-  const { agents, attention, cardHighlight, snippingKey, fullscreenKey, rename, remove, snip, toggleFullscreen } =
-    useAgentCtx();
+  const {
+    agents,
+    attention,
+    cardHighlight,
+    snippingKey,
+    fullscreenKey,
+    rename,
+    remove,
+    snip,
+    toggleFullscreen,
+  } = useAgentCtx();
   const { mosaicWindowActions } = useMosaicWindow();
   const agent = agents.find((a) => a.key === agentKey);
   const [editing, setEditing] = useState(false);
@@ -198,7 +205,7 @@ function AgentHeader({ agentKey }: { agentKey: string }) {
     </div>
   );
 
-  return draggable ? mosaicWindowActions.connectDragSource(bar) ?? bar : bar;
+  return draggable ? (mosaicWindowActions.connectDragSource(bar) ?? bar) : bar;
 }
 
 /** The window body: a slot the matching terminal's stable container is moved into. */
@@ -244,7 +251,7 @@ function TerminalHost({
         {baseName(agent.cwd ?? home)} · claude
       </div>
     </div>,
-    container
+    container,
   );
 }
 
@@ -323,7 +330,10 @@ export function AgentGrid({
 
   // Keep the layout tree's leaves in sync with the open agents.
   useEffect(() => {
-    const next = reconcileTree(treeRef.current, agents.map((a) => a.key));
+    const next = reconcileTree(
+      treeRef.current,
+      agents.map((a) => a.key),
+    );
     if (next !== treeRef.current) applyTree(next, true);
   }, [agents, applyTree]);
 
@@ -338,7 +348,7 @@ export function AgentGrid({
 
   const toggleFullscreen = useCallback(
     (key: string) => setFullscreenKey((f) => (f === key ? null : key)),
-    []
+    [],
   );
 
   const setTileNode = useCallback((key: string, el: HTMLElement) => {
@@ -374,8 +384,8 @@ export function AgentGrid({
         prev.map((a) =>
           a.id === agentId && a.sessionId !== sessionId
             ? { ...a, sessionId, initCommand: `claude --resume ${sessionId}` }
-            : a
-        )
+            : a,
+        ),
       );
     });
     const onPrefs = () => setCardHighlight(getPrefs().cardHighlight);
@@ -384,7 +394,7 @@ export function AgentGrid({
     const onFocus = (e: Event) => {
       const d = (e as CustomEvent).detail || {};
       const match = agentsRef.current.find(
-        (a) => (d.agentId && a.id === d.agentId) || (d.sessionId && a.sessionId === d.sessionId)
+        (a) => (d.agentId && a.id === d.agentId) || (d.sessionId && a.sessionId === d.sessionId),
       );
       if (match) setFullscreenKey(match.key);
     };
@@ -406,7 +416,13 @@ export function AgentGrid({
       const name = NAMES[counter.current % NAMES.length];
       setAgents((a) => [
         ...a,
-        { key: crypto.randomUUID(), id: crypto.randomUUID(), name, cwd: d.cwd, initCommand: d.initCommand },
+        {
+          key: crypto.randomUUID(),
+          id: crypto.randomUUID(),
+          name,
+          cwd: d.cwd,
+          initCommand: d.initCommand,
+        },
       ]);
     };
     window.addEventListener("noir:open-agent", onOpen as EventListener);
@@ -432,7 +448,18 @@ export function AgentGrid({
       toggleFullscreen,
       setTileNode,
     }),
-    [agents, attention, cardHighlight, snippingKey, fullscreenKey, rename, remove, snip, toggleFullscreen, setTileNode]
+    [
+      agents,
+      attention,
+      cardHighlight,
+      snippingKey,
+      fullscreenKey,
+      rename,
+      remove,
+      snip,
+      toggleFullscreen,
+      setTileNode,
+    ],
   );
 
   const renderTile = useCallback(
@@ -451,7 +478,7 @@ export function AgentGrid({
         <TileBody agentKey={id} />
       </MosaicWindow>
     ),
-    []
+    [],
   );
 
   const fullscreenAgent = fullscreenKey ? agents.find((a) => a.key === fullscreenKey) : undefined;
@@ -519,7 +546,7 @@ export function AgentGrid({
                   agent={a}
                   home={home}
                   container={getContainer(a.key)}
-                  slot={fullscreenKey === a.key ? overlayNode : tileNodes[a.key] ?? null}
+                  slot={fullscreenKey === a.key ? overlayNode : (tileNodes[a.key] ?? null)}
                 />
               ))}
               {fullscreenAgent && (

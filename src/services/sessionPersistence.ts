@@ -3,10 +3,10 @@
  * Handles saving and restoring session data for chat tabs
  */
 
-import { api, type Session } from '@/lib/api';
+import { api, type Session } from "@/lib/api";
 
-const STORAGE_KEY_PREFIX = 'noir_session_';
-const SESSION_INDEX_KEY = 'noir_session_index';
+const STORAGE_KEY_PREFIX = "noir_session_";
+const SESSION_INDEX_KEY = "noir_session_index";
 
 export interface SessionRestoreData {
   sessionId: string;
@@ -21,7 +21,13 @@ export class SessionPersistenceService {
   /**
    * Save session data for later restoration
    */
-  static saveSession(sessionId: string, projectId: string, projectPath: string, messageCount?: number, scrollPosition?: number): void {
+  static saveSession(
+    sessionId: string,
+    projectId: string,
+    projectPath: string,
+    messageCount?: number,
+    scrollPosition?: number,
+  ): void {
     try {
       const sessionData: SessionRestoreData = {
         sessionId,
@@ -29,7 +35,7 @@ export class SessionPersistenceService {
         projectPath,
         lastMessageCount: messageCount,
         scrollPosition,
-        timestamp: Date.now()
+        timestamp: Date.now(),
       };
 
       // Save individual session data
@@ -42,7 +48,7 @@ export class SessionPersistenceService {
         localStorage.setItem(SESSION_INDEX_KEY, JSON.stringify(index));
       }
     } catch (error) {
-      console.error('Failed to save session data:', error);
+      console.error("Failed to save session data:", error);
     }
   }
 
@@ -55,7 +61,7 @@ export class SessionPersistenceService {
       if (!data) return null;
 
       const sessionData = JSON.parse(data) as SessionRestoreData;
-      
+
       // Validate the data
       if (!sessionData.sessionId || !sessionData.projectId || !sessionData.projectPath) {
         return null;
@@ -63,7 +69,7 @@ export class SessionPersistenceService {
 
       return sessionData;
     } catch (error) {
-      console.error('Failed to load session data:', error);
+      console.error("Failed to load session data:", error);
       return null;
     }
   }
@@ -78,10 +84,10 @@ export class SessionPersistenceService {
 
       // Update session index
       const index = this.getSessionIndex();
-      const newIndex = index.filter(id => id !== sessionId);
+      const newIndex = index.filter((id) => id !== sessionId);
       localStorage.setItem(SESSION_INDEX_KEY, JSON.stringify(newIndex));
     } catch (error) {
-      console.error('Failed to remove session data:', error);
+      console.error("Failed to remove session data:", error);
     }
   }
 
@@ -93,7 +99,7 @@ export class SessionPersistenceService {
       const index = localStorage.getItem(SESSION_INDEX_KEY);
       return index ? JSON.parse(index) : [];
     } catch (error) {
-      console.error('Failed to get session index:', error);
+      console.error("Failed to get session index:", error);
       return [];
     }
   }
@@ -104,16 +110,16 @@ export class SessionPersistenceService {
   static clearAllSessions(): void {
     try {
       const index = this.getSessionIndex();
-      
+
       // Remove all session data
-      index.forEach(sessionId => {
+      index.forEach((sessionId) => {
         localStorage.removeItem(`${STORAGE_KEY_PREFIX}${sessionId}`);
       });
 
       // Clear the index
       localStorage.removeItem(SESSION_INDEX_KEY);
     } catch (error) {
-      console.error('Failed to clear session data:', error);
+      console.error("Failed to clear session data:", error);
     }
   }
 
@@ -122,11 +128,11 @@ export class SessionPersistenceService {
    */
   static cleanupOldSessions(): void {
     try {
-      const thirtyDaysAgo = Date.now() - (30 * 24 * 60 * 60 * 1000);
+      const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
       const index = this.getSessionIndex();
       const activeIndex: string[] = [];
 
-      index.forEach(sessionId => {
+      index.forEach((sessionId) => {
         const data = this.loadSession(sessionId);
         if (data && data.timestamp > thirtyDaysAgo) {
           activeIndex.push(sessionId);
@@ -137,7 +143,7 @@ export class SessionPersistenceService {
 
       localStorage.setItem(SESSION_INDEX_KEY, JSON.stringify(activeIndex));
     } catch (error) {
-      console.error('Failed to cleanup old sessions:', error);
+      console.error("Failed to cleanup old sessions:", error);
     }
   }
 
@@ -154,7 +160,7 @@ export class SessionPersistenceService {
       const history = await api.loadSessionHistory(sessionId, projectId);
       return history && history.length > 0;
     } catch (error) {
-      console.error('Failed to check session restorability:', error);
+      console.error("Failed to check session restorability:", error);
       return false;
     }
   }
@@ -168,7 +174,7 @@ export class SessionPersistenceService {
       project_id: data.projectId,
       project_path: data.projectPath,
       created_at: data.timestamp / 1000, // Convert to seconds
-      first_message: "Restored session"
+      first_message: "Restored session",
     };
   }
 }

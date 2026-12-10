@@ -16,7 +16,10 @@ export function useLiveProjects(extraWorkspaces: string[] | undefined) {
   useEffect(() => {
     const refresh = () => {
       if (document.hidden) return;
-      api.listProjects().then(setProjects).catch(() => setProjects([]));
+      api
+        .listProjects()
+        .then(setProjects)
+        .catch(() => setProjects([]));
     };
     refresh();
     const timer = setInterval(refresh, 5000);

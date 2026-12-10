@@ -1,7 +1,7 @@
 export * from "./AgentExecutionDemo";
 export * from "./AgentRunOutputViewer";
 export * from "./StreamMessage";
-export * from "./ToolWidgets"; 
+export * from "./ToolWidgets";
 export * from "./UsageDashboard";
 export * from "./WebviewPreview";
 export * from "./ImagePreview";
@@ -28,5 +28,5 @@ export * from "./SlashCommandsManager";
 export * from "./ui/popover";
 export * from "./ui/pagination";
 export * from "./ui/split-pane";
-export * from "./ui/scroll-area"; 
-export * from "./RunningClaudeSessions"; 
+export * from "./ui/scroll-area";
+export * from "./RunningClaudeSessions";

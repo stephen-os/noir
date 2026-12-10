@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react';
-import { invoke } from '@tauri-apps/api/core';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
+import { useState, useEffect } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 
 export interface ProxySettings {
   http_proxy: string | null;
@@ -13,8 +13,12 @@ export interface ProxySettings {
 }
 
 interface ProxySettingsProps {
-  setToast: (toast: { message: string; type: 'success' | 'error' } | null) => void;
-  onChange?: (hasChanges: boolean, getSettings: () => ProxySettings, saveSettings: () => Promise<void>) => void;
+  setToast: (toast: { message: string; type: "success" | "error" } | null) => void;
+  onChange?: (
+    hasChanges: boolean,
+    getSettings: () => ProxySettings,
+    saveSettings: () => Promise<void>,
+  ) => void;
 }
 
 export function ProxySettings({ setToast, onChange }: ProxySettingsProps) {
@@ -40,17 +44,17 @@ export function ProxySettings({ setToast, onChange }: ProxySettingsProps) {
   // Save settings function
   const saveSettings = async () => {
     try {
-      await invoke('save_proxy_settings', { settings });
+      await invoke("save_proxy_settings", { settings });
       setOriginalSettings(settings);
       setToast({
-        message: 'Proxy settings saved and applied successfully.',
-        type: 'success',
+        message: "Proxy settings saved and applied successfully.",
+        type: "success",
       });
     } catch (error) {
-      console.error('Failed to save proxy settings:', error);
+      console.error("Failed to save proxy settings:", error);
       setToast({
-        message: 'Failed to save proxy settings',
-        type: 'error',
+        message: "Failed to save proxy settings",
+        type: "error",
       });
       throw error; // Re-throw to let parent handle the error
     }
@@ -66,21 +70,20 @@ export function ProxySettings({ setToast, onChange }: ProxySettingsProps) {
 
   const loadSettings = async () => {
     try {
-      const loadedSettings = await invoke<ProxySettings>('get_proxy_settings');
+      const loadedSettings = await invoke<ProxySettings>("get_proxy_settings");
       setSettings(loadedSettings);
       setOriginalSettings(loadedSettings);
     } catch (error) {
-      console.error('Failed to load proxy settings:', error);
+      console.error("Failed to load proxy settings:", error);
       setToast({
-        message: 'Failed to load proxy settings',
-        type: 'error',
+        message: "Failed to load proxy settings",
+        type: "error",
       });
     }
   };
 
-
   const handleInputChange = (field: keyof ProxySettings, value: string) => {
-    setSettings(prev => ({
+    setSettings((prev) => ({
       ...prev,
       [field]: value || null,
     }));
@@ -99,14 +102,12 @@ export function ProxySettings({ setToast, onChange }: ProxySettingsProps) {
         <div className="flex items-center justify-between">
           <div className="space-y-0.5">
             <Label htmlFor="proxy-enabled">Enable Proxy</Label>
-            <p className="text-sm text-muted-foreground">
-              Use proxy for all Claude API requests
-            </p>
+            <p className="text-sm text-muted-foreground">Use proxy for all Claude API requests</p>
           </div>
           <Switch
             id="proxy-enabled"
             checked={settings.enabled}
-            onCheckedChange={(checked) => setSettings(prev => ({ ...prev, enabled: checked }))}
+            onCheckedChange={(checked) => setSettings((prev) => ({ ...prev, enabled: checked }))}
           />
         </div>
 
@@ -116,8 +117,8 @@ export function ProxySettings({ setToast, onChange }: ProxySettingsProps) {
             <Input
               id="http-proxy"
               placeholder="http://proxy.example.com:8080"
-              value={settings.http_proxy || ''}
-              onChange={(e) => handleInputChange('http_proxy', e.target.value)}
+              value={settings.http_proxy || ""}
+              onChange={(e) => handleInputChange("http_proxy", e.target.value)}
               disabled={!settings.enabled}
             />
           </div>
@@ -127,8 +128,8 @@ export function ProxySettings({ setToast, onChange }: ProxySettingsProps) {
             <Input
               id="https-proxy"
               placeholder="http://proxy.example.com:8080"
-              value={settings.https_proxy || ''}
-              onChange={(e) => handleInputChange('https_proxy', e.target.value)}
+              value={settings.https_proxy || ""}
+              onChange={(e) => handleInputChange("https_proxy", e.target.value)}
               disabled={!settings.enabled}
             />
           </div>
@@ -138,8 +139,8 @@ export function ProxySettings({ setToast, onChange }: ProxySettingsProps) {
             <Input
               id="no-proxy"
               placeholder="localhost,127.0.0.1,.example.com"
-              value={settings.no_proxy || ''}
-              onChange={(e) => handleInputChange('no_proxy', e.target.value)}
+              value={settings.no_proxy || ""}
+              onChange={(e) => handleInputChange("no_proxy", e.target.value)}
               disabled={!settings.enabled}
             />
             <p className="text-xs text-muted-foreground">
@@ -152,8 +153,8 @@ export function ProxySettings({ setToast, onChange }: ProxySettingsProps) {
             <Input
               id="all-proxy"
               placeholder="socks5://proxy.example.com:1080"
-              value={settings.all_proxy || ''}
-              onChange={(e) => handleInputChange('all_proxy', e.target.value)}
+              value={settings.all_proxy || ""}
+              onChange={(e) => handleInputChange("all_proxy", e.target.value)}
               disabled={!settings.enabled}
             />
             <p className="text-xs text-muted-foreground">
@@ -161,7 +162,6 @@ export function ProxySettings({ setToast, onChange }: ProxySettingsProps) {
             </p>
           </div>
         </div>
-
       </div>
     </div>
   );

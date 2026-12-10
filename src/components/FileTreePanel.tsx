@@ -1,11 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-  Folder,
-  FolderOpen,
-  File as FileIcon,
-  ChevronRight,
-  ChevronDown,
-} from "lucide-react";
+import { Folder, FolderOpen, File as FileIcon, ChevronRight, ChevronDown } from "lucide-react";
 import { api, type FileEntry } from "@/lib/api";
 
 interface TreeProps {
@@ -28,8 +22,8 @@ function FileTree({ dir, depth, selectedPath, onSelect }: TreeProps) {
           a.is_directory === b.is_directory
             ? a.name.localeCompare(b.name)
             : a.is_directory
-            ? -1
-            : 1
+              ? -1
+              : 1,
         );
         setEntries(e);
       })

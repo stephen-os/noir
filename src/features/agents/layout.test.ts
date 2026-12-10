@@ -11,7 +11,12 @@ describe("addLeaf", () => {
 
   it("extends a root row split instead of nesting", () => {
     const t = addLeaf(addLeaf(addLeaf(null, "a"), "b"), "c");
-    expect(t).toEqual({ type: "split", direction: "row", children: ["a", "b", "c"], splitPercentages: undefined });
+    expect(t).toEqual({
+      type: "split",
+      direction: "row",
+      children: ["a", "b", "c"],
+      splitPercentages: undefined,
+    });
   });
 
   it("wraps a column split in a new row", () => {

@@ -24,15 +24,12 @@ interface MCPManagerProps {
  * Main component for managing MCP (Model Context Protocol) servers
  * Provides a comprehensive UI for adding, configuring, and managing MCP servers
  */
-export const MCPManager: React.FC<MCPManagerProps> = ({
-  className: _className,
-}) => {
+export const MCPManager: React.FC<MCPManagerProps> = ({ className: _className }) => {
   const [activeTab, setActiveTab] = useState("servers");
   const [servers, setServers] = useState<MCPServer[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
-  
 
   // Load servers on mount
   useEffect(() => {
@@ -72,7 +69,7 @@ export const MCPManager: React.FC<MCPManagerProps> = ({
    * Handles server removed event
    */
   const handleServerRemoved = (name: string) => {
-    setServers(prev => prev.filter(s => s.name !== name));
+    setServers((prev) => prev.filter((s) => s.name !== name));
     setToast({ message: `Server "${name}" removed successfully!`, type: "success" });
   };
 
@@ -82,14 +79,14 @@ export const MCPManager: React.FC<MCPManagerProps> = ({
   const handleImportCompleted = (imported: number, failed: number) => {
     loadServers();
     if (failed === 0) {
-      setToast({ 
-        message: `Successfully imported ${imported} server${imported > 1 ? 's' : ''}!`, 
-        type: "success" 
+      setToast({
+        message: `Successfully imported ${imported} server${imported > 1 ? "s" : ""}!`,
+        type: "success",
       });
     } else {
-      setToast({ 
-        message: `Imported ${imported} server${imported > 1 ? 's' : ''}, ${failed} failed`, 
-        type: "error" 
+      setToast({
+        message: `Imported ${imported} server${imported > 1 ? "s" : ""}, ${failed} failed`,
+        type: "error",
       });
     }
   };
@@ -183,13 +180,9 @@ export const MCPManager: React.FC<MCPManagerProps> = ({
       {/* Toast Notifications */}
       <ToastContainer>
         {toast && (
-          <Toast
-            message={toast.message}
-            type={toast.type}
-            onDismiss={() => setToast(null)}
-          />
+          <Toast message={toast.message} type={toast.type} onDismiss={() => setToast(null)} />
         )}
       </ToastContainer>
     </div>
   );
-}; 
+};

@@ -30,23 +30,20 @@ interface EnvironmentVariable {
  * Component for adding new MCP servers
  * Supports both stdio and SSE transport types
  */
-export const MCPAddServer: React.FC<MCPAddServerProps> = ({
-  onServerAdded,
-  onError,
-}) => {
+export const MCPAddServer: React.FC<MCPAddServerProps> = ({ onServerAdded, onError }) => {
   const [transport, setTransport] = useState<"stdio" | "sse">("stdio");
   const [saving, setSaving] = useState(false);
-  
+
   // Analytics tracking
   const trackEvent = useTrackEvent();
-  
+
   // Stdio server state
   const [stdioName, setStdioName] = useState("");
   const [stdioCommand, setStdioCommand] = useState("");
   const [stdioArgs, setStdioArgs] = useState("");
   const [stdioScope, setStdioScope] = useState("local");
   const [stdioEnvVars, setStdioEnvVars] = useState<EnvironmentVariable[]>([]);
-  
+
   // SSE server state
   const [sseName, setSseName] = useState("");
   const [sseUrl, setSseUrl] = useState("");
@@ -62,26 +59,27 @@ export const MCPAddServer: React.FC<MCPAddServerProps> = ({
       key: "",
       value: "",
     };
-    
+
     if (type === "stdio") {
-      setStdioEnvVars(prev => [...prev, newVar]);
+      setStdioEnvVars((prev) => [...prev, newVar]);
     } else {
-      setSseEnvVars(prev => [...prev, newVar]);
+      setSseEnvVars((prev) => [...prev, newVar]);
     }
   };
 
   /**
    * Updates an environment variable
    */
-  const updateEnvVar = (type: "stdio" | "sse", id: string, field: "key" | "value", value: string) => {
+  const updateEnvVar = (
+    type: "stdio" | "sse",
+    id: string,
+    field: "key" | "value",
+    value: string,
+  ) => {
     if (type === "stdio") {
-      setStdioEnvVars(prev => prev.map(v => 
-        v.id === id ? { ...v, [field]: value } : v
-      ));
+      setStdioEnvVars((prev) => prev.map((v) => (v.id === id ? { ...v, [field]: value } : v)));
     } else {
-      setSseEnvVars(prev => prev.map(v => 
-        v.id === id ? { ...v, [field]: value } : v
-      ));
+      setSseEnvVars((prev) => prev.map((v) => (v.id === id ? { ...v, [field]: value } : v)));
     }
   };
 
@@ -90,9 +88,9 @@ export const MCPAddServer: React.FC<MCPAddServerProps> = ({
    */
   const removeEnvVar = (type: "stdio" | "sse", id: string) => {
     if (type === "stdio") {
-      setStdioEnvVars(prev => prev.filter(v => v.id !== id));
+      setStdioEnvVars((prev) => prev.filter((v) => v.id !== id));
     } else {
-      setSseEnvVars(prev => prev.filter(v => v.id !== id));
+      setSseEnvVars((prev) => prev.filter((v) => v.id !== id));
     }
   };
 
@@ -104,26 +102,29 @@ export const MCPAddServer: React.FC<MCPAddServerProps> = ({
       onError("Server name is required");
       return;
     }
-    
+
     if (!stdioCommand.trim()) {
       onError("Command is required");
       return;
     }
-    
+
     try {
       setSaving(true);
-      
+
       // Parse arguments
       const args = stdioArgs.trim() ? stdioArgs.split(/\s+/) : [];
-      
+
       // Convert env vars to object
-      const env = stdioEnvVars.reduce((acc, { key, value }) => {
-        if (key.trim() && value.trim()) {
-          acc[key] = value;
-        }
-        return acc;
-      }, {} as Record<string, string>);
-      
+      const env = stdioEnvVars.reduce(
+        (acc, { key, value }) => {
+          if (key.trim() && value.trim()) {
+            acc[key] = value;
+          }
+          return acc;
+        },
+        {} as Record<string, string>,
+      );
+
       const result = await api.mcpAdd(
         stdioName,
         "stdio",
@@ -131,16 +132,16 @@ export const MCPAddServer: React.FC<MCPAddServerProps> = ({
         args,
         env,
         undefined,
-        stdioScope
+        stdioScope,
       );
-      
+
       if (result.success) {
         // Track server added
         trackEvent.mcpServerAdded({
           server_type: "stdio",
-          configuration_method: "manual"
+          configuration_method: "manual",
         });
-        
+
         // Reset form
         setStdioName("");
         setStdioCommand("");
@@ -167,40 +168,35 @@ export const MCPAddServer: React.FC<MCPAddServerProps> = ({
       onError("Server name is required");
       return;
     }
-    
+
     if (!sseUrl.trim()) {
       onError("URL is required");
       return;
     }
-    
+
     try {
       setSaving(true);
-      
+
       // Convert env vars to object
-      const env = sseEnvVars.reduce((acc, { key, value }) => {
-        if (key.trim() && value.trim()) {
-          acc[key] = value;
-        }
-        return acc;
-      }, {} as Record<string, string>);
-      
-      const result = await api.mcpAdd(
-        sseName,
-        "sse",
-        undefined,
-        [],
-        env,
-        sseUrl,
-        sseScope
+      const env = sseEnvVars.reduce(
+        (acc, { key, value }) => {
+          if (key.trim() && value.trim()) {
+            acc[key] = value;
+          }
+          return acc;
+        },
+        {} as Record<string, string>,
       );
-      
+
+      const result = await api.mcpAdd(sseName, "sse", undefined, [], env, sseUrl, sseScope);
+
       if (result.success) {
         // Track server added
         trackEvent.mcpServerAdded({
           server_type: "sse",
-          configuration_method: "manual"
+          configuration_method: "manual",
         });
-        
+
         // Reset form
         setSseName("");
         setSseUrl("");
@@ -226,17 +222,12 @@ export const MCPAddServer: React.FC<MCPAddServerProps> = ({
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <Label className="text-sm font-medium">Environment Variables</Label>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => addEnvVar(type)}
-            className="gap-2"
-          >
+          <Button variant="outline" size="sm" onClick={() => addEnvVar(type)} className="gap-2">
             <Plus className="h-3 w-3" />
             Add Variable
           </Button>
         </div>
-        
+
         {envVars.length > 0 && (
           <div className="space-y-2">
             {envVars.map((envVar) => (
@@ -317,9 +308,7 @@ export const MCPAddServer: React.FC<MCPAddServerProps> = ({
                   onChange={(e) => setStdioCommand(e.target.value)}
                   className="font-mono"
                 />
-                <p className="text-xs text-muted-foreground">
-                  The command to execute the server
-                </p>
+                <p className="text-xs text-muted-foreground">The command to execute the server</p>
               </div>
 
               <div className="space-y-2">
@@ -331,9 +320,7 @@ export const MCPAddServer: React.FC<MCPAddServerProps> = ({
                   onChange={(e) => setStdioArgs(e.target.value)}
                   className="font-mono"
                 />
-                <p className="text-xs text-muted-foreground">
-                  Space-separated command arguments
-                </p>
+                <p className="text-xs text-muted-foreground">Space-separated command arguments</p>
               </div>
 
               <div className="space-y-2">
@@ -400,9 +387,7 @@ export const MCPAddServer: React.FC<MCPAddServerProps> = ({
                   onChange={(e) => setSseUrl(e.target.value)}
                   className="font-mono"
                 />
-                <p className="text-xs text-muted-foreground">
-                  The SSE endpoint URL
-                </p>
+                <p className="text-xs text-muted-foreground">The SSE endpoint URL</p>
               </div>
 
               <div className="space-y-2">
@@ -462,4 +447,4 @@ export const MCPAddServer: React.FC<MCPAddServerProps> = ({
       </Card>
     </div>
   );
-}; 
+};

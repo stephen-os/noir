@@ -23,7 +23,9 @@ export function FloatingWidget() {
   const [sessions, setSessions] = useState<SessionStatus[]>([]);
 
   useEffect(() => {
-    invoke<SessionStatus[]>("get_agent_statuses").then(setSessions).catch(logError("get_agent_statuses"));
+    invoke<SessionStatus[]>("get_agent_statuses")
+      .then(setSessions)
+      .catch(logError("get_agent_statuses"));
     const un = listen<SessionStatus[]>("status:update", (ev) => setSessions(ev.payload));
     return () => {
       un.then((f) => f());
@@ -62,14 +64,17 @@ export function FloatingWidget() {
       <div className="flex-1 overflow-auto p-2 space-y-1">
         {top.length === 0 && <div className="text-zinc-500 px-1">No active sessions.</div>}
         {top.map((s) => (
-          <div key={s.session_id} className="flex items-center gap-2 px-1 py-1 rounded hover:bg-zinc-900">
+          <div
+            key={s.session_id}
+            className="flex items-center gap-2 px-1 py-1 rounded hover:bg-zinc-900"
+          >
             <span
               className={`h-2 w-2 rounded-full shrink-0 ${
                 s.attention
                   ? "bg-amber-500"
                   : s.state === "active"
-                  ? "bg-green-500 animate-pulse"
-                  : "bg-zinc-600"
+                    ? "bg-green-500 animate-pulse"
+                    : "bg-zinc-600"
               }`}
             />
             <span className="truncate">{s.title}</span>

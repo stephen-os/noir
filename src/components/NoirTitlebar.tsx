@@ -63,7 +63,15 @@ const TOOLS: { id: Destination; icon: LucideIcon; label: string }[] = [
 export function NoirTitlebar({ active, onNavigate, onToggleSidebar, onToggleWidget }: Props) {
   const win = getCurrentWindow();
 
-  const navBtn = ({ id, icon: Icon, label }: { id: Destination; icon: LucideIcon; label: string }) => (
+  const navBtn = ({
+    id,
+    icon: Icon,
+    label,
+  }: {
+    id: Destination;
+    icon: LucideIcon;
+    label: string;
+  }) => (
     <button
       key={id}
       onClick={(e) => {
@@ -129,7 +137,9 @@ export function NoirTitlebar({ active, onNavigate, onToggleSidebar, onToggleWidg
             <Minus size={15} />
           </button>
           <button
-            onClick={stop(async () => ((await win.isMaximized()) ? win.unmaximize() : win.maximize()))}
+            onClick={stop(async () =>
+              (await win.isMaximized()) ? win.unmaximize() : win.maximize(),
+            )}
             title="Maximize"
             className="w-11 flex items-center justify-center text-muted-foreground hover:bg-white/10 hover:text-foreground"
           >

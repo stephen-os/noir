@@ -17,9 +17,7 @@ export function addLeaf(tree: Tree | null, key: string): Tree {
 export function removeLeaf(tree: Tree | null, key: string): Tree | null {
   if (tree == null) return null;
   if (!isSplitNode(tree)) return tree === key ? null : tree;
-  const children = tree.children
-    .map((c) => removeLeaf(c, key))
-    .filter((c): c is Tree => c != null);
+  const children = tree.children.map((c) => removeLeaf(c, key)).filter((c): c is Tree => c != null);
   if (children.length === 0) return null;
   if (children.length === 1) return children[0];
   return { ...tree, children, splitPercentages: undefined };
