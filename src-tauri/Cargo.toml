@@ -59,6 +59,11 @@ image = "=0.25.1"
 # This feature is used for production builds or when a dev server is not specified, DO NOT REMOVE!!
 custom-protocol = ["tauri/custom-protocol"]
 
+[profile.dev.package."*"]
+# No debug info for dependencies: keeps target/ small (it had grown to ~25 GB)
+# and builds faster. noir's own code keeps full debug info.
+debug = false
+
 [profile.release]
 strip = true
 opt-level = "z"
