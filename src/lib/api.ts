@@ -514,13 +514,13 @@ export const api = {
   },
 
   /**
-   * Saves the Claude settings file
-   * @param settings - The settings object to save
-   * @returns Promise resolving when the settings are saved
+   * Merges changed keys into the Claude settings file
+   * @param patch - Top-level keys to set; `null` removes a key, `permissions` merges per subkey
+   * @returns Promise resolving to the merged settings as written
    */
-  async saveClaudeSettings(settings: ClaudeSettings): Promise<string> {
+  async saveClaudeSettings(patch: Record<string, unknown>): Promise<ClaudeSettings> {
     try {
-      return await apiCall<string>("save_claude_settings", { settings });
+      return await apiCall<ClaudeSettings>("save_claude_settings", { patch });
     } catch (error) {
       console.error("Failed to save Claude settings:", error);
       throw error;

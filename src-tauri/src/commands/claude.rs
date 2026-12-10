@@ -1135,22 +1135,71 @@ pub async fn save_system_prompt(content: String) -> Result<String, String> {
     Ok("System prompt saved successfully".to_string())
 }
 
-/// Saves the Claude settings file
+/// Applies an editor patch to parsed settings.json. Top-level keys are replaced
+/// and `null` removes a key. `permissions` merges one level deeper, so entries the
+/// editor doesn't manage (`ask`, `defaultMode`, `additionalDirectories`) survive.
+fn merge_settings_patch(
+    settings: &mut serde_json::Value,
+    patch: serde_json::Map<String, serde_json::Value>,
+) -> Result<(), String> {
+    let obj = settings
+        .as_object_mut()
+        .ok_or("settings.json is not a JSON object")?;
+    for (key, value) in patch {
+        match value {
+            serde_json::Value::Null => {
+                obj.remove(&key);
+            }
+            serde_json::Value::Object(sub) if key == "permissions" => {
+                let entry = obj.entry(key).or_insert_with(|| serde_json::json!({}));
+                if !entry.is_object() {
+                    *entry = serde_json::json!({});
+                }
+                let perms = entry.as_object_mut().expect("ensured object above");
+                for (k, v) in sub {
+                    if v.is_null() {
+                        perms.remove(&k);
+                    } else {
+                        perms.insert(k, v);
+                    }
+                }
+            }
+            value => {
+                obj.insert(key, value);
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Merges the keys the user changed into ~/.claude/settings.json and returns the
+/// merged settings. The file is re-read first, so changes made since the editor
+/// loaded it (by Claude Code or noir's hooks) are kept.
 #[tauri::command]
-pub async fn save_claude_settings(settings: serde_json::Value) -> Result<String, String> {
+pub async fn save_claude_settings(
+    patch: serde_json::Map<String, serde_json::Value>,
+) -> Result<serde_json::Value, String> {
     log::info!("Saving Claude settings");
 
     let claude_dir = get_claude_dir().map_err(|e| e.to_string())?;
     let settings_path = claude_dir.join("settings.json");
 
-    // Pretty print the JSON with 2-space indentation
+    let mut settings = if settings_path.exists() {
+        let content = fs::read_to_string(&settings_path)
+            .map_err(|e| format!("Failed to read settings file: {}", e))?;
+        serde_json::from_str(&content)
+            .map_err(|e| format!("settings.json is not valid JSON, not saving: {}", e))?
+    } else {
+        serde_json::json!({})
+    };
+    merge_settings_patch(&mut settings, patch)?;
+
     let json_string = serde_json::to_string_pretty(&settings)
         .map_err(|e| format!("Failed to serialize settings: {}", e))?;
-
     fs::write(&settings_path, json_string)
         .map_err(|e| format!("Failed to write settings file: {}", e))?;
 
-    Ok("Settings saved successfully".to_string())
+    Ok(settings)
 }
 
 /// Recursively finds all CLAUDE.md files in a project directory
@@ -2083,8 +2132,67 @@ pub async fn validate_hook_command(command: String) -> Result<serde_json::Value,
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
     use std::io::Write;
     use tempfile::TempDir;
+
+    fn patch(v: serde_json::Value) -> serde_json::Map<String, serde_json::Value> {
+        v.as_object().unwrap().clone()
+    }
+
+    #[test]
+    fn settings_patch_keeps_keys_it_does_not_mention() {
+        let mut s = json!({ "model": "opus", "hooks": { "Stop": [] }, "verbose": false });
+        merge_settings_patch(&mut s, patch(json!({ "verbose": true }))).unwrap();
+        assert_eq!(s, json!({ "model": "opus", "hooks": { "Stop": [] }, "verbose": true }));
+    }
+
+    #[test]
+    fn settings_patch_merges_permissions_one_level_deep() {
+        let mut s = json!({ "permissions": {
+            "allow": ["Read"], "deny": [], "ask": ["Bash"],
+            "defaultMode": "plan", "additionalDirectories": ["C:/work"]
+        }});
+        merge_settings_patch(&mut s, patch(json!({ "permissions": { "allow": ["Read", "Edit"] } })))
+            .unwrap();
+        assert_eq!(
+            s["permissions"],
+            json!({ "allow": ["Read", "Edit"], "deny": [], "ask": ["Bash"],
+                    "defaultMode": "plan", "additionalDirectories": ["C:/work"] })
+        );
+    }
+
+    #[test]
+    fn settings_patch_null_removes_key() {
+        let mut s = json!({ "apiKeyHelper": "x", "permissions": { "allow": [], "deny": ["Bash"] } });
+        merge_settings_patch(
+            &mut s,
+            patch(json!({ "apiKeyHelper": null, "permissions": { "deny": null } })),
+        )
+        .unwrap();
+        assert_eq!(s, json!({ "permissions": { "allow": [] } }));
+    }
+
+    #[test]
+    fn settings_patch_replaces_env_wholesale() {
+        let mut s = json!({ "env": { "OLD": "1", "KEEP": "2" } });
+        merge_settings_patch(&mut s, patch(json!({ "env": { "KEEP": "2", "EMPTY": "" } }))).unwrap();
+        assert_eq!(s["env"], json!({ "KEEP": "2", "EMPTY": "" }));
+    }
+
+    #[test]
+    fn settings_patch_creates_permissions_when_missing() {
+        let mut s = json!({});
+        merge_settings_patch(&mut s, patch(json!({ "permissions": { "allow": ["Read"] } }))).unwrap();
+        assert_eq!(s, json!({ "permissions": { "allow": ["Read"] } }));
+    }
+
+    #[test]
+    fn settings_patch_rejects_non_object_settings() {
+        let mut s = json!([1, 2]);
+        assert!(merge_settings_patch(&mut s, patch(json!({ "verbose": true }))).is_err());
+        assert_eq!(s, json!([1, 2]));
+    }
 
     /// Helper function to create a test session file
     fn create_test_session_file(
