@@ -8,6 +8,7 @@ import { NoirTitlebar, type Destination, DESTS_WITH_PANEL } from "./NoirTitlebar
 import { WorkspaceSidebar } from "./WorkspaceSidebar";
 import { FileTreePanel } from "./FileTreePanel";
 import { AgentGrid } from "./AgentGrid";
+import { ErrorBoundary } from "./ErrorBoundary";
 import type { Project, Session } from "@/lib/api";
 
 // Non-default destinations load on demand — this keeps the heavy editor/syntax
@@ -166,8 +167,11 @@ export function NoirShell() {
         onToggleWidget={() => invoke("toggle_floating").catch(logError("toggle_floating"))}
       />
       <div className="flex-1 flex min-h-0">
-        {showPanel &&
-          (dest === "files" ? (
+        {/* Panels and views get their own error boundaries: an error that reached
+            the root one would unmount AgentGrid and kill every agent's PTY. */}
+        {showPanel && (
+          <ErrorBoundary key={dest === "files" ? "files-panel" : "workspace-panel"}>
+          {dest === "files" ? (
             <FileTreePanel selected={selectedFile} onSelect={setSelectedFile} />
           ) : (
             <WorkspaceSidebar
@@ -186,13 +190,16 @@ export function NoirShell() {
               onOpenTerminal={openTerminal}
               onResumeInTerminal={resumeInTerminal}
             />
-          ))}
+          )}
+          </ErrorBoundary>
+        )}
         <div className="flex-1 min-w-0 min-h-0">
           {/* AgentGrid stays mounted so agents keep running across navigation */}
           <div className={dest === "code" ? "h-full" : "hidden"}>
             <AgentGrid cwd={workspace?.path} onPickWorkspace={pickWorkspace} />
           </div>
           {dest !== "code" && (
+            <ErrorBoundary key={dest}>
             <Suspense
               fallback={
                 <div className="h-full flex items-center justify-center text-sm text-muted-foreground">
@@ -245,6 +252,7 @@ export function NoirShell() {
           )}
           {dest === "settings" && <Settings onBack={() => setDest("code")} />}
             </Suspense>
+            </ErrorBoundary>
           )}
         </div>
       </div>
