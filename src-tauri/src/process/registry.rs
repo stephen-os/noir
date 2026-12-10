@@ -110,7 +110,10 @@ impl ProcessRegistry {
     /// Get all running agent processes
     pub fn get_running_agent_processes(&self) -> Result<Vec<ProcessInfo>, String> {
         let processes = self.processes.lock().map_err(|e| e.to_string())?;
-        Ok(processes.values().map(|handle| handle.info.clone()).collect())
+        Ok(processes
+            .values()
+            .map(|handle| handle.info.clone())
+            .collect())
     }
 
     /// Get a specific running process

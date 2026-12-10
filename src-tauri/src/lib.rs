@@ -3,6 +3,7 @@
 mod app;
 mod claude_binary;
 mod commands;
+mod domain;
 mod error;
 mod infra;
 mod process;

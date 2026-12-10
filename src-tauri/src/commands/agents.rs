@@ -170,8 +170,11 @@ pub async fn read_session_jsonl(session_id: &str, project_path: &str) -> Result<
     let claude_dir = paths::claude_projects_dir()?;
 
     // Encode project path to match Claude Code's directory naming
-    let session_file =
-        crate::commands::claude::session_jsonl_path(&claude_dir, project_path, session_id);
+    let session_file = crate::domain::projects::path_decode::session_jsonl_path(
+        &claude_dir,
+        project_path,
+        session_id,
+    );
 
     if !session_file.exists() {
         return Err(format!(
@@ -1303,8 +1306,11 @@ pub async fn stream_session_output(
             Err(_) => return,
         };
 
-        let session_file =
-            crate::commands::claude::session_jsonl_path(&claude_dir, &project_path, &session_id);
+        let session_file = crate::domain::projects::path_decode::session_jsonl_path(
+            &claude_dir,
+            &project_path,
+            &session_id,
+        );
 
         let mut last_size = 0u64;
 
