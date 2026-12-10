@@ -8,7 +8,6 @@ use std::sync::Mutex;
 use tauri::{App, Manager};
 
 use crate::commands::agents::AgentDb;
-use crate::commands::claude::ClaudeProcessState;
 use crate::commands::proxy::{self as proxy, apply_proxy_settings};
 use crate::commands::status::{spawn_hook_watcher, spawn_status_watcher, StatusState};
 use crate::commands::terminal::TerminalRegistry;
@@ -36,9 +35,6 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(StatusState::default());
     spawn_status_watcher(app.handle().clone());
     spawn_hook_watcher(app.handle().clone());
-
-    // Initialize Claude process state
-    app.manage(ClaudeProcessState::default());
 
     tray::build(app)?;
     window::configure_main_window(app);

@@ -2,9 +2,7 @@ import { apiCall } from "./apiAdapter";
 import type { HooksConfiguration } from "@/types/hooks";
 
 /** Process type for tracking in ProcessRegistry */
-export type ProcessType =
-  | { AgentRun: { agent_id: number; agent_name: string } }
-  | { ClaudeSession: { session_id: string } };
+export type ProcessType = { AgentRun: { agent_id: number; agent_name: string } };
 
 /** Information about a running process */
 export interface ProcessInfo {
@@ -58,32 +56,6 @@ export interface Session {
  */
 export interface ClaudeSettings {
   [key: string]: any;
-}
-
-/**
- * Represents the Claude Code version status
- */
-export interface ClaudeVersionStatus {
-  /** Whether Claude Code is installed and working */
-  is_installed: boolean;
-  /** The version string if available */
-  version?: string;
-  /** The full output from the command */
-  output: string;
-}
-
-/**
- * Represents a CLAUDE.md file found in the project
- */
-export interface ClaudeMdFile {
-  /** Relative path from the project root */
-  relative_path: string;
-  /** Absolute path to the file */
-  absolute_path: string;
-  /** File size in bytes */
-  size: number;
-  /** Last modified timestamp */
-  modified: number;
 }
 
 /**
@@ -380,20 +352,6 @@ export const api = {
   },
 
   /**
-   * Creates a new project for the given directory path
-   * @param path - The directory path to create a project for
-   * @returns Promise resolving to the created project
-   */
-  async createProject(path: string): Promise<Project> {
-    try {
-      return await apiCall<Project>("create_project", { path });
-    } catch (error) {
-      console.error("Failed to create project:", error);
-      throw error;
-    }
-  },
-
-  /**
    * Retrieves sessions for a specific project
    * @param projectId - The ID of the project to retrieve sessions for
    * @returns Promise resolving to an array of sessions
@@ -460,60 +418,6 @@ export const api = {
   },
 
   /**
-   * Opens a new Claude Code session
-   * @param path - Optional path to open the session in
-   * @returns Promise resolving when the session is opened
-   */
-  async openNewSession(path?: string): Promise<string> {
-    try {
-      return await apiCall<string>("open_new_session", { path });
-    } catch (error) {
-      console.error("Failed to open new session:", error);
-      throw error;
-    }
-  },
-
-  /**
-   * Reads the CLAUDE.md system prompt file
-   * @returns Promise resolving to the system prompt content
-   */
-  async getSystemPrompt(): Promise<string> {
-    try {
-      return await apiCall<string>("get_system_prompt");
-    } catch (error) {
-      console.error("Failed to get system prompt:", error);
-      throw error;
-    }
-  },
-
-  /**
-   * Checks if Claude Code is installed and gets its version
-   * @returns Promise resolving to the version status
-   */
-  async checkClaudeVersion(): Promise<ClaudeVersionStatus> {
-    try {
-      return await apiCall<ClaudeVersionStatus>("check_claude_version");
-    } catch (error) {
-      console.error("Failed to check Claude version:", error);
-      throw error;
-    }
-  },
-
-  /**
-   * Saves the CLAUDE.md system prompt file
-   * @param content - The new content for the system prompt
-   * @returns Promise resolving when the file is saved
-   */
-  async saveSystemPrompt(content: string): Promise<string> {
-    try {
-      return await apiCall<string>("save_system_prompt", { content });
-    } catch (error) {
-      console.error("Failed to save system prompt:", error);
-      throw error;
-    }
-  },
-
-  /**
    * Merges changed keys into the Claude settings file
    * @param patch - Top-level keys to set; `null` removes a key, `permissions` merges per subkey
    * @returns Promise resolving to the merged settings as written
@@ -523,20 +427,6 @@ export const api = {
       return await apiCall<ClaudeSettings>("save_claude_settings", { patch });
     } catch (error) {
       console.error("Failed to save Claude settings:", error);
-      throw error;
-    }
-  },
-
-  /**
-   * Finds all CLAUDE.md files in a project directory
-   * @param projectPath - The absolute path to the project
-   * @returns Promise resolving to an array of CLAUDE.md files
-   */
-  async findClaudeMdFiles(projectPath: string): Promise<ClaudeMdFile[]> {
-    try {
-      return await apiCall<ClaudeMdFile[]>("find_claude_md_files", { projectPath });
-    } catch (error) {
-      console.error("Failed to find CLAUDE.md files:", error);
       throw error;
     }
   },
@@ -941,57 +831,6 @@ export const api = {
       console.error("Failed to load agent session history:", error);
       throw error;
     }
-  },
-
-  /**
-   * Executes a new interactive Claude Code session with streaming output
-   */
-  async executeClaudeCode(projectPath: string, prompt: string, model: string): Promise<void> {
-    return apiCall("execute_claude_code", { projectPath, prompt, model });
-  },
-
-  /**
-   * Continues an existing Claude Code conversation with streaming output
-   */
-  async continueClaudeCode(projectPath: string, prompt: string, model: string): Promise<void> {
-    return apiCall("continue_claude_code", { projectPath, prompt, model });
-  },
-
-  /**
-   * Resumes an existing Claude Code session by ID with streaming output
-   */
-  async resumeClaudeCode(
-    projectPath: string,
-    sessionId: string,
-    prompt: string,
-    model: string,
-  ): Promise<void> {
-    return apiCall("resume_claude_code", { projectPath, sessionId, prompt, model });
-  },
-
-  /**
-   * Cancels the currently running Claude Code execution
-   * @param sessionId - Optional session ID to cancel a specific session
-   */
-  async cancelClaudeExecution(sessionId?: string): Promise<void> {
-    return apiCall("cancel_claude_execution", { sessionId });
-  },
-
-  /**
-   * Lists all currently running Claude sessions
-   * @returns Promise resolving to list of running Claude sessions
-   */
-  async listRunningClaudeSessions(): Promise<any[]> {
-    return apiCall("list_running_claude_sessions");
-  },
-
-  /**
-   * Gets live output from a Claude session
-   * @param sessionId - The session ID to get output for
-   * @returns Promise resolving to the current live output
-   */
-  async getClaudeSessionOutput(sessionId: string): Promise<string> {
-    return apiCall("get_claude_session_output", { sessionId });
   },
 
   /**
@@ -1499,22 +1338,6 @@ export const api = {
       return await apiCall<string>("update_hooks_config", { scope, projectPath, hooks });
     } catch (error) {
       console.error("Failed to update hooks config:", error);
-      throw error;
-    }
-  },
-
-  /**
-   * Validate a hook command syntax
-   * @param command - The shell command to validate
-   * @returns Promise resolving to validation result
-   */
-  async validateHookCommand(command: string): Promise<{ valid: boolean; message: string }> {
-    try {
-      return await apiCall<{ valid: boolean; message: string }>("validate_hook_command", {
-        command,
-      });
-    } catch (error) {
-      console.error("Failed to validate hook command:", error);
       throw error;
     }
   },
