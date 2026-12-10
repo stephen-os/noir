@@ -2,7 +2,7 @@
 
 Running list of planned work. Not in priority order within sections.
 
-**Status (2026-12-09): #4 (rail), #5, #8, #9 and #10 done; #6 and #7 open, waiting on decisions** (see *New ideas* below). Everything in sections 1–3 is either ✅ done or ✗ deliberately won't-do (checkpoints, code-signing, non-Windows — see rationale inline). Shipped through **v0.1.1** (released on GitHub). New ideas go below as they come up.
+**Status (2026-12-09): #4 (rail), #5, #8, #9, #10 and #11 done; #6 and #7 won't-do; #4's Workspaces-tab question open** (see *New ideas* below). Everything in sections 1–3 is either ✅ done or ✗ deliberately won't-do (checkpoints, code-signing, non-Windows — see rationale inline). Shipped through **v0.1.1** (released on GitHub). New ideas go below as they come up.
 
 ---
 
@@ -85,7 +85,10 @@ Update the in-app representation of the name to **Noir**. The repo/folder stays 
 displayed name changes to the capitalized "Noir" (titlebar brand, window title, about/NFO, anywhere the name
 is shown to the user).
 
-### 6. Docker setup for dev/test environments
+### 6. Docker setup for dev/test environments — ✗ won't-do (replaced by the dev VM)
+✗ Stephen's call: noir is developed only in the Windows dev VM (`docs/dev-vm.md`, commit `8cbcd85`), which gives
+both goals below: an isolated `agents.db` and a throwaway `~/.claude`. Docker can't do it anyway: noir is a
+WebView2 GUI app, and `dirs::home_dir()` ignores `HOME`/`USERPROFILE`, so a container couldn't redirect it.
 Set up Docker for the app so we get a **dev database** and explicit control over the **dev vs. test**
 environments. Goal: reproducible, isolated environments instead of relying on local machine state.
 
@@ -95,7 +98,9 @@ real one. noir actively reads and *writes* the live `~/.claude` — it merges ho
 currently risk "messing with" Stephen's actual Claude config. A containerized environment should mount or
 seed a fake `~/.claude` (and `~/.noir`) so testing never touches the real one.
 
-### 7. Show the agent's current mode on the card footer
+### 7. Show the agent's current mode on the card footer — ✗ won't-do
+✗ Stephen's call: detecting the mode means parsing the live terminal output, which is fragile and breaks when
+Claude Code changes its UI. Claude Code already shows the mode inside the card's terminal; leave it there.
 Display which mode the agent is in — **auto**, **plan**, or **accept edits** — on the footer of each agent
 card, so it's visible at a glance which permission mode a card is running in.
 (Note: cards are raw PTYs with no managed stream, so detecting the live mode — which the user toggles in-session
@@ -118,6 +123,12 @@ Remove the rounded corners on the agent/terminal cards too — square corners to
   `src-tauri/src/commands/claude.rs`.
 - The `build:executables*` scripts in `package.json` call `scripts/fetch-and-build.js`, which doesn't exist.
   `build:dmg` builds a macOS bundle, which is dead given the non-Windows won't-do.
+
+### 11. Bug: card terminal draws over the card footer — ✅ fixed
+The bottom terminal row (e.g. Claude Code's mode line) rendered on top of the card footer, depending on the
+card's size. Cause: xterm's FitAddon measures the container's border-box height but subtracts only the `.xterm`
+element's padding, so the 8px padding on `.noir-term` made it fit one row too many. The padding now lives on
+`.xterm`. Verified at several window heights. (commit `9ff06ab`)
 
 ---
 
