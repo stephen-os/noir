@@ -55,11 +55,11 @@ import {
   HooksConfiguration,
   HookEvent,
   HookMatcher,
-  HookCommand,
   HookTemplate,
   COMMON_TOOL_MATCHERS,
   HOOK_TEMPLATES,
 } from '@/types/hooks';
+import { type EditableHookCommand, toEditableCommands, toHookGroups } from '@/features/hooks/model';
 
 interface HooksEditorProps {
   projectPath?: string;
@@ -70,45 +70,10 @@ interface HooksEditorProps {
   hideActions?: boolean;
 }
 
-interface EditableHookCommand extends HookCommand {
-  id: string;
-  /** For non-tool events: the matcher of the group this command came from. */
-  matcher?: string;
-}
-
 interface EditableHookMatcher extends Omit<HookMatcher, 'hooks'> {
   id: string;
   hooks: EditableHookCommand[];
   expanded?: boolean;
-}
-
-/** noir's own status hook: managed from the Dashboard, and kept by the backend on save. */
-const isNoirHook = (hook: HookCommand) => String(hook?.command ?? "").includes("noir-hook");
-
-/**
- * Flattens a non-tool event's matcher groups into the editor's command list,
- * keeping each group's matcher and leaving out noir's own hook. Legacy flat
- * command entries are accepted too.
- */
-function toEditableCommands(groups: unknown): EditableHookCommand[] {
-  if (!Array.isArray(groups)) return [];
-  return groups.flatMap((group: any) =>
-    Array.isArray(group?.hooks)
-      ? group.hooks.filter((hook: HookCommand) => !isNoirHook(hook)).map((hook: HookCommand) => ({
-          ...hook,
-          ...(group.matcher ? { matcher: group.matcher } : {}),
-          id: HooksManager.generateId(),
-        }))
-      : [{ ...group, id: HooksManager.generateId() }]
-  );
-}
-
-/** Writes each command back as its own matcher group, the shape Claude Code expects. */
-function toHookGroups(commands: EditableHookCommand[]): HookMatcher[] {
-  return commands.map(({ id, matcher, ...hook }) => ({
-    ...(matcher ? { matcher } : {}),
-    hooks: [hook],
-  }));
 }
 
 const EVENT_INFO: Record<HookEvent, { label: string; description: string; icon: React.ReactNode }> = {

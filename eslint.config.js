@@ -67,7 +67,11 @@ function asWarnings(configs) {
 
 const baseConfigs = [js.configs.recommended, ...tseslint.configs.recommended, reactHooks.configs.flat.recommended];
 const projectRules = {
-  rules: { "no-restricted-syntax": ["error", ...rawColours, noWindowEvents] },
+  rules: {
+    "no-restricted-syntax": ["error", ...rawColours, noWindowEvents],
+    // `const { id, ...rest } = x` is how we drop a field.
+    "@typescript-eslint/no-unused-vars": ["error", { ignoreRestSiblings: true }],
+  },
 };
 
 export default defineConfig(

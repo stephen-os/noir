@@ -24,6 +24,7 @@ import { Toast, ToastContainer } from "@/components/ui/toast";
 import { ClaudeVersionSelector } from "./ClaudeVersionSelector";
 import { StorageTab } from "./StorageTab";
 import { HooksEditor } from "./HooksEditor";
+import { buildSettingsPatch } from "@/features/claude-settings/model";
 import { SlashCommandsManager } from "./SlashCommandsManager";
 import { ProxySettings } from "./ProxySettings";
 import { useTheme, useTrackEvent } from "@/hooks";
@@ -49,32 +50,6 @@ interface EnvironmentVariable {
   id: string;
   key: string;
   value: string;
-}
-
-/**
- * The settings.json keys the user changed since load, as a patch for
- * `save_claude_settings`: `null` removes a key, and `permissions` only carries
- * the lists that changed so the backend can merge it.
- */
-function buildSettingsPatch(
-  loaded: ClaudeSettings,
-  edited: ClaudeSettings,
-  allow: string[],
-  deny: string[],
-  env: Record<string, string>
-): Record<string, unknown> {
-  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-  const patch: Record<string, unknown> = {};
-  for (const key of new Set([...Object.keys(loaded), ...Object.keys(edited)])) {
-    if (key === "permissions" || key === "env") continue;
-    if (!same(loaded[key], edited[key])) patch[key] = edited[key] ?? null;
-  }
-  const permissions: Record<string, string[]> = {};
-  if (!same(loaded.permissions?.allow ?? [], allow)) permissions.allow = allow;
-  if (!same(loaded.permissions?.deny ?? [], deny)) permissions.deny = deny;
-  if (Object.keys(permissions).length > 0) patch.permissions = permissions;
-  if (!same(loaded.env ?? {}, env)) patch.env = env;
-  return patch;
 }
 
 /**
