@@ -244,6 +244,11 @@ pub async fn storage_update_row(
     if !is_valid_table_name(&conn, &tableName)? {
         return Err("Invalid table name".to_string());
     }
+    ensure_columns(
+        &conn,
+        &tableName,
+        updates.keys().chain(primaryKeyValues.keys()),
+    )?;
 
     // Build UPDATE query
     let set_clauses: Vec<String> = updates
@@ -302,6 +307,7 @@ pub async fn storage_delete_row(
     if !is_valid_table_name(&conn, &tableName)? {
         return Err("Invalid table name".to_string());
     }
+    ensure_columns(&conn, &tableName, primaryKeyValues.keys())?;
 
     // Build DELETE query
     let where_clauses: Vec<String> = primaryKeyValues
@@ -346,6 +352,7 @@ pub async fn storage_insert_row(
     if !is_valid_table_name(&conn, &tableName)? {
         return Err("Invalid table name".to_string());
     }
+    ensure_columns(&conn, &tableName, values.keys())?;
 
     // Build INSERT query
     let columns: Vec<&String> = values.keys().collect();
@@ -525,5 +532,42 @@ fn json_to_sql_value(value: &JsonValue) -> Result<Box<dyn rusqlite::ToSql>, Stri
         }
         JsonValue::String(s) => Ok(Box::new(s.clone())),
         _ => Err("Unsupported value type".to_string()),
+    }
+}
+
+/// Errors unless every name in `columns` is a real column of `table`. Column
+/// names come from the frontend and are spliced into SQL, so they must be checked
+/// against the schema first (`table` must already be validated).
+fn ensure_columns<'a>(
+    conn: &Connection,
+    table: &str,
+    columns: impl IntoIterator<Item = &'a String>,
+) -> Result<(), String> {
+    let mut stmt = conn
+        .prepare(&format!("PRAGMA table_info({})", table))
+        .map_err(|e| e.to_string())?;
+    let known: std::collections::HashSet<String> = stmt
+        .query_map([], |row| row.get::<_, String>(1))
+        .map_err(|e| e.to_string())?
+        .filter_map(Result::ok)
+        .collect();
+    match columns.into_iter().find(|c| !known.contains(*c)) {
+        Some(bad) => Err(format!("Unknown column: {}", bad)),
+        None => Ok(()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ensure_columns_rejects_names_that_are_not_columns() {
+        let conn = Connection::open_in_memory().unwrap();
+        crate::infra::db::migrate(&conn).unwrap();
+        let ok = ["key".to_string(), "value".to_string()];
+        assert!(ensure_columns(&conn, "app_settings", &ok).is_ok());
+        let injected = ["value = 'x'; DROP TABLE agents; --".to_string()];
+        assert!(ensure_columns(&conn, "app_settings", &injected).is_err());
     }
 }
