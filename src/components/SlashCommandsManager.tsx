@@ -195,6 +195,7 @@ export const SlashCommandsManager: React.FC<SlashCommandsManagerProps> = ({
         commandForm.description || undefined,
         commandForm.allowedTools,
         commandForm.scope === "project" ? projectPath : undefined,
+        editingCommand?.id,
       );
 
       // Track command creation

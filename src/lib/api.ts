@@ -1223,20 +1223,6 @@ export const api = {
   },
 
   /**
-   * Gets a single slash command by ID
-   * @param commandId - Unique identifier of the command
-   * @returns Promise resolving to the slash command
-   */
-  async slashCommandGet(commandId: string): Promise<SlashCommand> {
-    try {
-      return await apiCall<SlashCommand>("slash_command_get", { commandId });
-    } catch (error) {
-      console.error("Failed to get slash command:", error);
-      throw error;
-    }
-  },
-
-  /**
    * Creates or updates a slash command
    * @param scope - Command scope: "project" or "user"
    * @param name - Command name (without prefix)
@@ -1255,6 +1241,8 @@ export const api = {
     description: string | undefined,
     allowedTools: string[],
     projectPath?: string,
+    /** The id of the command being edited; its old file is removed if the name moved. */
+    previousId?: string,
   ): Promise<SlashCommand> {
     try {
       return await apiCall<SlashCommand>("slash_command_save", {
@@ -1265,6 +1253,7 @@ export const api = {
         description,
         allowedTools,
         projectPath,
+        previousId,
       });
     } catch (error) {
       console.error("Failed to save slash command:", error);

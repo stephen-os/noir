@@ -87,14 +87,13 @@ fn extract_command_info(file_path: &Path, base_path: &Path) -> Result<(String, O
         .strip_prefix(base_path)
         .context("Failed to get relative path")?;
 
-    // Remove .md extension
-    let path_without_ext = relative_path
-        .with_extension("")
-        .to_string_lossy()
-        .to_string();
-
-    // Split into components
-    let components: Vec<&str> = path_without_ext.split('/').collect();
+    // Folders are the namespace, the file (without .md) is the name. Path
+    // components, not a split on '/', so Windows paths work too.
+    let without_ext = relative_path.with_extension("");
+    let components: Vec<String> = without_ext
+        .components()
+        .map(|c| c.as_os_str().to_string_lossy().into_owned())
+        .collect();
 
     if components.is_empty() {
         return Err(anyhow::anyhow!("Invalid command path"));
@@ -308,27 +307,6 @@ pub async fn slash_commands_list(
     Ok(commands)
 }
 
-/// Get a single slash command by ID
-#[tauri::command]
-pub async fn slash_command_get(command_id: String) -> Result<SlashCommand, String> {
-    debug!("Getting slash command: {}", command_id);
-
-    // Parse the ID to determine scope and reconstruct file path
-    let parts: Vec<&str> = command_id.split('-').collect();
-    if parts.len() < 2 {
-        return Err("Invalid command ID".to_string());
-    }
-
-    // The actual implementation would need to reconstruct the path and reload the command
-    // For now, we'll list all commands and find the matching one
-    let commands = slash_commands_list(None).await?;
-
-    commands
-        .into_iter()
-        .find(|cmd| cmd.id == command_id)
-        .ok_or_else(|| format!("Command not found: {}", command_id))
-}
-
 /// Create or update a slash command
 #[tauri::command]
 pub async fn slash_command_save(
@@ -339,12 +317,20 @@ pub async fn slash_command_save(
     description: Option<String>,
     allowed_tools: Vec<String>,
     project_path: Option<String>,
+    previous_id: Option<String>,
 ) -> Result<SlashCommand, String> {
     info!("Saving slash command: {} in scope: {}", name, scope);
 
     // Validate inputs
     if name.is_empty() {
         return Err("Command name cannot be empty".to_string());
+    }
+    let mut parts =
+        std::iter::once(name.as_str()).chain(namespace.iter().flat_map(|ns| ns.split(':')));
+    if let Some(bad) = parts.find(|p| !is_valid_segment(p)) {
+        return Err(format!(
+            "Invalid command name or namespace part \"{bad}\": it can't be empty or `..`, or contain / \\ or :"
+        ));
     }
 
     if !["project", "user"].contains(&scope.as_str()) {
@@ -353,7 +339,7 @@ pub async fn slash_command_save(
 
     // Determine base directory
     let base_dir = if scope == "project" {
-        if let Some(proj_path) = project_path {
+        if let Some(proj_path) = project_path.clone() {
             PathBuf::from(proj_path).join(".claude").join("commands")
         } else {
             return Err("Project path required for project scope".to_string());
@@ -402,6 +388,24 @@ pub async fn slash_command_save(
     // Write file
     fs::write(&file_path, &full_content)
         .map_err(|e| format!("Failed to write command file: {}", e))?;
+
+    // Saved under a new name, namespace or scope: remove the old file so the
+    // command isn't left behind twice.
+    if let Some(prev) = previous_id {
+        let old = slash_commands_list(project_path)
+            .await?
+            .into_iter()
+            .find(|c| c.id == prev);
+        if let Some(old) =
+            old.filter(|c| !c.file_path.is_empty() && Path::new(&c.file_path) != file_path)
+        {
+            fs::remove_file(&old.file_path)
+                .map_err(|e| format!("Saved, but couldn't remove the old file: {}", e))?;
+            if let Some(parent) = Path::new(&old.file_path).parent() {
+                let _ = remove_empty_dirs(parent);
+            }
+        }
+    }
 
     // Load and return the saved command
     load_command_from_file(&file_path, &base_dir, &scope)
@@ -464,4 +468,36 @@ fn remove_empty_dirs(dir: &Path) -> Result<()> {
     }
 
     Ok(())
+}
+
+/// A command name or namespace part that stays a single folder or file name.
+fn is_valid_segment(s: &str) -> bool {
+    !s.is_empty() && s != "." && s != ".." && !s.contains(['/', '\\', ':'])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn namespaces_come_from_folders_on_windows_paths() {
+        let base = Path::new(r"C:\Users\x\.claude\commands");
+        let file = base.join("git").join("review").join("pr.md");
+        assert_eq!(
+            extract_command_info(&file, base).unwrap(),
+            ("pr".to_string(), Some("git:review".to_string()))
+        );
+        assert_eq!(
+            extract_command_info(&base.join("plain.md"), base).unwrap(),
+            ("plain".to_string(), None)
+        );
+    }
+
+    #[test]
+    fn segments_cannot_escape_the_commands_folder() {
+        assert!(is_valid_segment("review"));
+        for bad in ["", ".", "..", "a/b", r"a\b", "a:b"] {
+            assert!(!is_valid_segment(bad), "{bad:?} should be rejected");
+        }
+    }
 }
