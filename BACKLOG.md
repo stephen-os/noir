@@ -79,8 +79,12 @@ otherwise goes missing), it should drop off the Workspaces list rather than ling
 
 ### 5. Rename the in-app title to "Noir" (capital N) — ✅ done
 ✅ Titlebar, startup intro, floating widget, window titles, tray menu/tooltip, notification titles and the agent
-export dialog now say "Noir". Left lowercase on purpose: `productName` (renames `noir.exe` and the installer), the
-bundle `longDescription`, the `.noir.json` extension, storage keys, paths and console log tags. (commit `9f601b7`)
+export dialog now say "Noir". (commit `9f601b7`)
+✅ `productName` is now "Noir" too: the installer is `Noir_<version>_x64-setup.exe`, and the install folder,
+Start Menu entry and exe product name/description follow. The exe file stays `noir.exe` (Cargo name) and the
+`com.noir.app` identifier is unchanged, so app data carries over. Uninstall the old lowercase install before
+installing, since Windows treats noir/Noir as the same folder and registry key. (commit `072270f`) Still lowercase on purpose: the
+`.noir.json` extension, storage keys, paths and console log tags.
 Update the in-app representation of the name to **Noir**. The repo/folder stays `noir`; only the app's
 displayed name changes to the capitalized "Noir" (titlebar brand, window title, about/NFO, anywhere the name
 is shown to the user).
