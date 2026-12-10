@@ -126,7 +126,7 @@ export function WorkspacesManager({
       if (hiddenProjects.has(p.id)) onToggleHidden(p.id); // drop the now-stale hide
       notifyChanged();
     } catch (e) {
-      window.alert(`Failed to delete history: ${e}`);
+      window.alert(`Failed to delete history: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       markBusy(p.id, false);
     }
@@ -139,7 +139,7 @@ export function WorkspacesManager({
       setSessions((prev) => ({ ...prev, [p.id]: (prev[p.id] || []).filter((x) => x.id !== s.id) }));
       notifyChanged();
     } catch (e) {
-      window.alert(`Failed to delete conversation: ${e}`);
+      window.alert(`Failed to delete conversation: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       markBusy(s.id, false);
     }

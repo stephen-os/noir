@@ -219,6 +219,7 @@ export const HooksEditor: React.FC<HooksEditorProps> = ({
           console.error("Failed to load hooks configuration:", err);
           setLoadError(err instanceof Error ? err.message : "Failed to load hooks configuration");
           setHooks({});
+          setHasUnsavedChanges(false);
         })
         .finally(() => {
           setIsLoading(false);
