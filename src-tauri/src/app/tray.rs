@@ -3,10 +3,12 @@
 
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{App, Emitter, Manager};
+use tauri::{App, Manager};
+use tauri_specta::Event;
 
 use super::window::{show_main_window, toggle_floating_window};
 use crate::commands::status::StatusState;
+use crate::events::TrayFocusAgent;
 
 pub const TRAY_ID: &str = "main-tray";
 
@@ -50,7 +52,7 @@ pub fn build(app: &App) -> tauri::Result<()> {
                         .ok()
                         .and_then(|m| m.iter().find(|(_, &v)| v).map(|(k, _)| k.clone()));
                     if let Some(aid) = aid {
-                        let _ = app.emit("tray:focus-needs-you", aid);
+                        let _ = TrayFocusAgent(aid).emit(app);
                     }
                 }
             }

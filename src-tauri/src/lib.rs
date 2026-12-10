@@ -4,6 +4,7 @@ mod app;
 mod commands;
 mod domain;
 mod error;
+mod events;
 mod infra;
 mod process;
 
@@ -44,18 +45,24 @@ use commands::usage::{get_session_stats, get_usage_by_date_range, get_usage_stat
 pub fn run() {
     env_logger::init();
 
+    let bindings = bindings();
+
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_notification::init())
-        .setup(app::setup)
-        .invoke_handler(bindings().invoke_handler())
+        .invoke_handler(bindings.invoke_handler())
+        .setup(move |app| {
+            bindings.mount_events(app)?;
+            app::setup(app)
+        })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
 
-/// Every command the frontend can call. This one list registers them with Tauri
-/// (`run`) and generates their typed TypeScript bindings (`export_bindings`, into
+/// Every command the frontend can call and every event the backend broadcasts.
+/// This one list registers them with Tauri (`run`) and generates their typed
+/// TypeScript bindings (`export_bindings`, into
 /// `src/platform/ipc/bindings.ts`; docs/architecture.md D5).
 fn bindings() -> tauri_specta::Builder<tauri::Wry> {
     tauri_specta::Builder::<tauri::Wry>::new()
@@ -140,6 +147,12 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             toggle_floating,
             // Screenshot snip
             capture_snip,
+        ])
+        .events(tauri_specta::collect_events![
+            events::StatusUpdate,
+            events::AgentAttention,
+            events::AgentSession,
+            events::TrayFocusAgent,
         ])
         // Ids, token counts and millisecond timestamps all fit in a JS number.
         .dangerously_cast_bigints_to_number()

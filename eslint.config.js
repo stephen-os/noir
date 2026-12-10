@@ -115,6 +115,7 @@ export default defineConfig(
   { files: ["src/**/*.{ts,tsx}"], ...projectRules },
   {
     files: NEW_LAYERS,
+    ignores: ["src/platform/storage.ts"],
     rules: {
       "no-restricted-globals": [
         "error",

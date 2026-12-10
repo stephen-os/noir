@@ -160,6 +160,14 @@ export const commands = {
 	captureSnip: (options?: InvokeOptions) => __TAURI_INVOKE<string>("capture_snip", undefined, options),
 };
 
+/** Events */
+export const events = {
+	agentAttention: makeEvent<AgentAttention, AgentAttention>("agent:attention"),
+	agentSession: makeEvent<AgentSession, AgentSession>("agent:session"),
+	statusUpdate: makeEvent<StatusUpdate, StatusUpdate>("status:update"),
+	trayFocusNeedsYou: makeEvent<TrayFocusAgent, TrayFocusAgent>("tray:focus-needs-you"),
+};
+
 /** Built-in Tauri events */
 export const tauriEvents = {
 	/** A window was resized. Payload: the new inner size, in physical pixels. */
@@ -220,6 +228,12 @@ export type Agent = {
 	updated_at: string,
 };
 
+/**  An agent card started or stopped waiting for the user. */
+export type AgentAttention = {
+	agentId: string,
+	needs: boolean,
+};
+
 export type AgentInfo = {
 	id: string,
 	name: string,
@@ -240,6 +254,12 @@ export type AgentRun = {
 	process_started_at?: string | null,
 	created_at: string,
 	completed_at?: string | null,
+};
+
+/**  The Claude session running in an agent card, so the card can resume it later. */
+export type AgentSession = {
+	agentId: string,
+	sessionId: string,
 };
 
 export type AgentState = "active" | "idle";
@@ -461,6 +481,9 @@ export type SlashCommand = {
 	accepts_arguments: boolean,
 };
 
+/**  The session-status snapshot: sent when it changes and on every periodic scan. */
+export type StatusUpdate = SessionStatus[];
+
 /**  Represents a page of table data */
 export type TableData = {
 	table_name: string,
@@ -488,6 +511,9 @@ export type TerminalEvent =
 { kind: "data"; data: string } | 
 /**  The process exited. */
 { kind: "exit" };
+
+/**  The tray's "Go to a waiting agent": the id of the card to show. */
+export type TrayFocusAgent = string;
 
 export type UsageStats = {
 	total_cost: number | null,

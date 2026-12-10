@@ -6,7 +6,7 @@ import "@xterm/xterm/css/xterm.css";
 import "@/assets/terminal.css";
 import { noirTerminalOptions } from "@/lib/terminalTheme";
 import { logError } from "@/lib/logError";
-import { commands, type TerminalEvent } from "@/platform/ipc/bindings";
+import { ipc, type TerminalEvent } from "@/platform/ipc";
 
 interface TerminalPaneProps {
   /** Stable backend PTY id. Generated if omitted. Pass it to address the PTY (e.g. to inject text). */
@@ -87,7 +87,7 @@ export function TerminalPane({
           navigator.clipboard
             ?.readText?.()
             .then((t) => {
-              if (t) commands.terminalWrite(id, t).catch(() => {});
+              if (t) ipc.terminalWrite(id, t).catch(() => {});
             })
             .catch(() => {});
           return false;
@@ -108,7 +108,7 @@ export function TerminalPane({
         onExit?.();
       }
     };
-    commands
+    ipc
       .terminalCreate(
         id,
         cwd ?? null,
@@ -123,10 +123,10 @@ export function TerminalPane({
       .catch((e) => term.write(`\r\n\x1b[31mfailed to start terminal: ${e}\x1b[0m\r\n`));
 
     const onData = term.onData((data) => {
-      commands.terminalWrite(id, data).catch(() => {});
+      ipc.terminalWrite(id, data).catch(() => {});
     });
     const onResize = term.onResize(({ cols, rows }) => {
-      commands.terminalResize(id, rows, cols).catch(() => {});
+      ipc.terminalResize(id, rows, cols).catch(() => {});
     });
 
     const ro = new ResizeObserver(() => {
@@ -143,7 +143,7 @@ export function TerminalPane({
       ro.disconnect();
       onData.dispose();
       onResize.dispose();
-      commands.terminalClose(id).catch(logError("terminal_close"));
+      ipc.terminalClose(id).catch(logError("terminal_close"));
       term.dispose();
       termRef.current = null;
       fitRef.current = null;

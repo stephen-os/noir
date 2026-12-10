@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { toError } from "@/platform/ipc";
 
 /**
  * The single entry point api.ts uses to reach the Rust backend. Commands reject
@@ -7,6 +8,6 @@ import { invoke } from "@tauri-apps/api/core";
  */
 export function apiCall<T>(command: string, params?: Record<string, unknown>): Promise<T> {
   return invoke<T>(command, params).catch((e: unknown) => {
-    throw e instanceof Error ? e : new Error(String(e));
+    throw toError(e);
   });
 }

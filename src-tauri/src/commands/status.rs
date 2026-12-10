@@ -13,9 +13,11 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Manager, State};
+use tauri_specta::Event;
 
 use crate::domain::prefs::{NotificationPrefs, SharedPrefs};
+use crate::events::{AgentAttention, AgentSession, StatusUpdate};
 use crate::infra::paths;
 
 const ACTIVE_WINDOW_MS: u64 = 15_000;
@@ -298,8 +300,7 @@ pub fn spawn_status_watcher(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         loop {
             if let Some(state) = app.try_state::<StatusState>() {
-                let snapshot = snapshot(&state).await;
-                let _ = app.emit("status:update", &snapshot);
+                let _ = StatusUpdate(snapshot(&state).await).emit(&app);
             }
             tokio::time::sleep(Duration::from_secs(SCAN_INTERVAL_SECS)).await;
         }
@@ -411,17 +412,19 @@ pub fn spawn_hook_watcher(app: AppHandle) {
             };
 
             for (aid, sid) in &session_links {
-                let _ = app.emit(
-                    "agent:session",
-                    serde_json::json!({ "agentId": aid, "sessionId": sid }),
-                );
+                let _ = AgentSession {
+                    agent_id: aid.clone(),
+                    session_id: sid.clone(),
+                }
+                .emit(&app);
             }
 
             for (aid, needs) in &agent_events {
-                let _ = app.emit(
-                    "agent:attention",
-                    serde_json::json!({ "agentId": aid, "needs": needs }),
-                );
+                let _ = AgentAttention {
+                    agent_id: aid.clone(),
+                    needs: *needs,
+                }
+                .emit(&app);
                 if *needs && prefs.notify_on_attention {
                     let _ = app
                         .notification()
@@ -453,8 +456,7 @@ pub fn spawn_hook_watcher(app: AppHandle) {
             }
 
             if session_changed {
-                let snapshot = snapshot(&state).await;
-                let _ = app.emit("status:update", &snapshot);
+                let _ = StatusUpdate(snapshot(&state).await).emit(&app);
             }
         }
     });
