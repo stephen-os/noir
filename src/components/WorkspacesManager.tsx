@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Plus,
   Folder,
@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { api, type Project, type Session } from "@/lib/api";
+import { useLiveProjects } from "@/hooks/useLiveProjects";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -48,6 +49,17 @@ function synthProject(path: string): Project {
 
 const notifyChanged = () => window.dispatchEvent(new Event("noir:projects-changed"));
 
+function MissingBadge() {
+  return (
+    <span
+      className="text-[10px] text-amber-400 px-1.5 py-0.5 rounded bg-amber-400/10"
+      title="This folder no longer exists on disk"
+    >
+      folder missing
+    </span>
+  );
+}
+
 /** A destructive action awaiting confirmation in the dialog. */
 type Pending = { title: string; body: string; confirmLabel: string; run: () => void };
 
@@ -57,6 +69,8 @@ type Pending = { title: string; body: string; confirmLabel: string; run: () => v
  * from the rail (picked folders drop entirely, history projects hide — their
  * transcripts are untouched), permanently delete a project's history, or expand
  * a project and delete individual sessions. Destructive actions confirm first.
+ * Rows whose folder no longer exists on disk are marked "folder missing" and
+ * can't be opened, but their history can still be deleted.
  */
 export function WorkspacesManager({
   extraWorkspaces,
@@ -66,22 +80,12 @@ export function WorkspacesManager({
   onToggleHidden,
   onOpen,
 }: Props) {
-  const [projects, setProjects] = useState<Project[]>([]);
+  const { projects, missing } = useLiveProjects(extraWorkspaces);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [sessions, setSessions] = useState<Record<string, Session[]>>({});
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [busy, setBusy] = useState<Set<string>>(new Set());
   const [pending, setPending] = useState<Pending | null>(null);
-
-  const refresh = useCallback(() => {
-    api.listProjects().then(setProjects).catch(() => setProjects([]));
-  }, []);
-
-  useEffect(() => {
-    refresh();
-    window.addEventListener("noir:projects-changed", refresh);
-    return () => window.removeEventListener("noir:projects-changed", refresh);
-  }, [refresh]);
 
   const markBusy = (id: string, on: boolean) =>
     setBusy((s) => {
@@ -202,14 +206,16 @@ export function WorkspacesManager({
               <div className="truncate text-sm">{baseName(path)}</div>
               <div className="truncate text-[11px] text-muted-foreground">{path}</div>
             </div>
+            {missing.has(path) && <MissingBadge />}
             <span className="text-[10px] text-muted-foreground px-1.5 py-0.5 rounded bg-white/5">
               no history
             </span>
             <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100">
               <button
                 onClick={() => onOpen(synthProject(path))}
-                title="Open in Code"
-                className="p-1 rounded hover:bg-white/10 text-muted-foreground hover:text-foreground"
+                disabled={missing.has(path)}
+                title={missing.has(path) ? "Folder no longer exists" : "Open in Code"}
+                className="p-1 rounded hover:bg-white/10 text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:pointer-events-none"
               >
                 <ArrowRight size={14} />
               </button>
@@ -230,6 +236,7 @@ export function WorkspacesManager({
           const isHidden = hiddenProjects.has(p.id);
           const ss = sessions[p.id] || [];
           const isBusy = busy.has(p.id);
+          const isMissing = missing.has(p.path);
           return (
             <div key={p.id}>
               <div
@@ -256,6 +263,7 @@ export function WorkspacesManager({
                 <span className="text-[10px] text-muted-foreground">
                   {p.sessions.length} session{p.sessions.length === 1 ? "" : "s"}
                 </span>
+                {isMissing && <MissingBadge />}
                 {isHidden && (
                   <span className="text-[10px] text-muted-foreground px-1.5 py-0.5 rounded bg-white/5">
                     hidden
@@ -264,8 +272,9 @@ export function WorkspacesManager({
                 <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100">
                   <button
                     onClick={() => onOpen(p)}
-                    title="Open in Code"
-                    className="p-1 rounded hover:bg-white/10 text-muted-foreground hover:text-foreground"
+                    disabled={isMissing}
+                    title={isMissing ? "Folder no longer exists" : "Open in Code"}
+                    className="p-1 rounded hover:bg-white/10 text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:pointer-events-none"
                   >
                     <ArrowRight size={14} />
                   </button>

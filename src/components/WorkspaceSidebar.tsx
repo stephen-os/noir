@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { api, type Project, type Session } from "@/lib/api";
+import { useLiveProjects } from "@/hooks/useLiveProjects";
 
 interface Props {
   activePath?: string;
@@ -72,9 +73,7 @@ export function WorkspaceSidebar({
   onOpenTerminal,
   onResumeInTerminal,
 }: Props) {
-  const [projects, setProjects] = useState<Project[]>([]);
-  /** paths checked and found not to exist on disk (deleted/moved folders) */
-  const [missing, setMissing] = useState<Set<string>>(new Set());
+  const { projects, missing } = useLiveProjects(extraWorkspaces);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [sessions, setSessions] = useState<Record<string, Session[]>>({});
   const [loadingId, setLoadingId] = useState<string | null>(null);
@@ -83,44 +82,6 @@ export function WorkspaceSidebar({
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
-
-  // Live view: re-read projects every few seconds and on focus (skipped while
-  // the window is hidden), so new projects appear and the folder check below
-  // re-runs.
-  useEffect(() => {
-    const refresh = () => {
-      if (document.hidden) return;
-      api.listProjects().then(setProjects).catch(() => setProjects([]));
-    };
-    refresh();
-    const timer = setInterval(refresh, 5000);
-    window.addEventListener("focus", refresh);
-    // Deletes/changes from the Workspaces tab ask the rail to re-read.
-    window.addEventListener("noir:projects-changed", refresh);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener("focus", refresh);
-      window.removeEventListener("noir:projects-changed", refresh);
-    };
-  }, []);
-
-  // Rows whose folder no longer exists drop off; they come back if the folder
-  // does. Nothing is deleted (history, pins and picked folders are kept).
-  useEffect(() => {
-    const paths = [...projects.map((p) => p.path), ...(extraWorkspaces ?? [])];
-    let stale = false;
-    api
-      .existingDirs(paths)
-      .then((found) => {
-        if (stale) return;
-        const ok = new Set(found);
-        setMissing(new Set(paths.filter((p) => !ok.has(p))));
-      })
-      .catch(() => {});
-    return () => {
-      stale = true;
-    };
-  }, [projects, extraWorkspaces]);
 
   useEffect(() => {
     try {
