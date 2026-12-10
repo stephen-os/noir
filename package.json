@@ -10,7 +10,7 @@
     "prebuild": "",
     "preview": "vite preview",
     "tauri": "tauri",
-    "check": "tsc --noEmit && cd src-tauri && cargo check",
+    "check": "tsc --noEmit && eslint . && vitest run && cd src-tauri && cargo check && cargo test",
     "lint": "eslint .",
     "test": "vitest run",
     "format": "prettier --write .",

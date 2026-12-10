@@ -29,12 +29,18 @@ npm install
 npm run build        # tsc + vite build into dist/ — REQUIRED before tauri dev
 npm run tauri dev    # runs the app; loads the *built* dist/ (no devUrl, no HMR)
 npm run tauri build  # NSIS installer -> src-tauri/target/release/bundle/nsis/
-npm run check        # tsc --noEmit && cargo check (in src-tauri)
-cd src-tauri; cargo test   # Rust unit tests (currently only in commands/claude.rs)
+npm run check        # tsc + eslint + vitest + cargo check + cargo test: run before committing
+npm test             # Vitest unit tests (*.test.ts next to the code)
+npm run lint         # ESLint; encodes the architecture rules (see eslint.config.js)
+npm run format       # Prettier (frontend); `cargo fmt` in src-tauri for Rust
+cd src-tauri; cargo test   # Rust unit tests only
 ```
 
 - After changing UI code, re-run `npm run build`. The Rust side rebuilds on `tauri dev`.
-- There is no frontend test framework.
+- The frontend is being re-architected (BACKLOG #12, `docs/architecture.md`). New code goes in
+  `src/app`, `src/views`, `src/features`, `src/shared` or `src/platform`, where lint rules are errors;
+  the legacy folders only warn until they're migrated.
+- Manual checks in the VM: `docs/smoke-checklist.md`.
 - Version bump: `scripts/bump-version.sh <version>` (bash). Version lives in `package.json`, `src-tauri/tauri.conf.json`, and `Cargo.toml`.
 
 ## Architecture map
