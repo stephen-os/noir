@@ -1,7 +1,7 @@
 # Noir architecture proposal
 
 > **Status:** draft v0.3, pass 2 of 3 · 2026-12-09 · based on commit `1042c9f`
-> The rewrite itself hasn't started. Decisions **[D1]**–**[D11]** were accepted on 2026-12-09 (§6), and the D11 defect fixes are done. Pass 2 (§10–§14) adds decisions **[P1]**–**[P6]**, also accepted on 2026-12-09. Next: Phase 0 (§13).
+> The rewrite itself hasn't started. Decisions **[D1]**–**[D11]** were accepted on 2026-12-09 (§6), and the D11 defect fixes are done. Pass 2 (§10–§14) adds decisions **[P1]**–**[P6]**, also accepted on 2026-12-09. Phase 0 (guardrails) is done; next is Phase 1 (§13).
 > The raw survey this draft is based on, with file:line references, is in [`architecture-survey/`](architecture-survey/). It's a snapshot and will go stale as the code changes.
 
 **The three passes**

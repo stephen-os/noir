@@ -145,8 +145,11 @@ Re-architect the app so each top-nav view is a short composition of well-abstrac
 accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw survey behind it is in
 `docs/architecture-survey/`. Three passes:
 - ✅ Pass 1: diagnosis, principles, target structure, decisions, Code view worked example (commit `31d7edc`).
-- Pass 2: map every view and backend module to the target, and set the migration order.
+- ✅ Pass 2: every view and backend module mapped to the target, migration order set; P1–P6 accepted (commits `db51623`, `cc0235b`).
 - Pass 3: line-by-line review of each view against the design, done as part of its migration.
+- ✅ Phase 0, guardrails: ESLint with the architecture rules, Vitest (first 21 tests), Prettier + rustfmt passes,
+  `npm run check` = tsc + lint + tests + cargo check + cargo test, smoke checklist (commits `70b0574`..`b48e2cc`).
+- Next: Phase 1 (backend), see `docs/architecture.md` §13.
 
 The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded into pass 3.
 
