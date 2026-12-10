@@ -17,11 +17,14 @@ use commands::agents::{
     list_agent_runs_with_metrics, list_agents, list_claude_installations, list_running_sessions,
     load_agent_session_history, set_claude_binary_path, stream_session_output, update_agent,
 };
-use commands::claude::{
-    get_claude_settings, get_hooks_config, list_directory_contents, read_claude_md_file,
-    save_claude_md_file, save_claude_settings, search_files, update_hooks_config,
+use commands::claude_files::{
+    list_directory_contents, read_claude_md_file, save_claude_md_file, search_files,
 };
-use commands::hooks::{install_status_hooks, status_hooks_installed, uninstall_status_hooks};
+use commands::claude_settings::{get_claude_settings, save_claude_settings};
+use commands::hooks::{
+    get_hooks_config, install_status_hooks, status_hooks_installed, uninstall_status_hooks,
+    update_hooks_config,
+};
 use commands::mcp::{
     mcp_add, mcp_add_from_claude_desktop, mcp_add_json, mcp_get, mcp_get_server_status, mcp_list,
     mcp_read_project_config, mcp_remove, mcp_reset_project_choices, mcp_save_project_config,

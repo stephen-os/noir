@@ -1,18 +1,9 @@
 //! Commands for `~/.claude` projects and their sessions. File work runs on the
 //! blocking pool so it never stalls the async runtime.
 
+use super::blocking;
 use crate::domain::projects::{self, Project, Session};
 use crate::infra::paths;
-
-/// Runs blocking file work off the async runtime.
-async fn blocking<T: Send + 'static>(
-    doing: &str,
-    work: impl FnOnce() -> Result<T, String> + Send + 'static,
-) -> Result<T, String> {
-    tokio::task::spawn_blocking(work)
-        .await
-        .map_err(|e| format!("Failed to {doing}: {e}"))?
-}
 
 /// Gets the user's home directory path
 #[tauri::command]
