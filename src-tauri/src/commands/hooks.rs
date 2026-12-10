@@ -29,7 +29,7 @@ if ($payload) {
 
 const HOOK_EVENTS: [&str; 4] = ["Notification", "Stop", "SubagentStop", "UserPromptSubmit"];
 
-fn is_noir_group(group: &Value) -> bool {
+pub(crate) fn is_noir_group(group: &Value) -> bool {
     group
         .get("hooks")
         .and_then(|h| h.as_array())

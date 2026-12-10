@@ -72,12 +72,39 @@ interface HooksEditorProps {
 
 interface EditableHookCommand extends HookCommand {
   id: string;
+  /** For non-tool events: the matcher of the group this command came from. */
+  matcher?: string;
 }
 
 interface EditableHookMatcher extends Omit<HookMatcher, 'hooks'> {
   id: string;
   hooks: EditableHookCommand[];
   expanded?: boolean;
+}
+
+/**
+ * Flattens a non-tool event's matcher groups into the editor's command list,
+ * keeping each group's matcher. Legacy flat command entries are accepted too.
+ */
+function toEditableCommands(groups: unknown): EditableHookCommand[] {
+  if (!Array.isArray(groups)) return [];
+  return groups.flatMap((group: any) =>
+    Array.isArray(group?.hooks)
+      ? group.hooks.map((hook: HookCommand) => ({
+          ...hook,
+          ...(group.matcher ? { matcher: group.matcher } : {}),
+          id: HooksManager.generateId(),
+        }))
+      : [{ ...group, id: HooksManager.generateId() }]
+  );
+}
+
+/** Writes each command back as its own matcher group, the shape Claude Code expects. */
+function toHookGroups(commands: EditableHookCommand[]): HookMatcher[] {
+  return commands.map(({ id, matcher, ...hook }) => ({
+    ...(matcher ? { matcher } : {}),
+    hooks: [hook],
+  }));
 }
 
 const EVENT_INFO: Record<HookEvent, { label: string; description: string; icon: React.ReactNode }> = {
@@ -166,13 +193,7 @@ export const HooksEditor: React.FC<HooksEditorProps> = ({
     
     // Initialize direct events
     directEvents.forEach(event => {
-      const commands = hooks?.[event] as HookCommand[] | undefined;
-      if (commands && Array.isArray(commands)) {
-        result[event] = commands.map(hook => ({
-          ...hook,
-          id: HooksManager.generateId()
-        }));
-      }
+      result[event] = toEditableCommands(hooks?.[event]);
     });
     
     return result;
@@ -236,13 +257,7 @@ export const HooksEditor: React.FC<HooksEditorProps> = ({
     
     // Initialize direct events
     directEvents.forEach(event => {
-      const commands = hooks?.[event] as HookCommand[] | undefined;
-      if (commands && Array.isArray(commands)) {
-        result[event] = commands.map(hook => ({
-          ...hook,
-          id: HooksManager.generateId()
-        }));
-      }
+      result[event] = toEditableCommands(hooks?.[event]);
     });
     
     setEditableHooks(result);
@@ -264,23 +279,15 @@ export const HooksEditor: React.FC<HooksEditorProps> = ({
       const getHooks = () => {
         const newHooks: HooksConfiguration = {};
         
-        // Handle matcher events
+        // Every managed event is sent, even when empty, so deletions are saved
         matcherEvents.forEach(event => {
-          const matchers = editableHooks[event];
-          if (matchers.length > 0) {
-            newHooks[event] = matchers.map(({ id, expanded, ...matcher }) => ({
-              ...matcher,
-              hooks: matcher.hooks.map(({ id, ...hook }) => hook)
-            }));
-          }
+          newHooks[event] = editableHooks[event].map(({ id, expanded, ...matcher }) => ({
+            ...matcher,
+            hooks: matcher.hooks.map(({ id, ...hook }) => hook)
+          }));
         });
-        
-        // Handle direct events
         directEvents.forEach(event => {
-          const commands = editableHooks[event];
-          if (commands.length > 0) {
-            newHooks[event] = commands.map(({ id, ...hook }) => hook);
-          }
+          newHooks[event] = toHookGroups(editableHooks[event]);
         });
         
         return newHooks;
@@ -298,23 +305,15 @@ export const HooksEditor: React.FC<HooksEditorProps> = ({
     
     const newHooks: HooksConfiguration = {};
     
-    // Handle matcher events
+    // Every managed event is sent, even when empty, so deletions are saved
     matcherEvents.forEach(event => {
-      const matchers = editableHooks[event];
-      if (matchers.length > 0) {
-        newHooks[event] = matchers.map(({ id, expanded, ...matcher }) => ({
-          ...matcher,
-          hooks: matcher.hooks.map(({ id, ...hook }) => hook)
-        }));
-      }
+      newHooks[event] = editableHooks[event].map(({ id, expanded, ...matcher }) => ({
+        ...matcher,
+        hooks: matcher.hooks.map(({ id, ...hook }) => hook)
+      }));
     });
-    
-    // Handle direct events
     directEvents.forEach(event => {
-      const commands = editableHooks[event];
-      if (commands.length > 0) {
-        newHooks[event] = commands.map(({ id, ...hook }) => hook);
-      }
+      newHooks[event] = toHookGroups(editableHooks[event]);
     });
     
     try {

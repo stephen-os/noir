@@ -13,12 +13,13 @@ export interface HookMatcher {
   hooks: HookCommand[];
 }
 
+/** Every event is a list of matcher groups; `matcher` is optional for non-tool events. */
 export interface HooksConfiguration {
   PreToolUse?: HookMatcher[];
   PostToolUse?: HookMatcher[];
-  Notification?: HookCommand[];
-  Stop?: HookCommand[];
-  SubagentStop?: HookCommand[];
+  Notification?: HookMatcher[];
+  Stop?: HookMatcher[];
+  SubagentStop?: HookMatcher[];
 }
 
 export type HookEvent = keyof HooksConfiguration;

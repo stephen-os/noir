@@ -9,6 +9,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::process::{Child, Command};
 use tokio::sync::Mutex;
+use super::hooks::is_noir_group;
 
 /// Global state to track current Claude process
 pub struct ClaudeProcessState {
@@ -2043,11 +2044,43 @@ pub async fn get_hooks_config(
         .unwrap_or(serde_json::json!({})))
 }
 
+/// Merges the events the hooks editor sends into the existing `hooks` object.
+/// Events it doesn't send are kept, an event left with no groups is removed, and
+/// noir's own status-hook groups stay exactly as they are on disk (the Dashboard
+/// toggle owns them).
+fn merge_hooks_config(
+    existing: Option<&serde_json::Value>,
+    incoming: serde_json::Map<String, serde_json::Value>,
+) -> serde_json::Value {
+    let mut merged = existing
+        .and_then(|h| h.as_object())
+        .cloned()
+        .unwrap_or_default();
+    for (event, groups) in incoming {
+        let noir_groups: Vec<serde_json::Value> = merged
+            .get(&event)
+            .and_then(|g| g.as_array())
+            .map(|gs| gs.iter().filter(|g| is_noir_group(g)).cloned().collect())
+            .unwrap_or_default();
+        let mut next: Vec<serde_json::Value> = groups
+            .as_array()
+            .map(|gs| gs.iter().filter(|g| !is_noir_group(g)).cloned().collect())
+            .unwrap_or_default();
+        next.extend(noir_groups);
+        if next.is_empty() {
+            merged.remove(&event);
+        } else {
+            merged.insert(event, serde_json::Value::Array(next));
+        }
+    }
+    serde_json::Value::Object(merged)
+}
+
 /// Updates hooks configuration in settings at specified scope
 #[tauri::command]
 pub async fn update_hooks_config(
     scope: String,
-    hooks: serde_json::Value,
+    hooks: serde_json::Map<String, serde_json::Value>,
     project_path: Option<String>,
 ) -> Result<String, String> {
     log::info!(
@@ -2086,8 +2119,11 @@ pub async fn update_hooks_config(
         serde_json::json!({})
     };
 
-    // Update hooks section
-    settings["hooks"] = hooks;
+    let obj = settings
+        .as_object_mut()
+        .ok_or("Settings file is not a JSON object")?;
+    let merged = merge_hooks_config(obj.get("hooks"), hooks);
+    obj.insert("hooks".to_string(), merged);
 
     // Write back with pretty formatting
     let json_string = serde_json::to_string_pretty(&settings)
@@ -2185,6 +2221,62 @@ mod tests {
         let mut s = json!({});
         merge_settings_patch(&mut s, patch(json!({ "permissions": { "allow": ["Read"] } }))).unwrap();
         assert_eq!(s, json!({ "permissions": { "allow": ["Read"] } }));
+    }
+
+    fn noir_group(event: &str) -> serde_json::Value {
+        json!({ "hooks": [{ "type": "command",
+            "command": format!("powershell -File C:/Users/x/.noir/hooks/noir-hook.ps1 {}", event) }] })
+    }
+
+    fn user_group(cmd: &str) -> serde_json::Value {
+        json!({ "hooks": [{ "type": "command", "command": cmd }] })
+    }
+
+    #[test]
+    fn hooks_merge_keeps_events_the_editor_does_not_send() {
+        let existing = json!({
+            "UserPromptSubmit": [noir_group("UserPromptSubmit")],
+            "SessionStart": [user_group("echo hi")],
+            "Stop": [user_group("old")]
+        });
+        let merged = merge_hooks_config(Some(&existing), patch(json!({ "Stop": [user_group("new")] })));
+        assert_eq!(merged["UserPromptSubmit"], json!([noir_group("UserPromptSubmit")]));
+        assert_eq!(merged["SessionStart"], json!([user_group("echo hi")]));
+        assert_eq!(merged["Stop"], json!([user_group("new")]));
+    }
+
+    #[test]
+    fn hooks_merge_keeps_noir_groups_the_editor_dropped() {
+        let existing = json!({ "Stop": [user_group("mine"), noir_group("Stop")] });
+        let merged = merge_hooks_config(Some(&existing), patch(json!({ "Stop": [] })));
+        assert_eq!(merged["Stop"], json!([noir_group("Stop")]));
+    }
+
+    #[test]
+    fn hooks_merge_does_not_duplicate_noir_groups_sent_back() {
+        let existing = json!({ "Stop": [noir_group("Stop")] });
+        let merged = merge_hooks_config(
+            Some(&existing),
+            patch(json!({ "Stop": [user_group("mine"), noir_group("Stop")] })),
+        );
+        assert_eq!(merged["Stop"], json!([user_group("mine"), noir_group("Stop")]));
+    }
+
+    #[test]
+    fn hooks_merge_does_not_resurrect_uninstalled_noir_groups() {
+        let existing = json!({ "Stop": [user_group("mine")] });
+        let merged = merge_hooks_config(
+            Some(&existing),
+            patch(json!({ "Stop": [user_group("mine"), noir_group("Stop")] })),
+        );
+        assert_eq!(merged["Stop"], json!([user_group("mine")]));
+    }
+
+    #[test]
+    fn hooks_merge_removes_events_left_empty() {
+        let existing = json!({ "PreToolUse": [user_group("x")], "Stop": [user_group("y")] });
+        let merged = merge_hooks_config(Some(&existing), patch(json!({ "PreToolUse": [] })));
+        assert_eq!(merged, json!({ "Stop": [user_group("y")] }));
     }
 
     #[test]

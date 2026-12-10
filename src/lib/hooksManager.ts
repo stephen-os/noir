@@ -8,7 +8,6 @@ import {
   HookValidationResult,
   HookValidationError,
   HookValidationWarning,
-  HookCommand,
 } from '@/types/hooks';
 
 export class HooksManager {
@@ -52,21 +51,21 @@ export class HooksManager {
     // Merge events without matchers
     for (const event of directEvents) {
       // Combine all hooks from all levels (local takes precedence)
-      const hooks: HookCommand[] = [];
+      const hooks: HookMatcher[] = [];
       
       // Add user hooks
       if (user[event]) {
-        hooks.push(...(user[event] as HookCommand[]));
+        hooks.push(...(user[event] as HookMatcher[]));
       }
       
       // Add project hooks
       if (project[event]) {
-        hooks.push(...(project[event] as HookCommand[]));
+        hooks.push(...(project[event] as HookMatcher[]));
       }
       
       // Add local hooks (highest priority)
       if (local[event]) {
-        hooks.push(...(local[event] as HookCommand[]));
+        hooks.push(...(local[event] as HookMatcher[]));
       }
       
       if (hooks.length > 0) {
@@ -115,14 +114,10 @@ export class HooksManager {
       return { valid: true, errors, warnings };
     }
 
-    // Events with matchers
-    const matcherEvents = ['PreToolUse', 'PostToolUse'] as const;
-    
-    // Events without matchers
-    const directEvents = ['Notification', 'Stop', 'SubagentStop'] as const;
+    // Every event is a list of matcher groups
+    const events = ['PreToolUse', 'PostToolUse', 'Notification', 'Stop', 'SubagentStop'] as const;
 
-    // Validate events with matchers
-    for (const event of matcherEvents) {
+    for (const event of events) {
       const matchers = hooks[event];
       if (!matchers || !Array.isArray(matchers)) continue;
 
@@ -161,29 +156,6 @@ export class HooksManager {
             })));
           }
         }
-      }
-    }
-
-    // Validate events without matchers
-    for (const event of directEvents) {
-      const directHooks = hooks[event];
-      if (!directHooks || !Array.isArray(directHooks)) continue;
-
-      for (const hook of directHooks) {
-        if (!hook.command || !hook.command.trim()) {
-          errors.push({
-            event,
-            message: 'Empty command'
-          });
-        }
-
-        // Check for dangerous patterns
-        const dangers = this.checkDangerousPatterns(hook.command || '');
-        warnings.push(...dangers.map(d => ({
-          event,
-          command: hook.command || '',
-          message: d
-        })));
       }
     }
 
