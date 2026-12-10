@@ -1,7 +1,7 @@
 # Noir architecture proposal
 
 > **Status:** draft v0.3, pass 2 of 3 · 2026-12-09 · based on commit `1042c9f`
-> The rewrite itself hasn't started. Decisions **[D1]**–**[D11]** were accepted on 2026-12-09 (§6), and the D11 defect fixes are done. Pass 2 (§10–§14) adds decisions **[P1]**–**[P6]**, also accepted on 2026-12-09. Phase 0 (guardrails) and Phase 1 (backend) are done; next is Phase 2 (§13).
+> Decisions **[D1]**–**[D11]** were accepted on 2026-12-09 (§6), and the D11 defect fixes are done. Pass 2 (§10–§14) adds decisions **[P1]**–**[P6]**, also accepted on 2026-12-09. Phases 0–2 (guardrails, backend, frontend platform and shell) are done; next is Phase 3 (§13), which needs the navigation regroup decision (P6) before it reaches Dashboard and Settings.
 > The raw survey this draft is based on, with file:line references, is in [`architecture-survey/`](architecture-survey/). It's a snapshot and will go stale as the code changes.
 
 **The three passes**
@@ -1163,7 +1163,7 @@ Each step is one or a few commits, and leaves the app working (definition of don
 **Phase 2: frontend platform and shell**
 1. `platform/ipc` (generated), `platform/events`, `platform/storage` (with localStorage key migrations), `platform/window`.
 2. QueryClient, the `shared/navigation` store, the `VIEWS` registry, `Shell` and `ViewHost`.
-3. `shared/components` patterns; `success`/`warning`/`info` tokens; `StatusDot`.
+3. `shared/components` patterns; `success`/`warning`/`info` tokens; `StatusDot`. *As built:* only the patterns the shell and status dots use landed in Phase 2 (`StatusDot`, `ErrorState`, `LoadingState`, `ErrorBoundary`), with the shadcn primitives moved to `shared/ui`. The rest land with the first view that uses them, so none sits unused.
 4. Remove `TabProvider`, `OutputCacheProvider`, the analytics layer and macOS detection (P1). Floating window gets ThemeProvider + error boundary.
 
 **Phase 3: views, one at a time** (each includes its pass-3 review, §14)

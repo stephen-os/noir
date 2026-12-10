@@ -184,7 +184,7 @@ accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw
   - ✅ Step 10: dead dependencies gone. Rust: 6 unused crates, 4 unused plugins and their permissions, shell limited to
     `open` (`6937115`; also lets the floating widget hide itself). npm: 20 unused packages; no `manualChunks`, so startup
     loads 844 KB instead of ~3.2 MB (`3a5ca04`, A22).
-- Phase 2 (frontend platform and shell), in progress (`docs/architecture.md` §13):
+- ✅ Phase 2 (frontend platform and shell), done 2026-12-10 (`docs/architecture.md` §13):
   - ✅ Step 1: `src/platform/`: generated commands that reject with an `Error` (`ipc`), typed backend events declared in
     Rust's `events.rs` with a race-free `subscribe`, zod-checked localStorage values that migrate older shapes
     (`storage`), and the window and folder-dialog calls (`window`) (`20a2579`).
@@ -205,6 +205,14 @@ accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw
     the theme too; the last appearance is cached for the first paint. `main.tsx` and `App.tsx` moved into `src/app/`;
     the startup intro uses the titlebar's logo, its glow works, and its no-op animation props are gone.
     `ThemeContext` and api.ts's SQLite setting helpers are gone.
+  - ✅ Step 3: the shadcn primitives moved to `shared/ui` (and `cn` to `shared/lib`) and pass the strict lint rules;
+    `success` / `warning` / `info` colour tokens in every theme. `shared/components` has `StatusDot`, now the one
+    colour rule for the cards, the Dashboard and the floating widget (amber and pulsing when an agent needs you, green
+    while active, grey when idle), plus `ErrorState`, `LoadingState` and an `ErrorBoundary` built on them. The other
+    patterns (`ViewLayout`, `PanelLayout`, `EmptyState`, `ConfirmDialog`, the toast API, `KeyValueEditor`,
+    `Pagination`, `InlineRename`) land with the first view that uses them in Phase 3, so none sits unused.
+  - Next: Phase 3, one view at a time. The navigation regroup (P6) needs deciding before it reaches Dashboard and
+    Settings.
 The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded into pass 3.
 
 ### 13. Fix the serious defects the architecture survey found (D11) — ✅ done
