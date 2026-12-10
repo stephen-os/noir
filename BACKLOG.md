@@ -175,7 +175,10 @@ accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw
       (`04994f4`); structural status-hooks check (`c87504d`). 9 more dead commands removed along the way.
     - Decided: removed MCP's "Use Claude Code as MCP server" (`mcp_serve`); it started a `claude mcp serve` nothing
       could connect to, and noir won't serve Claude Code to other apps (`73e573c`).
-  - Next: step 9, generated bindings for every command, the `<domain>_<verb>` renames and per-window capabilities.
+  - ◐ Step 9: all 67 commands have generated bindings, and one list in `lib.rs` both registers them and generates
+    `src/platform/ipc/bindings.ts` (`5d27f6a`). Renames and per-window capabilities: see the open proposals below.
+  - Proposed (needs a decision): do the `<domain>_<verb>` renames per domain in Phase 2/3, as each moves onto the
+    generated bindings, instead of now; drop per-window capabilities (A21) as not worth a second command list.
 
 The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded into pass 3.
 
