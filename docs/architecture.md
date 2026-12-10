@@ -1,7 +1,7 @@
 # Noir architecture proposal
 
-> **Status:** draft v0.1, pass 1 of 3 · 2026-12-09 · based on commit `1042c9f`
-> This is a proposal for review. Nothing here is implemented yet. Items marked **[D1]**–**[D11]** need your decision (§6).
+> **Status:** draft v0.2, pass 1 of 3 · 2026-12-09 · based on commit `1042c9f`
+> Nothing here is implemented yet. Decisions **[D1]**–**[D10]** were accepted on 2026-12-09. **[D11]** is still open (§6).
 
 **The three passes**
 
@@ -10,6 +10,8 @@
 3. **A line-by-line code review**, done view by view against the agreed design, as part of the migration.
 
 **Ground rule:** every feature stays, including opcode code that isn't wired up. Nothing is deleted without your call. Appendix B lists what's dead, so we can decide piece by piece later.
+
+The only exception decided so far: `noir-web` and the frontend's web mode are removed ([D10]), because noir is local-only.
 
 ---
 
@@ -350,7 +352,16 @@ src-tauri/src/
 
 ## 6. Decisions to confirm
 
-Each decision lists the options, the trade-offs and my recommendation. Tell me which way you want each one to go, or what to change.
+Each decision lists the options, the trade-offs and the recommendation.
+
+**Decision log:**
+
+| | Decision | Status |
+|---|---|---|
+| D1–D9 | The recommended option in each section below | Accepted 2026-12-09 |
+| D8, terminal theming | Option 2: the terminal stays dark on purpose; the code editor and floating widget follow the app theme | Accepted 2026-12-09 (with D8) |
+| D10 | Remove `noir-web` and the frontend's web mode | Accepted 2026-12-09 |
+| D11 | Fix A1–A6 before the rewrite? | **Open** |
 
 ### [D1] Vocabulary
 
@@ -536,23 +547,33 @@ The structure in §5.2, plus:
   - DB init runs once.
 - **Register only the plugins we use.** Today `global-shortcut` and `process` are registered but unused, while `fs`, `http` and `clipboard-manager` are dependencies with permissions but never initialised.
 
-### [D10] `noir-web` and other network surface
+### [D10] `noir-web` and web mode: remove
 
-**Today:**
+**What it is.** It isn't a hosted service.
 
-- The installer ships `noir-web.exe`, an unauthenticated axum server.
-- It listens on `0.0.0.0:8080` and allows any origin.
-- It serves your `~/.claude` history.
-- It can run `claude … --dangerously-skip-permissions` in a folder the client chooses.
+- `noir-web.exe` is a second program, inherited from opcode, that the installer puts next to `noir.exe`.
+- If someone starts it, it runs a web server on your PC so a phone or browser could use noir remotely:
+  - port 8080, open to the whole local network, no password, any origin allowed;
+  - it serves your `~/.claude` history;
+  - it can start `claude … --dangerously-skip-permissions` in a folder the client chooses.
 - `noir.exe` never starts it.
+- Its frontend half is `apiAdapter`'s "web mode". That fallback is also what masks every backend error (A6).
 
-Your rule is to keep everything, so the question is how to keep it safely:
+**Decision (2026-12-09):** remove it.
 
-- **A. Keep the code, stop building and shipping it (recommended).** Move it behind a `web` cargo feature that's off by default, and remove the `[[bin]]` from the default build.
-- **B. Keep shipping it,** but bind to `127.0.0.1` and require a token.
-- **C. Delete it.** That would break the keep-everything rule.
+- noir works only with local Claude sessions and runs no servers.
+- This is a deliberate exception to the keep-everything rule.
 
-`tauri-plugin-http` is in `Cargo.toml` but never initialised. I'd move it to the same "unused" list (Appendix B).
+**What goes:**
+
+- **Backend:** `web_server.rs`, `web_main.rs` and the `noir-web` `[[bin]]`.
+- **Crates only it uses:** axum, tower-http, clap, futures-util, uuid. Each gets confirmed unused before it's dropped.
+- **Frontend web mode:**
+  - `apiAdapter`'s REST and WebSocket fallback, so the API layer calls Tauri directly;
+  - `lib/tauriEvents*`.
+- **`tauri-plugin-http`,** never initialised, plus its permissions in `capabilities/default.json`.
+
+**When:** together with the A5/A6 fixes if [D11] goes ahead. Otherwise it's the first step of Phase 1.
 
 ### [D11] Fix the serious defects now, or during the rewrite?
 
@@ -784,7 +805,7 @@ Kept per the ground rule. Each item needs a later decision: **wire it in**, **ke
 - **Analytics, ~2.2k lines:** `lib/analytics/*`, `useAnalytics`, `AnalyticsErrorBoundary`, `resourceMonitor`. All no-ops.
 - **The opcode tab system, ~1.0k lines:** `TabContext`, `useTabState`, `tabPersistence`, `sessionPersistence`, and the "Remember Open Tabs" setting.
 - `OutputCacheProvider`.
-- `apiAdapter`'s web mode.
+- `apiAdapter`'s web mode: decided, remove ([D10]).
 - macOS detection in `main.tsx`.
 - `ClaudeVersionSelector`'s full (non-simplified) mode.
 
@@ -837,7 +858,7 @@ Kept per the ground rule. Each item needs a later decision: **wire it in**, **ke
   - About 199 for `noir-web`, which compiles the command modules without registering them.
 - **`lib.rs::run()` is a bare builder** that neither binary uses. Both declare their own module trees.
 - **Non-Windows leftovers:** macOS target dependencies (window-vibrancy, cocoa, objc), `Info.plist`, `entitlements.plist`, `icons/android`, `icons/ios`, and the `macos-private-api` feature.
-- **The `noir-web` binary and `web_server.rs`** ([D10]).
+- **The `noir-web` binary and `web_server.rs`:** decided, remove ([D10]).
 
 ---
 
