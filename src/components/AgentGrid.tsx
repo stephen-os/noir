@@ -32,6 +32,8 @@ interface Agent {
   initCommand?: string;
   /** latest Claude session id (from hooks) — used to resume on restart */
   sessionId?: string;
+  /** "terminal": a plain shell that starts without `claude`. */
+  kind?: "terminal";
 }
 
 const NAMES = [
@@ -104,24 +106,13 @@ const useAgentCtx = (): Ctx => {
  * is the handle. Buttons stop propagation so clicks don't start a drag.
  */
 function AgentHeader({ agentKey }: { agentKey: string }) {
-  const {
-    agents,
-    attention,
-    cardHighlight,
-    snippingKey,
-    fullscreenKey,
-    rename,
-    remove,
-    snip,
-    toggleFullscreen,
-  } = useAgentCtx();
+  const { agents, attention, cardHighlight, rename } = useAgentCtx();
   const { mosaicWindowActions } = useMosaicWindow();
   const agent = agents.find((a) => a.key === agentKey);
   const [editing, setEditing] = useState(false);
   if (!agent) return <div className="h-7 flex-1" />;
 
   const needsYou = cardHighlight && !!attention[agent.id];
-  const maxed = fullscreenKey === agentKey;
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   // react-dnd requires a NATIVE element as the drag source; we connect this
   // <div> directly (a composite component element is rejected). A lone window
@@ -164,46 +155,61 @@ function AgentHeader({ agentKey }: { agentKey: string }) {
         )}
         {needsYou && <span className="text-[10px] text-warning shrink-0">needs you</span>}
       </div>
-      <div className="flex items-center gap-1.5 px-2 shrink-0">
+      <CardControls agent={agent} closable />
+    </div>
+  );
+
+  return draggable ? (mosaicWindowActions.connectDragSource(bar) ?? bar) : bar;
+}
+
+/**
+ * A card's buttons: screenshot, fullscreen/restore and, unless `closable` is
+ * false (the fullscreen header), close. Clicks don't reach the drag handle.
+ */
+function CardControls({ agent, closable }: { agent: Agent; closable: boolean }) {
+  const { snippingKey, fullscreenKey, remove, snip, toggleFullscreen } = useAgentCtx();
+  const maxed = fullscreenKey === agent.key;
+  const stop = (e: React.SyntheticEvent) => e.stopPropagation();
+  return (
+    <div className="flex items-center gap-1.5 px-2 shrink-0">
+      <button
+        onPointerDown={stop}
+        onClick={(e) => {
+          stop(e);
+          snip(agent);
+        }}
+        disabled={snippingKey === agent.key}
+        className="hover:text-foreground disabled:opacity-50"
+        title="Snip a screenshot into this agent"
+      >
+        <Camera size={12} />
+      </button>
+      <button
+        onPointerDown={stop}
+        onClick={(e) => {
+          stop(e);
+          toggleFullscreen(agent.key);
+        }}
+        className="hover:text-foreground"
+        title={maxed ? "Restore" : "Fullscreen"}
+      >
+        {maxed ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
+      </button>
+      {closable && (
         <button
           onPointerDown={stop}
           onClick={(e) => {
             stop(e);
-            snip(agent);
-          }}
-          disabled={snippingKey === agentKey}
-          className="hover:text-foreground disabled:opacity-50"
-          title="Snip a screenshot into this agent"
-        >
-          <Camera size={12} />
-        </button>
-        <button
-          onPointerDown={stop}
-          onClick={(e) => {
-            stop(e);
-            toggleFullscreen(agentKey);
-          }}
-          className="hover:text-foreground"
-          title={maxed ? "Restore" : "Fullscreen"}
-        >
-          {maxed ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
-        </button>
-        <button
-          onPointerDown={stop}
-          onClick={(e) => {
-            stop(e);
-            remove(agentKey);
+            remove(agent.key);
           }}
           className="hover:text-red-400"
           title="Close agent"
         >
           <X size={13} />
         </button>
-      </div>
+      )}
     </div>
   );
-
-  return draggable ? (mosaicWindowActions.connectDragSource(bar) ?? bar) : bar;
 }
 
 /** The window body: a slot the matching terminal's stable container is moved into. */
@@ -240,13 +246,14 @@ function TerminalHost({
         <TerminalPane
           id={agent.id}
           noirAgentId={agent.id}
-          initCommand={agent.initCommand ?? "claude"}
+          initCommand={agent.initCommand ?? (agent.kind === "terminal" ? undefined : "claude")}
           cwd={agent.cwd ?? home}
           visible
         />
       </div>
       <div className="px-3 py-1 border-t border-border/40 text-[10px] text-muted-foreground truncate bg-card">
-        {baseName(agent.cwd ?? home)} · claude
+        {baseName(agent.cwd ?? home)} ·{" "}
+        {agent.kind === "terminal" && !agent.initCommand ? "terminal" : "claude"}
       </div>
     </div>,
     container,
@@ -421,10 +428,17 @@ export function AgentGrid({
     [],
   );
 
-  const add = () => {
-    const name = NAMES[counter.current % NAMES.length];
-    counter.current += 1;
-    setAgents((a) => [...a, { key: crypto.randomUUID(), id: crypto.randomUUID(), name, cwd }]);
+  // A new card in the selected workspace: an agent running `claude`, or a plain terminal.
+  const add = (kind?: "terminal") => {
+    let name = "Terminal";
+    if (!kind) {
+      name = NAMES[counter.current % NAMES.length];
+      counter.current += 1;
+    }
+    setAgents((a) => [
+      ...a,
+      { key: crypto.randomUUID(), id: crypto.randomUUID(), name, cwd, kind },
+    ]);
   };
 
   const ctx = useMemo<Ctx>(
@@ -474,6 +488,7 @@ export function AgentGrid({
   );
 
   const fullscreenAgent = fullscreenKey ? agents.find((a) => a.key === fullscreenKey) : undefined;
+  const fullscreenNeedsYou = !!fullscreenAgent && cardHighlight && !!attention[fullscreenAgent.id];
 
   return (
     <div className="h-full flex flex-col bg-background">
@@ -485,7 +500,14 @@ export function AgentGrid({
         {note && <span className="text-xs text-primary/80 truncate">· {note}</span>}
         <div className="flex-1" />
         <button
-          onClick={add}
+          onClick={() => add("terminal")}
+          title="A plain PowerShell card, without claude"
+          className="flex items-center gap-1 px-2 py-1 rounded-md text-xs bg-white/5 hover:bg-white/10"
+        >
+          <Plus size={12} /> Terminal
+        </button>
+        <button
+          onClick={() => add()}
           className="flex items-center gap-1 px-2 py-1 rounded-md text-xs bg-white/5 hover:bg-white/10"
         >
           <Plus size={12} /> Agent
@@ -511,7 +533,7 @@ export function AgentGrid({
                 <>
                   <div className="text-sm">No agents yet in {baseName(cwd)}.</div>
                   <button
-                    onClick={add}
+                    onClick={() => add()}
                     className="flex items-center gap-1 px-3 py-1.5 rounded-md text-xs bg-white/5 hover:bg-white/10"
                   >
                     <Plus size={13} /> New agent
@@ -543,17 +565,17 @@ export function AgentGrid({
               ))}
               {fullscreenAgent && (
                 <div className="absolute inset-0 z-30 bg-background flex flex-col">
-                  <div className="flex items-center h-7 px-2 bg-background/40 border-b border-border/50 text-muted-foreground shrink-0">
-                    <span className="flex-1 min-w-0 text-xs font-medium truncate text-foreground">
-                      {fullscreenAgent.name}
-                    </span>
-                    <button
-                      onClick={() => setFullscreenKey(null)}
-                      className="hover:text-foreground"
-                      title="Restore"
-                    >
-                      <Minimize2 size={12} />
-                    </button>
+                  <div className="flex items-center h-7 bg-background/40 border-b border-border/50 text-muted-foreground shrink-0">
+                    <div className="flex-1 min-w-0 flex items-center gap-2 px-2">
+                      <StatusDot status={fullscreenNeedsYou ? "needs-you" : "active"} />
+                      <span className="min-w-0 truncate text-xs font-medium text-foreground">
+                        {fullscreenAgent.name}
+                      </span>
+                      {fullscreenNeedsYou && (
+                        <span className="text-[10px] text-warning shrink-0">needs you</span>
+                      )}
+                    </div>
+                    <CardControls agent={fullscreenAgent} closable={false} />
                   </div>
                   <div className="flex-1 min-h-0" ref={setOverlayNode} />
                 </div>

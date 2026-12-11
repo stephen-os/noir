@@ -1,5 +1,5 @@
 import { useMemo, useRef } from "react";
-import { SquareTerminal } from "lucide-react";
+import { SquareTerminal, X } from "lucide-react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Session } from "@/platform/ipc";
 import { EmptyState } from "@/shared/components/EmptyState";
@@ -13,15 +13,17 @@ import { useSessionHistory } from "../sessions.queries";
 
 /**
  * A session's whole conversation, rendered with the shared transcript widgets,
- * with a button to resume it in an agent card. Only the rows on screen are
+ * with buttons to resume it in an agent card or close it. Only the rows on screen are
  * rendered, so long sessions stay fast.
  */
 export function ThreadTranscript({
   session,
   onResume,
+  onClose,
 }: {
   session: Session;
   onResume: () => void;
+  onClose: () => void;
 }) {
   const history = useSessionHistory(session);
   const messages = useMemo(() => toTranscript(history.data ?? []), [history.data]);
@@ -42,9 +44,20 @@ export function ThreadTranscript({
       description={session.project_path}
       scrollRef={scrollRef}
       actions={
-        <Button size="sm" variant="outline" onClick={onResume} title="Resume in a new card">
-          <SquareTerminal size={14} className="mr-1" /> Resume
-        </Button>
+        <>
+          <Button size="sm" variant="outline" onClick={onResume} title="Resume in a new card">
+            <SquareTerminal size={14} className="mr-1" /> Resume
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            onClick={onClose}
+            title="Close this conversation"
+          >
+            <X size={14} />
+          </Button>
+        </>
       }
     >
       {history.isPending ? (

@@ -16,3 +16,8 @@ export function selectSession(session: Session | null) {
 export function forgetSession(sessionId: string) {
   useSessions.setState((s) => (s.selected?.id === sessionId ? { selected: null } : s));
 }
+
+/** Clears the selection if it's a session of this project (the project was hidden, say). */
+export function forgetProject(projectId: string) {
+  useSessions.setState((s) => (s.selected?.project_id === projectId ? { selected: null } : s));
+}

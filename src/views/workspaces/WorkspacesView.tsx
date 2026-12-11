@@ -1,5 +1,5 @@
 import { Plus } from "lucide-react";
-import { forgetSession } from "@/features/sessions";
+import { forgetProject, forgetSession } from "@/features/sessions";
 import { WorkspaceManager, addPickedFolder } from "@/features/workspaces";
 import { ViewLayout } from "@/shared/components/ViewLayout";
 import { logError } from "@/shared/lib/logError";
@@ -24,7 +24,11 @@ export function WorkspacesView() {
         </Button>
       }
     >
-      <WorkspaceManager onOpen={showWorkspace} onSessionDeleted={forgetSession} />
+      <WorkspaceManager
+        onOpen={showWorkspace}
+        onSessionDeleted={forgetSession}
+        onProjectHidden={forgetProject}
+      />
     </ViewLayout>
   );
 }

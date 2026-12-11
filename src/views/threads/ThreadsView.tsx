@@ -1,4 +1,4 @@
-import { ThreadTranscript, useSessions } from "@/features/sessions";
+import { ThreadTranscript, selectSession, useSessions } from "@/features/sessions";
 import { EmptyState } from "@/shared/components/EmptyState";
 import { resumeInCard } from "../actions";
 
@@ -15,6 +15,11 @@ export function ThreadsView() {
   }
   // Keyed by session, so switching starts at the top with nothing left over.
   return (
-    <ThreadTranscript key={session.id} session={session} onResume={() => resumeInCard(session)} />
+    <ThreadTranscript
+      key={session.id}
+      session={session}
+      onResume={() => resumeInCard(session)}
+      onClose={() => selectSession(null)}
+    />
   );
 }

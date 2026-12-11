@@ -36,9 +36,12 @@ import { SessionList } from "./SessionList";
 export function WorkspaceManager({
   onOpen,
   onSessionDeleted,
+  onProjectHidden,
 }: {
   onOpen: (path: string) => void;
   onSessionDeleted?: (sessionId: string) => void;
+  /** A project was hidden from the panel, so anything showing it can close it. */
+  onProjectHidden?: (projectId: string) => void;
 }) {
   const projects = useProjects();
   const { pickedFolders, hiddenProjects } = useWorkspaces();
@@ -158,7 +161,10 @@ export function WorkspaceManager({
                   <>
                     <RowButton
                       title={hidden ? "Show in the panel" : "Hide from the panel"}
-                      onClick={() => toggleHidden(project.id)}
+                      onClick={() => {
+                        if (!hidden) onProjectHidden?.(project.id);
+                        toggleHidden(project.id);
+                      }}
                     >
                       {hidden ? <Eye size={14} /> : <EyeOff size={14} />}
                     </RowButton>

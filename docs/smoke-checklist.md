@@ -10,43 +10,63 @@ before you start, so you can diff it afterwards.
 
 ## Shell
 
-- [ ] The app starts and every nav item opens its view.
-- [ ] Minimize hides to the tray; tray left-click restores the window.
-- [ ] The floating widget toggles from the titlebar.
-- [ ] A crash in one view leaves the agents running. To force one, temporarily throw in that view's
-      render function: the view shows an error card and the Code cards keep running.
+- [X] The app starts and every nav item opens its view.
+- [X] Minimize hides to the tray; tray left-click restores the window.
+- [X] The floating widget toggles from the titlebar.
+- [ ] A crash in one view leaves the agents running:
+  1. Add `throw new Error("crash test");` as the first line inside `UsageView()` in
+     `src/views/usage/UsageView.tsx`, then run `npm run build` and restart noir.
+  2. Open Usage: it shows "Something went wrong" with the error, while the Code cards keep running.
+  3. Remove the line and rebuild.
+
+### Feedback
+1. I dont know how to test the crash. Could you give instructions here.  → Steps added above.
 
 ## Workspaces
 
-- [ ] Projects from `~/.claude/projects` are listed.
+- [X] Projects from `~/.claude/projects` are listed.
 - [ ] Rename a project's folder on disk: it shows as "folder missing" with Open disabled. Rename it
       back and it recovers.
-- [ ] Pin and unpin a project; the pinned-only filter works.
-- [ ] Add a folder with the picker, then remove it. It disappears, including from the pins.
-- [ ] Delete history asks for confirmation first.
-- [ ] Pin a picked folder, then remove it from the Workspaces view (not the panel): the pin goes too.
+- [X] Pin and unpin a project; the pinned-only filter works.
+- [X] Add a folder with the picker, then remove it. It disappears, including from the pins.
+- [X] Delete history asks for confirmation first.
+- [X] Pin a picked folder, then remove it from the Workspaces view (not the panel): the pin goes too.
 - [ ] Expand a project in the panel, start a new session there: the list picks it up within seconds.
-- [ ] Deleting the session open in Threads clears Threads.
+- [X] Deleting the session open in Threads clears Threads.
 
 ## Code
 
-- [ ] "+ Agent" opens a card in the selected workspace, running `claude`.
-- [ ] Rename a card (double-click its title).
-- [ ] Drag a card onto another card's edge to split; resize with the dividers.
-- [ ] Fullscreen, then restore.
-- [ ] The screenshot button inserts a PNG path into the card.
-- [ ] Close a card.
-- [ ] Restart noir: cards come back and resume their sessions (`claude --resume`).
+- [X] "+ Agent" opens a card in the selected workspace, running `claude`
+- [X] Rename a card (double-click its title).
+- [X] Drag a card onto another card's edge to split; resize with the dividers.
+- [X] Fullscreen, then restore.
+- [X] The screenshot button inserts a PNG path into the card.
+- [X] Close a card.
+- [ ] "+ Terminal" opens a plain PowerShell card (footer says "terminal"); after a restart it comes
+      back as a plain shell.
+- [ ] A fullscreen card has the screenshot button and the needs-you marker (no close button).
+- [X] Restart noir: cards come back and resume their sessions (`claude --resume`).
 - [ ] With status hooks installed, a card waiting for permission glows amber ("needs you").
+
+### Feedback 
+1. We should add a button for adding a regular terminal. Should be simple with no code duplication.  → Batch 1.
+2. Fullscreen's card should still include screenshot. I am fine with it not having the close out button. → Batch 1.
+3. the card glowing amber should be anytime that the agent requires input from me. Its anything blocking it. Please also build in instructions for what I should ask the agent to do for me to cause a block and build in a test permission. → Batch 2.
 
 ## Threads
 
-- [ ] Open a thread from the left panel.
-- [ ] Switch quickly between two threads: the right one ends up showing.
-- [ ] "Resume" opens a card running `claude --resume <id>`.
-- [ ] Tool calls show as widgets (Bash, Read, Edit diffs, todos), in every theme.
-- [ ] A long session (hundreds of messages) opens quickly and scrolls smoothly.
-- [ ] With nothing selected, Threads says to pick a conversation.
+- [X] Open a thread from the left panel.
+- [X] Switch quickly between two threads: the right one ends up showing.
+- [X] "Resume" opens a card running `claude --resume <id>`.
+- [X] Tool calls show as widgets (Bash, Read, Edit diffs, todos), in every theme.
+- [X] A long session (hundreds of messages) opens quickly and scrolls smoothly.
+- [ ] Close a thread with its ✕: Threads says to pick a conversation.
+- [ ] Hide the open thread's project in Workspaces: Threads closes it.
+
+### Feedback
+1. No way to test "nothing selected". We should maybe add something to close the thread?  → Close button, batch 1.
+2. Bug: When the conversation is hidden, it still keeps the last conversation from the now hidden thread open. → Fixed, batch 1.
+3. Should we be able to rename thread and manage them here? It almost seems to me that management and viewership are similar enough that we could probably get away with folding it all into threads.  → Agreed: right-click menus, a "New thread" row, renames in Claude's session file. Batch 3.
 
 ## Files
 
