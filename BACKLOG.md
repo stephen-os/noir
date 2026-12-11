@@ -226,6 +226,14 @@ accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw
     status carries the project's real path, so rows show the actual folder name. Jumping to a session no card is
     running now says so. The widget follows the theme and no longer says "No active sessions" over a list of idle
     ones. `get_agent_statuses` is now `status_list`; `relativeTime` and `baseName` moved to `shared/lib`.
+  - ✅ Step 2: Workspaces. `features/workspaces` owns the panel (`WorkspacePanel` + `WorkspaceRow`), the full-page
+    `WorkspaceManager` and one `SessionList` for both, on the projects and sessions queries (5 s poll, paused while
+    hidden; last good list kept on errors; identical polls don't re-render). Merging and filtering live in `model.ts`
+    with tests. Pins moved into the store, so removing a folder anywhere unpins it (A18); session lists refresh when
+    a project's sessions change and show read errors as errors. Deletes invalidate the queries, replacing the
+    `noir:projects-changed` event (no window events remain). Paths compare case- and slash-insensitively; click
+    timers are cleared on unmount; `window.alert` became an inline error; `ConfirmDialog` and `PanelLayout` joined
+    `shared/components`. Decided: panels stay in the view registry (`docs/architecture.md` §11.0).
 The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded into pass 3.
 
 ### 13. Fix the serious defects the architecture survey found (D11) — ✅ done

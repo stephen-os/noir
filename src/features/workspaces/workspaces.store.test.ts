@@ -19,6 +19,7 @@ import {
   removeFolder,
   selectWorkspace,
   toggleHidden,
+  togglePin,
   useWorkspaces,
 } from "./workspaces.store";
 
@@ -30,7 +31,12 @@ it("loads an older saved selection as its path", () => {
 
 describe("workspaces store", () => {
   beforeEach(() => {
-    useWorkspaces.setState({ selectedPath: null, pickedFolders: [], hiddenProjects: [] });
+    useWorkspaces.setState({
+      selectedPath: null,
+      pickedFolders: [],
+      hiddenProjects: [],
+      pinned: [],
+    });
   });
 
   it("adds a folder once, newest first, and selects it", () => {
@@ -54,6 +60,20 @@ describe("workspaces store", () => {
     addFolder("C:\\b");
     removeFolder("C:\\a");
     expect(state().selectedPath).toBe("C:\\b");
+  });
+
+  it("toggles a pin, matching the path however it's written", () => {
+    togglePin("C:\\dev\\noir");
+    expect(state().pinned).toEqual(["C:\\dev\\noir"]);
+    togglePin("c:/dev/noir/");
+    expect(state().pinned).toEqual([]);
+  });
+
+  it("unpins a folder when it's removed (A18)", () => {
+    addFolder("C:\\a");
+    togglePin("C:\\a");
+    removeFolder("C:\\a");
+    expect(state().pinned).toEqual([]);
   });
 
   it("toggles a hidden project", () => {

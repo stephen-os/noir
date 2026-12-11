@@ -1,7 +1,7 @@
 import { useEffect, useState, type MouseEvent } from "react";
 import { Minus, PanelLeft, PictureInPicture2, Square, X } from "lucide-react";
 import noirLogo from "@/assets/noir-logo.png";
-import { logError } from "@/lib/logError";
+import { logError } from "@/shared/lib/logError";
 import {
   closeWindow,
   isMaximized,

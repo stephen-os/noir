@@ -4,7 +4,7 @@ import {
   useAppearance,
   useApplyAppearance,
 } from "@/features/app-settings";
-import { logError } from "@/lib/logError";
+import { logError } from "@/shared/lib/logError";
 import { queryClient } from "./queryClient";
 import { Shell } from "./shell/Shell";
 import { StartupIntro } from "./shell/StartupIntro";

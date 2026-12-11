@@ -24,6 +24,9 @@ before you start, so you can diff it afterwards.
 - [ ] Pin and unpin a project; the pinned-only filter works.
 - [ ] Add a folder with the picker, then remove it. It disappears, including from the pins.
 - [ ] Delete history asks for confirmation first.
+- [ ] Pin a picked folder, then remove it from the Workspaces view (not the panel): the pin goes too.
+- [ ] Expand a project in the panel, start a new session there: the list picks it up within seconds.
+- [ ] Deleting the session open in Threads clears Threads.
 
 ## Code
 

@@ -1,1 +1,1 @@
-export { useSessions, selectSession } from "./sessions.store";
+export { useSessions, selectSession, forgetSession } from "./sessions.store";

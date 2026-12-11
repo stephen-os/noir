@@ -20,7 +20,7 @@ import { onAgentRequest } from "@/features/agents";
 import { StatusDot } from "@/shared/components/StatusDot";
 import { api } from "@/lib/api";
 import { useNotificationPrefs } from "@/features/app-settings";
-import { logError } from "@/lib/logError";
+import { logError } from "@/shared/lib/logError";
 
 interface Agent {
   key: string;

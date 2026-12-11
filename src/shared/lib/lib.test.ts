@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { relativeTime } from "./format";
-import { baseName } from "./paths";
+import { baseName, pathKey } from "./paths";
+
+describe("pathKey", () => {
+  it("matches a path regardless of case, slashes and a trailing separator", () => {
+    expect(pathKey("C:\\Dev\\noir\\")).toBe(pathKey("c:/dev/noir"));
+  });
+
+  it("keeps different folders apart", () => {
+    expect(pathKey("C:\\dev\\noir")).not.toBe(pathKey("C:\\dev\\noir2"));
+  });
+});
 
 describe("baseName", () => {
   it("takes the last segment of a Windows path", () => {

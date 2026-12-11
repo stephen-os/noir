@@ -5,7 +5,7 @@ import { Channel } from "@tauri-apps/api/core";
 import "@xterm/xterm/css/xterm.css";
 import "@/assets/terminal.css";
 import { noirTerminalOptions } from "@/lib/terminalTheme";
-import { logError } from "@/lib/logError";
+import { logError } from "@/shared/lib/logError";
 import { ipc, type TerminalEvent } from "@/platform/ipc";
 
 interface TerminalPaneProps {

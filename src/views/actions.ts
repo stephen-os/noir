@@ -1,18 +1,12 @@
 // Wiring shared by several views: each action spans features and navigation.
 import { openAgent, resumeCommand } from "@/features/agents";
-import { addFolder, selectWorkspace } from "@/features/workspaces";
+import { selectWorkspace } from "@/features/workspaces";
 import type { Session } from "@/platform/ipc";
 import { go } from "@/shared/navigation";
 
 /** Selects a workspace and shows it in Code. */
 export function showWorkspace(path: string) {
   selectWorkspace(path);
-  go("code");
-}
-
-/** Adds a folder to the workspaces and shows it in Code. */
-export function addWorkspace(path: string) {
-  addFolder(path);
   go("code");
 }
 

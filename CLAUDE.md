@@ -66,8 +66,8 @@ still wrap legacy components from `components/` until Phase 3 moves each one int
 - `lib/api.ts`: legacy string-based `invoke` wrappers, replaced by `platform/ipc` domain by domain.
 - UI state persists in **localStorage under `noir:*` keys** (`noir:agents`, `noir:mosaic`, `noir:workspace`, …);
   migrated keys go through `platform/storage`. noir's preferences live in `~/.noir/prefs.json`, owned by the backend.
-- Cross-view actions: `go(view)`, and `openAgent` / `focusAgent` from `features/agents`. The window event
-  `noir:projects-changed` remains until the Workspaces view is migrated.
+- Cross-view actions: `go(view)`, and `openAgent` / `focusAgent` from `features/agents`. No window events remain;
+  backend changes reach views through query invalidation and the typed backend events.
 
 **Backend** (`src-tauri/src/`, Rust). `lib.rs` builds the app and holds the one list of commands and events, which
 also generates the TS bindings.
