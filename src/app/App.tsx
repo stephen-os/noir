@@ -5,6 +5,7 @@ import {
   useApplyAppearance,
 } from "@/features/app-settings";
 import { logError } from "@/shared/lib/logError";
+import { ThemeModeProvider } from "@/shared/theme";
 import { queryClient } from "./queryClient";
 import { Shell } from "./shell/Shell";
 import { StartupIntro } from "./shell/StartupIntro";
@@ -20,7 +21,7 @@ export function App() {
     migrateLegacyNotificationPrefs(queryClient).catch(logError("migrate notification prefs"));
   }, []);
 
-  const { startupIntro } = useAppearance();
+  const { startupIntro, theme } = useAppearance();
   const [introOver, setIntroOver] = useState(false);
   useEffect(() => {
     const timer = window.setTimeout(() => setIntroOver(true), INTRO_MS);
@@ -28,9 +29,9 @@ export function App() {
   }, []);
 
   return (
-    <>
+    <ThemeModeProvider theme={theme}>
       <Shell />
       <StartupIntro visible={startupIntro && !introOver} />
-    </>
+    </ThemeModeProvider>
   );
 }

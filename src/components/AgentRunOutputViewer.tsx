@@ -20,11 +20,10 @@ import { Toast, ToastContainer } from "@/shared/ui/toast";
 import { Popover } from "@/shared/ui/popover";
 import { api, type AgentRunWithMetrics } from "@/lib/api";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { StreamMessage } from "./StreamMessage";
+import { StreamMessage, indexTranscript, type ClaudeStreamMessage } from "@/shared/transcript";
 import { ErrorBoundary } from "@/shared/components/ErrorBoundary";
 import { formatISOTimestamp } from "@/lib/date-utils";
 import { AGENT_ICONS } from "./CCAgents";
-import type { ClaudeStreamMessage } from "./AgentExecution";
 
 interface AgentRunOutputViewerProps {
   /**
@@ -49,6 +48,7 @@ interface AgentRunOutputViewerProps {
 export function AgentRunOutputViewer({ agentRunId, className }: AgentRunOutputViewerProps) {
   const [run, setRun] = useState<AgentRunWithMetrics | null>(null);
   const [messages, setMessages] = useState<ClaudeStreamMessage[]>([]);
+  const transcript = useMemo(() => indexTranscript(messages), [messages]);
   const [rawJsonlOutput, setRawJsonlOutput] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -669,7 +669,7 @@ export function AgentRunOutputViewer({ agentRunId, className }: AgentRunOutputVi
                       transition={{ duration: 0.2 }}
                     >
                       <ErrorBoundary>
-                        <StreamMessage message={message} streamMessages={messages} />
+                        <StreamMessage message={message} transcript={transcript} />
                       </ErrorBoundary>
                     </motion.div>
                   ))}
@@ -759,7 +759,7 @@ export function AgentRunOutputViewer({ agentRunId, className }: AgentRunOutputVi
                         transition={{ duration: 0.2 }}
                       >
                         <ErrorBoundary>
-                          <StreamMessage message={message} streamMessages={messages} />
+                          <StreamMessage message={message} transcript={transcript} />
                         </ErrorBoundary>
                       </motion.div>
                     ))}

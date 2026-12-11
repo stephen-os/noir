@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Theme } from "@/platform/ipc";
 
 /**
@@ -7,7 +8,7 @@ import type { Theme } from "@/platform/ipc";
  * @param theme - The current theme mode
  * @returns Prism syntax highlighting theme object
  */
-export const getClaudeSyntaxTheme = (theme: Theme): any => {
+export const syntaxThemeFor = (theme: Theme): Record<string, CSSProperties> => {
   const themes = {
     dark: {
       base: "#e3e8f0",
@@ -251,6 +252,3 @@ export const getClaudeSyntaxTheme = (theme: Theme): any => {
     },
   };
 };
-
-// Export default dark theme for backward compatibility
-export const claudeSyntaxTheme = getClaudeSyntaxTheme("dark");

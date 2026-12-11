@@ -22,7 +22,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/shared/ui/tabs";
 import { api, type Agent } from "@/lib/api";
 import { cn } from "@/shared/lib/utils";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { StreamMessage } from "./StreamMessage";
+import { StreamMessage, indexTranscript, type ClaudeStreamMessage } from "@/shared/transcript";
 import { ExecutionControlBar } from "./ExecutionControlBar";
 import { ErrorBoundary } from "@/shared/components/ErrorBoundary";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -47,23 +47,6 @@ interface AgentExecutionProps {
   className?: string;
 }
 
-export interface ClaudeStreamMessage {
-  type: "system" | "assistant" | "user" | "result";
-  subtype?: string;
-  message?: {
-    content?: any[];
-    usage?: {
-      input_tokens: number;
-      output_tokens: number;
-    };
-  };
-  usage?: {
-    input_tokens: number;
-    output_tokens: number;
-  };
-  [key: string]: any;
-}
-
 /**
  * AgentExecution component for running CC agents
  *
@@ -81,6 +64,7 @@ export const AgentExecution: React.FC<AgentExecutionProps> = ({
   const [model, setModel] = useState(agent.model || "sonnet");
   const [isRunning, setIsRunning] = useState(false);
   const [messages, setMessages] = useState<ClaudeStreamMessage[]>([]);
+  const transcript = React.useMemo(() => indexTranscript(messages), [messages]);
   const [rawJsonlOutput, setRawJsonlOutput] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [copyPopoverOpen, setCopyPopoverOpen] = useState(false);
@@ -740,7 +724,7 @@ export const AgentExecution: React.FC<AgentExecutionProps> = ({
                           style={{ top: virtualItem.start }}
                         >
                           <ErrorBoundary>
-                            <StreamMessage message={message} streamMessages={messages} />
+                            <StreamMessage message={message} transcript={transcript} />
                           </ErrorBoundary>
                         </motion.div>
                       );
@@ -875,7 +859,7 @@ export const AgentExecution: React.FC<AgentExecutionProps> = ({
                         style={{ top: virtualItem.start }}
                       >
                         <ErrorBoundary>
-                          <StreamMessage message={message} streamMessages={messages} />
+                          <StreamMessage message={message} transcript={transcript} />
                         </ErrorBoundary>
                       </motion.div>
                     );

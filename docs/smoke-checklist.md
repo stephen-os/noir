@@ -43,7 +43,10 @@ before you start, so you can diff it afterwards.
 
 - [ ] Open a thread from the left panel.
 - [ ] Switch quickly between two threads: the right one ends up showing.
-- [ ] "Resume in a card" opens a card running `claude --resume <id>`.
+- [ ] "Resume" opens a card running `claude --resume <id>`.
+- [ ] Tool calls show as widgets (Bash, Read, Edit diffs, todos), in every theme.
+- [ ] A long session (hundreds of messages) opens quickly and scrolls smoothly.
+- [ ] With nothing selected, Threads says to pick a conversation.
 
 ## Files
 

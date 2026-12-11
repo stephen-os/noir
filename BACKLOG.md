@@ -234,6 +234,13 @@ accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw
     `noir:projects-changed` event (no window events remain). Paths compare case- and slash-insensitively; click
     timers are cleared on unmount; `window.alert` became an inline error; `ConfirmDialog` and `PanelLayout` joined
     `shared/components`. Decided: panels stay in the view registry (`docs/architecture.md` §11.0).
+  - ✅ Step 3: Threads, and the shared transcript renderer (P2). `StreamMessage` and the 3,000-line `ToolWidgets`
+    moved to `shared/transcript`, split one widget per file; their 142 palette colours became theme tokens
+    (purple and violet map to `info`), and code highlighting follows the theme through a `ThemeModeProvider`. A
+    transcript is indexed once (tool calls and results by id) instead of every message rescanning all the others,
+    and which messages get a row lives in a tested `model.ts`. Threads is `ThreadTranscript`: the session's history
+    as a query keyed by session (A19), rendered with the rich widgets, virtualized, with loading, error and empty
+    states; the old one-off parser is gone. `ViewLayout` gained `scrollRef` for virtualized lists.
 The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded into pass 3.
 
 ### 13. Fix the serious defects the architecture survey found (D11) — ✅ done

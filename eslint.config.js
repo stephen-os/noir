@@ -111,6 +111,16 @@ export default defineConfig(
   },
   ...baseConfigs,
   { files: ["src/**/*.{ts,tsx}"], ...projectRules },
+  // The theme is where raw colours are defined.
+  {
+    files: ["src/shared/theme/**"],
+    rules: { "no-restricted-syntax": ["error", noWindowEvents] },
+  },
+  // Claude Code's transcript JSON is open-ended, so the renderer reads it loosely.
+  {
+    files: ["src/shared/transcript/**"],
+    rules: { "@typescript-eslint/no-explicit-any": "warn" },
+  },
   {
     files: NEW_LAYERS,
     ignores: ["src/platform/storage.ts"],

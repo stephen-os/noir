@@ -58,8 +58,9 @@ still wrap legacy components from `components/` until Phase 3 moves each one int
   `AgentGrid` stays mounted and agents keep running while you navigate.
 - `features/<domain>/`: a domain's state, queries and logic. Import a feature only through its `index.ts`; features
   don't import each other, the views wire them together.
-- `shared/`: `ui/` (shadcn primitives), `components/` (app patterns: `StatusDot`, `ErrorState`, …),
-  `navigation.ts` (`useNav`, `go(view)`), `theme/`.
+- `shared/`: `ui/` (shadcn primitives), `components/` (app patterns: `ViewLayout`, `StatusDot`, `ErrorState`, …),
+  `transcript/` (the one renderer for Claude transcripts, one file per tool widget), `navigation.ts`
+  (`useNav`, `go(view)`), `theme/`, `lib/`, `hooks/`.
 - `platform/`: the only code that touches Tauri. `ipc` (the generated `bindings.ts`, rewritten by `cargo test`),
   `events` (`subscribe`), `storage` (zod-checked localStorage), `window`.
 - `components/AgentGrid.tsx` + `TerminalPane.tsx`: the tiling agent terminals (react-mosaic + xterm.js).

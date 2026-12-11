@@ -303,7 +303,7 @@ The shell renders the nav from `VIEWS`. Each view renders inside its own `Suspen
 | `app/` | everything |
 | `views/` | `features/*/index`, `shared/`, `platform/` (rarely; prefer feature hooks) |
 | `features/x/` | its own files, `shared/`, `platform/`. **Not** other features |
-| `shared/` | `shared/` only (and `platform/` for `shared/theme` and the nav store's saved state) |
+| `shared/` | `shared/` and `platform/` (the nav store saves to storage; the transcript opens links) |
 | `platform/` | Tauri packages only |
 
 ### 5.2 Backend
@@ -1253,7 +1253,7 @@ Line references are at `1042c9f`.
 | A16 | Med | Saved-agent runner | Splits PATH on `:` and appends Unix directories, which mangles the Windows PATH. Uses `kill -TERM` on timeout. | `agents.rs:1683-1694, 1039-1052` | By reading · ✅ fixed `bbc6c7f` |
 | A17 | Low | Prefs | Rust uses default prefs until the main window mounts. `card_highlight` is sent but never read. | `status.rs:72`, `NoirShell.tsx:89-91` | By reading · ✅ fixed `7c816ac` (card_highlight is now read by the frontend only, as before) |
 | A18 | Low | Workspaces | Removing a picked folder leaves its pin behind. Session lists never refresh. A fetch error is cached as "No sessions". | `WorkspacesManager.tsx:223`, `WorkspaceSidebar.tsx:78-138` | By reading · ✅ fixed in Phase 3 step 2 (pins live in the workspaces store; session lists follow the projects poll; errors show) |
-| A19 | Low | Threads, Usage | No stale-response guard, so a fast switch can show the wrong session or date range. | `ThreadView.tsx:78-89`, `UsageDashboard.tsx:91-166` | By reading |
+| A19 | Low | Threads, Usage | No stale-response guard, so a fast switch can show the wrong session or date range. | `ThreadView.tsx:78-89`, `UsageDashboard.tsx:91-166` | By reading · ◐ Threads fixed in Phase 3 step 3 (history is a query keyed by session); Usage with its view |
 | A20 | Low | Dashboard | Project names are decoded lossily (`C--Users-NoirDev-dev-demo-app` shows as `demo/app`). | `DashboardView.tsx:28-32` | By reading |
 | A21 | Low | Hardening | Any window can call all 97 commands. `read_claude_md_file` and `save_claude_md_file` accept any path. `storage_*` interpolates column names into SQL, and `storage_execute_sql` runs arbitrary SQL. | `build.rs`, `claude.rs:1244-1271`, `storage.rs:250-350` | By reading · ◐ `6b5645c` (safe_join), `0744570` (column names); ✗ per-window capabilities dropped 2026-12-10 (same-bundle windows, no remote content); file-path limits with the Files view |
 | A22 | Med | Bundle | Startup still preloads `editor-vendor` (1.7 MB) and `syntax-vendor` (636 KB), contrary to `BACKLOG.md` §3F. The likely cause is the `manualChunks` object in `vite.config.ts:49-58`, which also pins unused packages into chunks. | `dist/index.html` (built 2026-12-09) | Confirmed · ✅ fixed `3a5ca04` (startup loads 844 KB instead of ~3.2 MB) |
