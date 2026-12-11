@@ -4,6 +4,10 @@ export {
   useAppearance,
   useApplyAppearance,
   useSetAppearance,
-  useTheme,
 } from "./appearance.queries";
+export { migrateLegacyNotificationPrefs, useNotificationPrefs } from "./notifications.queries";
+export { AppearanceSection } from "./components/AppearanceSection";
+export { NotificationsSection } from "./components/NotificationsSection";
+export { ClaudeBinarySection } from "./components/ClaudeBinarySection";
+export { ProxySection } from "./components/ProxySection";
 export type { FullAppearance } from "./model";

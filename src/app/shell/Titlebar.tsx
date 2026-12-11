@@ -34,7 +34,7 @@ const controlClass =
 
 /**
  * Windows-style titlebar that is also the app's navigation: the panel toggle,
- * brand and view icons on the left; the widget toggle, Settings and the window
+ * brand and view groups on the left; the widget toggle, Preferences and the window
  * controls on the right. The empty space drags the window.
  */
 export function Titlebar() {
@@ -56,9 +56,11 @@ export function Titlebar() {
         <img src={noirLogo} alt="Noir" className="h-6 w-6 rounded-full object-cover" />
         <span className="text-sm font-semibold tracking-tight px-1">Noir</span>
         <div className="w-px h-5 bg-border/50 mx-1" />
-        <NavBar group="primary" />
+        <NavBar group="work" />
         <div className="w-px h-5 bg-border/50 mx-1" />
-        <NavBar group="tools" />
+        <NavBar group="monitor" />
+        <div className="w-px h-5 bg-border/50 mx-1" />
+        <NavBar group="claude" />
       </div>
 
       <div className="flex items-stretch tauri-no-drag">
@@ -70,7 +72,7 @@ export function Titlebar() {
           >
             <PictureInPicture2 size={16} />
           </button>
-          <NavBar group="end" />
+          <NavBar group="noir" />
         </div>
         <div className="flex items-stretch">
           <button

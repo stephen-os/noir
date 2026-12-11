@@ -1,7 +1,7 @@
 import { Settings } from "@/components/Settings";
 import { go } from "@/shared/navigation";
 
-/** noir's settings and Claude Code's configuration. */
-export function SettingsView() {
+/** Claude Code's ~/.claude/settings.json: general options, permissions, environment, advanced. */
+export function ClaudeSettingsView() {
   return <Settings onBack={() => go("code")} />;
 }

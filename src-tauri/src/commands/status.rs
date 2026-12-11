@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
 use tauri_specta::Event;
 
-use crate::domain::prefs::{NotificationPrefs, SharedPrefs};
+use crate::domain::prefs::SharedPrefs;
 use crate::events::{AgentAttention, AgentSession, StatusUpdate};
 use crate::infra::paths;
 
@@ -227,22 +227,6 @@ pub fn register_agents(
         }
     }
     Ok(())
-}
-
-/// Saves the notification preferences to prefs.json.
-#[tauri::command]
-pub fn set_noir_prefs(
-    shared: State<'_, SharedPrefs>,
-    prefs: NotificationPrefs,
-) -> Result<(), String> {
-    shared.update(|p| p.notifications = prefs)?;
-    Ok(())
-}
-
-/// The notification preferences from prefs.json.
-#[tauri::command]
-pub fn get_noir_prefs(shared: State<'_, SharedPrefs>) -> Result<NotificationPrefs, String> {
-    Ok(shared.get().notifications)
 }
 
 fn update_tray_attention(app: &AppHandle, count: usize) {

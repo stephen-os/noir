@@ -1,7 +1,7 @@
 # Noir architecture proposal
 
 > **Status:** draft v0.3, pass 2 of 3 · 2026-12-09 · based on commit `1042c9f`
-> Decisions **[D1]**–**[D11]** were accepted on 2026-12-09 (§6), and the D11 defect fixes are done. Pass 2 (§10–§14) adds decisions **[P1]**–**[P6]**, also accepted on 2026-12-09. Phases 0–2 (guardrails, backend, frontend platform and shell) are done; next is Phase 3 (§13), which needs the navigation regroup decision (P6) before it reaches Dashboard and Settings.
+> Decisions **[D1]**–**[D11]** were accepted on 2026-12-09 (§6), and the D11 defect fixes are done. Pass 2 (§10–§14) adds decisions **[P1]**–**[P6]**, also accepted on 2026-12-09. Phases 0–2 (guardrails, backend, frontend platform and shell) are done; the navigation regroup (P6) is done too; next is Phase 3 (§13).
 > The raw survey this draft is based on, with file:line references, is in [`architecture-survey/`](architecture-survey/). It's a snapshot and will go stale as the code changes.
 
 **The three passes**
@@ -745,6 +745,8 @@ You said the layout will change. These are the frictions the survey surfaced:
 
 With the view registry in place, regrouping is a matter of editing `VIEWS` and a few view files.
 
+**Decided 2026-12-10 (P6): these four groups, done straight away.** The titlebar shows Work (Workspaces, Code, Threads) | Monitor (Dashboard, Usage) | Claude Code (Claude settings, Hooks, MCP, Commands, Files, Saved agents), with Preferences at the right end. Settings split into *Claude settings* (`settings.json`: general, permissions, environment, advanced) and *Preferences* (appearance, notifications, Claude binary, proxy, storage). *Hooks* is its own view: the hooks editor plus noir's status-hook switch, so hooks have one home. The Dashboard keeps only the live status and points to Hooks when detection is off. Settings' duplicate Commands tab is gone, and "Agents" is now "Saved agents".
+
 ---
 
 # Pass 2: the full map
@@ -769,7 +771,7 @@ Line numbers refer to `1042c9f` unless they're marked otherwise.
 | **P3** | Settings saving | Each section saves itself (its own form state and Save button). This replaces today's single Save, which pulls child state out through refs and loses hook edits when you switch tabs |
 | **P4** | A feature that needs another feature's UI (the saved-agent run view embeds the hooks editor) | The view passes it in as a slot (`hooksEditor={(path) => <HooksEditor …/>}`). That keeps D2's "features don't import each other" |
 | **P5** | Where all app preferences live | Move everything to `~/.noir/prefs.json`, owned by the backend: notifications, tray, card highlight, notify-on-finish, theme, custom colours, startup intro, proxy, Claude binary path. Migrate once from localStorage and SQLite `app_settings`. Today these are spread over 3 stores, and `agents.db` belongs to the saved-agents feature, not to noir |
-| **P6** | When to do the navigation regroup (§9) | Decide it before Phase 3 reaches Dashboard and Settings, because it moves noir's preferences and the hooks toggle. Until then, views keep today's layout, composed from the new features |
+| **P6** | When to do the navigation regroup (§9) | Decide it before Phase 3 reaches Dashboard and Settings, because it moves noir's preferences and the hooks toggle. Until then, views keep today's layout, composed from the new features. **Decided 2026-12-10:** the four groups in §9, done before Phase 3 |
 
 ### P1: what to do with each dead or unwired piece
 
@@ -1032,9 +1034,11 @@ features/slash-commands/
 - Save errors show inside the dialog.
 - Windows path splitting for namespaced commands (`slash_commands.rs:97`).
 
-**Settings › Commands** renders the same feature component until the regroup (P6) picks one home.
+**Settings › Commands** is gone (P6): the Commands view is the one home.
 
 ### 11.9 Dashboard view and the floating widget
+
+*After P6:* the notification switches moved to Preferences and the status-hook switch to Hooks; the Dashboard links to Hooks when detection is off.
 
 ```
 views/dashboard/DashboardView.tsx  <ViewLayout title="Dashboard">
@@ -1060,6 +1064,8 @@ features/status/
 - Prefs are persisted (P5, fixes A17).
 
 ### 11.10 Settings view
+
+*After P6:* this splits into three views. *Claude settings* keeps General's Claude options, Permissions, Environment and Advanced. *Hooks* gets the hooks editor and the status-hook switch. *Preferences* gets theme, colours, intro, notifications, Claude binary, proxy and storage, each section saving itself (P3). The Commands tab is gone.
 
 ```
 views/settings/SettingsView.tsx   tabs, each a self-saving section (P3):

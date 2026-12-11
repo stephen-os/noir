@@ -52,7 +52,7 @@ import { Badge } from "@/shared/ui/badge";
 import { cn } from "@/shared/lib/utils";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { getClaudeSyntaxTheme } from "@/lib/claudeSyntaxTheme";
-import { useTheme } from "@/features/app-settings";
+import { useAppearance } from "@/features/app-settings";
 import { Button } from "@/shared/ui/button";
 import { createPortal } from "react-dom";
 import * as Diff from "diff";
@@ -404,7 +404,7 @@ export const ReadResultWidget: React.FC<{ content: string; filePath?: string }> 
   filePath,
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
-  const { theme } = useTheme();
+  const { theme } = useAppearance();
   const syntaxTheme = getClaudeSyntaxTheme(theme);
 
   // Extract file extension for syntax highlighting
@@ -705,7 +705,7 @@ export const WriteWidget: React.FC<{ filePath: string; content: string; result?:
   result: _result,
 }) => {
   const [isMaximized, setIsMaximized] = useState(false);
-  const { theme } = useTheme();
+  const { theme } = useAppearance();
   const syntaxTheme = getClaudeSyntaxTheme(theme);
 
   // Extract file extension for syntax highlighting
@@ -1133,7 +1133,7 @@ export const EditWidget: React.FC<{
   new_string: string;
   result?: any;
 }> = ({ file_path, old_string, new_string, result: _result }) => {
-  const { theme } = useTheme();
+  const { theme } = useAppearance();
   const syntaxTheme = getClaudeSyntaxTheme(theme);
 
   const diffResult = Diff.diffLines(old_string || "", new_string || "", {
@@ -1213,7 +1213,7 @@ export const EditWidget: React.FC<{
  * Widget for Edit tool result - shows a diff view
  */
 export const EditResultWidget: React.FC<{ content: string }> = ({ content }) => {
-  const { theme } = useTheme();
+  const { theme } = useAppearance();
   const syntaxTheme = getClaudeSyntaxTheme(theme);
 
   // Parse the content to extract file path and code snippet
@@ -1302,7 +1302,7 @@ export const MCPWidget: React.FC<{
   result?: any;
 }> = ({ toolName, input, result: _result }) => {
   const [isExpanded, setIsExpanded] = useState(false);
-  const { theme } = useTheme();
+  const { theme } = useAppearance();
   const syntaxTheme = getClaudeSyntaxTheme(theme);
 
   // Parse the tool name to extract components
@@ -1614,7 +1614,7 @@ export const MultiEditWidget: React.FC<{
 }> = ({ file_path, edits, result: _result }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const language = getLanguage(file_path);
-  const { theme } = useTheme();
+  const { theme } = useAppearance();
   const syntaxTheme = getClaudeSyntaxTheme(theme);
 
   return (

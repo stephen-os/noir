@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { ArrowLeft, RefreshCw, Bot } from "lucide-react";
-import { getPrefs, setPrefs, type NoirPrefs } from "@/lib/noirPrefs";
 import { StatusDot } from "@/shared/components/StatusDot";
 
 interface SessionStatus {
@@ -48,26 +47,24 @@ function SessionState({ state, attention }: { state: string; attention: boolean 
 }
 
 /**
- * Agents dashboard — live status of every Claude Code session, derived from the
- * read-only JSONL watcher (`status:update` events). The amber "needs you" state
- * is wired but only lights up once hook-based detection is enabled.
+ * The Dashboard: live status of every Claude Code session, from the read-only
+ * JSONL watcher (`status:update` events). The amber "needs you" state needs
+ * noir's status hooks (the Hooks view).
  */
 export function DashboardView({
   onBack,
   onJump,
+  detectionOff,
+  onOpenHooks,
 }: {
   onBack: () => void;
   onJump?: (sessionId: string) => void;
+  /** noir's status hooks aren't installed, so nothing can show as needing you. */
+  detectionOff?: boolean;
+  onOpenHooks?: () => void;
 }) {
   const [sessions, setSessions] = useState<SessionStatus[]>([]);
   const [loading, setLoading] = useState(true);
-  const [hooksOn, setHooksOn] = useState<boolean | null>(null);
-  const [prefs, setPrefsState] = useState<NoirPrefs>(getPrefs());
-  const updatePref = (patch: Partial<NoirPrefs>) => {
-    const next = { ...prefs, ...patch };
-    setPrefsState(next);
-    setPrefs(next);
-  };
 
   const refresh = async () => {
     try {
@@ -91,26 +88,6 @@ export function DashboardView({
     };
   }, []);
 
-  useEffect(() => {
-    invoke<boolean>("status_hooks_installed")
-      .then(setHooksOn)
-      .catch(() => setHooksOn(false));
-  }, []);
-
-  const toggleHooks = async () => {
-    try {
-      if (hooksOn) {
-        await invoke("uninstall_status_hooks");
-        setHooksOn(false);
-      } else {
-        await invoke("install_status_hooks");
-        setHooksOn(true);
-      }
-    } catch {
-      /* ignore */
-    }
-  };
-
   const active = sessions.filter((s) => s.state === "active").length;
   const attention = sessions.filter((s) => s.attention).length;
 
@@ -120,66 +97,30 @@ export function DashboardView({
         <button onClick={onBack} className="p-1 rounded hover:bg-accent/50" title="Back">
           <ArrowLeft size={16} />
         </button>
-        <h2 className="text-sm font-semibold">Agents</h2>
+        <h2 className="text-sm font-semibold">Dashboard</h2>
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
           <span className="flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-green-500" /> {active} active
+            <StatusDot status="active" /> {active} active
           </span>
           <span className="flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-amber-500" /> {attention} need you
+            <StatusDot status="needs-you" className="animate-none" /> {attention} need you
           </span>
           <span>{sessions.length} total</span>
         </div>
         <div className="flex-1" />
-        <button
-          onClick={toggleHooks}
-          className={`px-2 py-1 rounded-md text-xs ${
-            hooksOn ? "bg-green-500/15 text-green-400" : "bg-white/5 hover:bg-white/10"
-          }`}
-          title="Install/remove Claude Code hooks in ~/.claude for live needs-you detection"
-        >
-          {hooksOn === null ? "…" : hooksOn ? "● Live detection on" : "Enable live detection"}
-        </button>
         <button onClick={refresh} className="p-1 rounded hover:bg-accent/50" title="Refresh">
           <RefreshCw size={14} />
         </button>
       </div>
 
-      <div className="flex items-center gap-4 px-4 py-1.5 border-b border-border/40 text-xs text-muted-foreground">
-        <span>On needs-you:</span>
-        <label className="flex items-center gap-1.5 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={prefs.cardHighlight}
-            onChange={(e) => updatePref({ cardHighlight: e.target.checked })}
-          />
-          highlight card
-        </label>
-        <label className="flex items-center gap-1.5 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={prefs.notify}
-            onChange={(e) => updatePref({ notify: e.target.checked })}
-          />
-          desktop notification
-        </label>
-        <label className="flex items-center gap-1.5 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={prefs.tray}
-            onChange={(e) => updatePref({ tray: e.target.checked })}
-          />
-          tray badge
-        </label>
-        <label className="flex items-center gap-1.5 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={prefs.notifyFinish}
-            onChange={(e) => updatePref({ notifyFinish: e.target.checked })}
-          />
-          notify when finished
-        </label>
-      </div>
+      {detectionOff && (
+        <div className="flex items-center gap-2 px-4 py-1.5 border-b border-border/40 text-xs text-muted-foreground">
+          <span>Needs-you detection is off, so no agent shows as needing you.</span>
+          <button onClick={onOpenHooks} className="underline hover:text-foreground">
+            Turn it on in Hooks
+          </button>
+        </div>
+      )}
 
       <div className="flex-1 overflow-auto p-3 space-y-2">
         {loading && <div className="text-sm text-muted-foreground">Loading…</div>}

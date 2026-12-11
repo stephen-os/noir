@@ -6,7 +6,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { getClaudeSyntaxTheme } from "@/lib/claudeSyntaxTheme";
-import { useTheme } from "@/features/app-settings";
+import { useAppearance } from "@/features/app-settings";
 import type { ClaudeStreamMessage } from "./AgentExecution";
 import {
   TodoWidget,
@@ -55,7 +55,7 @@ const StreamMessageComponent: React.FC<StreamMessageProps> = ({
   const [toolResults, setToolResults] = useState<Map<string, any>>(new Map());
 
   // Get current theme
-  const { theme } = useTheme();
+  const { theme } = useAppearance();
   const syntaxTheme = getClaudeSyntaxTheme(theme);
 
   // Extract all tool results from stream messages

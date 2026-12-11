@@ -5,6 +5,7 @@ export interface StoredValue<T> {
   /** The saved value, or the fallback when there's none or it can't be used. */
   load(): T;
   save(value: T): void;
+  remove(): void;
 }
 
 interface Options<T> {
@@ -54,5 +55,13 @@ export function storedValue<T>({ key, schema, fallback, migrate }: Options<T>): 
     return fallback;
   };
 
-  return { load, save };
+  const remove = () => {
+    try {
+      localStorage.removeItem(key);
+    } catch (e) {
+      console.error(`[noir] couldn't remove ${key}:`, e);
+    }
+  };
+
+  return { load, save, remove };
 }

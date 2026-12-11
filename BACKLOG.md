@@ -211,8 +211,15 @@ accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw
     while active, grey when idle), plus `ErrorState`, `LoadingState` and an `ErrorBoundary` built on them. The other
     patterns (`ViewLayout`, `PanelLayout`, `EmptyState`, `ConfirmDialog`, the toast API, `KeyValueEditor`,
     `Pagination`, `InlineRename`) land with the first view that uses them in Phase 3, so none sits unused.
-  - Next: Phase 3, one view at a time. The navigation regroup (P6) needs deciding before it reaches Dashboard and
-    Settings.
+  - ✅ Navigation regroup (P6), decided and done 2026-12-10: Work | Monitor | Claude Code groups, Preferences at the
+    right end. Settings split into Claude settings (`settings.json`) and Preferences (appearance, notifications,
+    Claude binary, proxy, storage; each section saves itself). Hooks is its own view with the status-hook switch, so
+    hooks have one home. The Dashboard keeps only live status. Notification prefs now come from the backend (the
+    old localStorage copy is handed over once); the notification and status-hook commands were renamed to
+    `notifications_*` and `status_hooks_*`. Fixed on the way: the hooks editor's own Save never enabled for user hooks
+    (Settings hid it), and the Claude-binary picker reported its auto-detected guess as a change, so the next Save
+    pinned it.
+  - Next: Phase 3, one view at a time.
 The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded into pass 3.
 
 ### 13. Fix the serious defects the architecture survey found (D11) — ✅ done

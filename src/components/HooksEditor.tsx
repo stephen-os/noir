@@ -780,7 +780,9 @@ export const HooksEditor: React.FC<HooksEditorProps> = ({
                         variant={hasUnsavedChanges ? "default" : "outline"}
                         size="sm"
                         onClick={handleSave}
-                        disabled={!hasUnsavedChanges || isSaving || !projectPath}
+                        disabled={
+                          !hasUnsavedChanges || isSaving || (scope !== "user" && !projectPath)
+                        }
                       >
                         {isSaving ? (
                           <Loader2 className="h-4 w-4 mr-2 animate-spin" />

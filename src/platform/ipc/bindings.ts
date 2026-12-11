@@ -139,14 +139,10 @@ export const commands = {
 	getAgentStatuses: (options?: InvokeOptions) => __TAURI_INVOKE<SessionStatus[]>("get_agent_statuses", undefined, options),
 	/** Frontend registers the current agent cards so notifications can use their names. */
 	registerAgents: (agents: AgentInfo[], options?: InvokeOptions) => __TAURI_INVOKE<null>("register_agents", { agents }, options),
-	/** Saves the notification preferences to prefs.json. */
-	setNoirPrefs: (prefs: NotificationPrefs, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_noir_prefs", { prefs }, options),
-	/** The notification preferences from prefs.json. */
-	getNoirPrefs: (options?: InvokeOptions) => __TAURI_INVOKE<NotificationPrefs>("get_noir_prefs", undefined, options),
 	/** Installs noir's status hooks into ~/.claude/settings.json. */
-	installStatusHooks: (options?: InvokeOptions) => __TAURI_INVOKE<null>("install_status_hooks", undefined, options),
+	statusHooksInstall: (options?: InvokeOptions) => __TAURI_INVOKE<null>("status_hooks_install", undefined, options),
 	/** Removes noir's status hooks, leaving every other hook in place. */
-	uninstallStatusHooks: (options?: InvokeOptions) => __TAURI_INVOKE<null>("uninstall_status_hooks", undefined, options),
+	statusHooksUninstall: (options?: InvokeOptions) => __TAURI_INVOKE<null>("status_hooks_uninstall", undefined, options),
 	/** Whether noir's status hooks are in ~/.claude/settings.json. */
 	statusHooksInstalled: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("status_hooks_installed", undefined, options),
 	/**
@@ -159,11 +155,12 @@ export const commands = {
 	toggleFloating: (options?: InvokeOptions) => __TAURI_INVOKE<null>("toggle_floating", undefined, options),
 	/** The theme, custom colours and startup intro. */
 	appearanceGet: (options?: InvokeOptions) => __TAURI_INVOKE<Appearance>("appearance_get", undefined, options),
-	/**
-	 * Saves the appearance and tells every window. Synchronous, so changes made in
-	 * quick succession (typing a colour) are saved in order.
-	 */
+	/** Saves the appearance and tells every window. */
 	appearanceSet: (appearance: Appearance, options?: InvokeOptions) => __TAURI_INVOKE<null>("appearance_set", { appearance }, options),
+	/** When noir gets your attention: notifications, the tray badge, the card highlight. */
+	notificationsGet: (options?: InvokeOptions) => __TAURI_INVOKE<NotificationPrefs>("notifications_get", undefined, options),
+	/** Saves the notification settings; the status watcher uses them from its next event. */
+	notificationsSet: (notifications: NotificationPrefs, options?: InvokeOptions) => __TAURI_INVOKE<null>("notifications_set", { notifications }, options),
 	captureSnip: (options?: InvokeOptions) => __TAURI_INVOKE<string>("capture_snip", undefined, options),
 };
 
@@ -389,7 +386,7 @@ export type ModelUsage = {
 
 /**
  *  When to get noir's attention: desktop notifications, the tray badge and the
- *  card highlight. Field names are snake_case on the wire (`set_noir_prefs`).
+ *  card highlight. Field names are snake_case on the wire (`notifications_set`).
  */
 export type NotificationPrefs = {
 	notify_on_attention?: boolean,

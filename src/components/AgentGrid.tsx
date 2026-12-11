@@ -19,7 +19,7 @@ import { reconcileTree, type Tree } from "@/features/agents/layout";
 import { onAgentRequest } from "@/features/agents";
 import { StatusDot } from "@/shared/components/StatusDot";
 import { api } from "@/lib/api";
-import { getPrefs } from "@/lib/noirPrefs";
+import { useNotificationPrefs } from "@/features/app-settings";
 import { logError } from "@/lib/logError";
 
 interface Agent {
@@ -276,7 +276,7 @@ export function AgentGrid({
   const [snippingKey, setSnippingKey] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [attention, setAttention] = useState<Record<string, boolean>>({});
-  const [cardHighlight, setCardHighlight] = useState(getPrefs().cardHighlight);
+  const cardHighlight = useNotificationPrefs().card_highlight;
   const counter = useRef(0);
   const agentsRef = useRef<Agent[]>(agents);
   const treeRef = useRef<Tree | null>(tree);
@@ -368,8 +368,7 @@ export function AgentGrid({
     }
   }, []);
 
-  // Listen for per-agent needs-you signals, session links, card-highlight pref
-  // changes, and jump-to-agent requests.
+  // Listen for per-agent needs-you signals and session links.
   useEffect(() => {
     const unAtt = listen<{ agentId: string; needs: boolean }>("agent:attention", (ev) => {
       setAttention((prev) => ({ ...prev, [ev.payload.agentId]: ev.payload.needs }));
@@ -386,12 +385,9 @@ export function AgentGrid({
         ),
       );
     });
-    const onPrefs = () => setCardHighlight(getPrefs().cardHighlight);
-    window.addEventListener("noir:prefs", onPrefs);
     return () => {
       unAtt.then((f) => f());
       unSess.then((f) => f());
-      window.removeEventListener("noir:prefs", onPrefs);
     };
   }, []);
 

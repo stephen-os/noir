@@ -13,7 +13,9 @@ export type ViewId =
   | "mcp"
   | "commands"
   | "dashboard"
-  | "settings";
+  | "claude-settings"
+  | "hooks"
+  | "preferences";
 
 const savedCollapsed = storedValue({
   key: "noir:panelCollapsed",

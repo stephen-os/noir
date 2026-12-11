@@ -91,9 +91,9 @@ export const ClaudeVersionSelector: React.FC<ClaudeVersionSelectorProps> = ({
           setSelectedInstallation(found);
         }
       } else if (foundInstallations.length > 0) {
-        // Auto-select the first (best) installation
+        // Nothing chosen (auto-detect): show the first (best) installation without
+        // reporting it as a choice, so auto-detect isn't pinned to a fixed path.
         setSelectedInstallation(foundInstallations[0]);
-        onSelect(foundInstallations[0]);
       }
     } catch (err) {
       console.error("Failed to load Claude installations:", err);

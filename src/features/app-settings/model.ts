@@ -1,4 +1,4 @@
-import type { Appearance, Theme } from "@/platform/ipc";
+import type { Appearance, NotificationPrefs, Theme } from "@/platform/ipc";
 import { DEFAULT_CUSTOM_COLORS, type CustomColors } from "@/shared/theme";
 
 /** The appearance with every field filled in. */
@@ -21,4 +21,19 @@ export function withDefaults(appearance: Appearance): FullAppearance {
     customColors: { ...DEFAULT_CUSTOM_COLORS, ...appearance.customColors },
     startupIntro: appearance.startupIntro ?? DEFAULT_APPEARANCE.startupIntro,
   };
+}
+
+/** The notification settings with every field filled in. */
+export type FullNotificationPrefs = Required<NotificationPrefs>;
+
+export const DEFAULT_NOTIFICATIONS: FullNotificationPrefs = {
+  notify_on_attention: true,
+  tray_badge: true,
+  card_highlight: true,
+  notify_on_finish: false,
+};
+
+/** Fills in the notification settings the backend left out. */
+export function notificationsWithDefaults(prefs: NotificationPrefs): FullNotificationPrefs {
+  return { ...DEFAULT_NOTIFICATIONS, ...prefs };
 }

@@ -1,9 +1,9 @@
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
-import { ipc, type Appearance, type Theme } from "@/platform/ipc";
+import { ipc, type Appearance } from "@/platform/ipc";
 import { storedValue } from "@/platform/storage";
-import { applyTheme, type CustomColors } from "@/shared/theme";
+import { applyTheme } from "@/shared/theme";
 import { withDefaults, type FullAppearance } from "./model";
 
 const KEY = ["appearance"];
@@ -75,17 +75,4 @@ export function useSetAppearance() {
 export function receiveAppearance(queryClient: QueryClient, appearance: Appearance) {
   if (queryClient.isMutating({ mutationKey: KEY }) > 0) return;
   queryClient.setQueryData(KEY, withDefaults(appearance));
-}
-
-/** The theme and its setters (Settings, and the transcript's syntax colours). */
-export function useTheme() {
-  const appearance = useAppearance();
-  const { mutate } = useSetAppearance();
-  return {
-    theme: appearance.theme,
-    customColors: appearance.customColors,
-    setTheme: (theme: Theme) => mutate({ ...appearance, theme }),
-    setCustomColors: (colors: Partial<CustomColors>) =>
-      mutate({ ...appearance, customColors: { ...appearance.customColors, ...colors } }),
-  };
 }

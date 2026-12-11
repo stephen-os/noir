@@ -1,8 +1,8 @@
 import { go, useNav } from "@/shared/navigation";
-import { VIEWS, type ViewDef } from "../navigation";
+import { VIEWS, type NavGroup } from "../navigation";
 
 /** One icon button per view in `group`, in registry order. */
-export function NavBar({ group }: { group: ViewDef["group"] }) {
+export function NavBar({ group }: { group: NavGroup }) {
   const current = useNav((s) => s.current);
   return (
     <>

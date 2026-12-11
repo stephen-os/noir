@@ -1,22 +1,16 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Trash2, Save, AlertCircle, Loader2, Check } from "lucide-react";
+import { Plus, Trash2, Save, AlertCircle, Loader2 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Switch } from "@/shared/ui/switch";
 import { Card } from "@/shared/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/shared/ui/tabs";
-import { api, type ClaudeSettings, type ClaudeInstallation } from "@/lib/api";
+import { api, type ClaudeSettings } from "@/lib/api";
 import { cn } from "@/shared/lib/utils";
 import { Toast, ToastContainer } from "@/shared/ui/toast";
-import { ClaudeVersionSelector } from "./ClaudeVersionSelector";
-import { StorageTab } from "./StorageTab";
-import { HooksEditor } from "./HooksEditor";
 import { buildSettingsPatch } from "@/features/claude-settings/model";
-import { SlashCommandsManager } from "./SlashCommandsManager";
-import { ProxySettings } from "./ProxySettings";
-import { useAppearance, useSetAppearance, useTheme } from "@/features/app-settings";
 
 interface SettingsProps {
   /**
@@ -52,9 +46,6 @@ export const Settings: React.FC<SettingsProps> = ({ className }) => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("general");
-  const [currentBinaryPath, setCurrentBinaryPath] = useState<string | null>(null);
-  const [selectedInstallation, setSelectedInstallation] = useState<ClaudeInstallation | null>(null);
-  const [binaryPathChanged, setBinaryPathChanged] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
 
   // Permission rules state
@@ -64,45 +55,10 @@ export const Settings: React.FC<SettingsProps> = ({ className }) => {
   // Environment variables state
   const [envVars, setEnvVars] = useState<EnvironmentVariable[]>([]);
 
-  // Hooks state
-  const [userHooksChanged, setUserHooksChanged] = useState(false);
-  const getUserHooks = React.useRef<(() => any) | null>(null);
-  // Bumped after a hooks save so the editor reloads from disk and starts clean
-  const [hooksEditorVersion, setHooksEditorVersion] = useState(0);
-  // Stable, so the editor doesn't re-report a stale "changed" on every Settings render
-  const onUserHooksChange = React.useCallback((hasChanges: boolean, getHooks: () => any) => {
-    setUserHooksChanged(hasChanges);
-    getUserHooks.current = getHooks;
-  }, []);
-
-  // Theme hook
-  const { theme, setTheme, customColors, setCustomColors } = useTheme();
-
-  // Proxy state
-  const [proxySettingsChanged, setProxySettingsChanged] = useState(false);
-  const saveProxySettings = React.useRef<(() => Promise<void>) | null>(null);
-
-  // Startup intro preference
-  const appearance = useAppearance();
-  const setAppearance = useSetAppearance();
-
   // Load settings on mount
   useEffect(() => {
     loadSettings();
-    loadClaudeBinaryPath();
   }, []);
-
-  /**
-   * Loads the current Claude binary path
-   */
-  const loadClaudeBinaryPath = async () => {
-    try {
-      const path = await api.getClaudeBinaryPath();
-      setCurrentBinaryPath(path);
-    } catch (err) {
-      console.error("Failed to load Claude binary path:", err);
-    }
-  };
 
   /**
    * Makes settings.json as read or written the editor's baseline, including the
@@ -192,27 +148,6 @@ export const Settings: React.FC<SettingsProps> = ({ className }) => {
         applySettings(await api.saveClaudeSettings(patch));
       }
 
-      // Save Claude binary path if changed
-      if (binaryPathChanged && selectedInstallation) {
-        await api.setClaudeBinaryPath(selectedInstallation.path);
-        setCurrentBinaryPath(selectedInstallation.path);
-        setBinaryPathChanged(false);
-      }
-
-      // Save user hooks if changed
-      if (userHooksChanged && getUserHooks.current) {
-        const hooks = getUserHooks.current();
-        await api.updateHooksConfig("user", hooks);
-        setUserHooksChanged(false);
-        setHooksEditorVersion((v) => v + 1);
-      }
-
-      // Save proxy settings if changed
-      if (proxySettingsChanged && saveProxySettings.current) {
-        await saveProxySettings.current();
-        setProxySettingsChanged(false);
-      }
-
       setToast({ message: "Settings saved successfully!", type: "success" });
     } catch (err) {
       console.error("Failed to save settings:", err);
@@ -296,14 +231,6 @@ export const Settings: React.FC<SettingsProps> = ({ className }) => {
     setEnvVars((prev) => prev.filter((envVar) => envVar.id !== id));
   };
 
-  /**
-   * Handle Claude installation selection
-   */
-  const handleClaudeInstallationSelect = (installation: ClaudeInstallation) => {
-    setSelectedInstallation(installation);
-    setBinaryPathChanged(installation.path !== currentBinaryPath);
-  };
-
   return (
     <div className={cn("h-full overflow-y-auto", className)}>
       <div className="max-w-6xl mx-auto flex flex-col h-full">
@@ -311,9 +238,9 @@ export const Settings: React.FC<SettingsProps> = ({ className }) => {
         <div className="p-6">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-heading-1">Settings</h1>
+              <h1 className="text-heading-1">Claude settings</h1>
               <p className="mt-1 text-body-small text-muted-foreground">
-                Configure Claude Code preferences
+                Claude Code's ~/.claude/settings.json
               </p>
             </div>
             <motion.div whileTap={{ scale: 0.97 }} transition={{ duration: 0.15 }}>
@@ -358,7 +285,7 @@ export const Settings: React.FC<SettingsProps> = ({ className }) => {
         ) : (
           <div className="flex-1 overflow-y-auto p-6">
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="grid grid-cols-8 w-full mb-6 h-auto p-1">
+              <TabsList className="grid grid-cols-4 w-full mb-6 h-auto p-1">
                 <TabsTrigger value="general" className="py-2.5 px-3">
                   General
                 </TabsTrigger>
@@ -371,18 +298,6 @@ export const Settings: React.FC<SettingsProps> = ({ className }) => {
                 <TabsTrigger value="advanced" className="py-2.5 px-3">
                   Advanced
                 </TabsTrigger>
-                <TabsTrigger value="hooks" className="py-2.5 px-3">
-                  Hooks
-                </TabsTrigger>
-                <TabsTrigger value="commands" className="py-2.5 px-3">
-                  Commands
-                </TabsTrigger>
-                <TabsTrigger value="storage" className="py-2.5 px-3">
-                  Storage
-                </TabsTrigger>
-                <TabsTrigger value="proxy" className="py-2.5 px-3">
-                  Proxy
-                </TabsTrigger>
               </TabsList>
 
               {/* General Settings */}
@@ -392,205 +307,6 @@ export const Settings: React.FC<SettingsProps> = ({ className }) => {
                     <h3 className="text-heading-4 mb-4">General Settings</h3>
 
                     <div className="space-y-4">
-                      {/* Theme Selector */}
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <Label>Theme</Label>
-                          <p className="text-caption text-muted-foreground mt-1">
-                            Choose your preferred color theme
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-1 p-1 bg-muted/30 rounded-lg">
-                          <button
-                            onClick={() => setTheme("dark")}
-                            className={cn(
-                              "flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-all",
-                              theme === "dark"
-                                ? "bg-background shadow-sm"
-                                : "hover:bg-background/50",
-                            )}
-                          >
-                            {theme === "dark" && <Check className="h-3 w-3" />}
-                            Dark
-                          </button>
-                          <button
-                            onClick={() => setTheme("gray")}
-                            className={cn(
-                              "flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-all",
-                              theme === "gray"
-                                ? "bg-background shadow-sm"
-                                : "hover:bg-background/50",
-                            )}
-                          >
-                            {theme === "gray" && <Check className="h-3 w-3" />}
-                            Gray
-                          </button>
-                          <button
-                            onClick={() => setTheme("light")}
-                            className={cn(
-                              "flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-all",
-                              theme === "light"
-                                ? "bg-background shadow-sm"
-                                : "hover:bg-background/50",
-                            )}
-                          >
-                            {theme === "light" && <Check className="h-3 w-3" />}
-                            Light
-                          </button>
-                          <button
-                            onClick={() => setTheme("custom")}
-                            className={cn(
-                              "flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-all",
-                              theme === "custom"
-                                ? "bg-background shadow-sm"
-                                : "hover:bg-background/50",
-                            )}
-                          >
-                            {theme === "custom" && <Check className="h-3 w-3" />}
-                            Custom
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Custom Color Editor */}
-                      {theme === "custom" && (
-                        <div className="space-y-4 p-4 border rounded-lg bg-muted/20">
-                          <h4 className="text-label">Custom Theme Colors</h4>
-
-                          <div className="grid grid-cols-2 gap-4">
-                            {/* Background Color */}
-                            <div className="space-y-2">
-                              <Label htmlFor="color-background" className="text-caption">
-                                Background
-                              </Label>
-                              <div className="flex gap-2">
-                                <Input
-                                  id="color-background"
-                                  type="text"
-                                  value={customColors.background}
-                                  onChange={(e) => setCustomColors({ background: e.target.value })}
-                                  placeholder="oklch(0.12 0.01 240)"
-                                  className="font-mono text-xs"
-                                />
-                                <div
-                                  className="w-10 h-10 rounded border"
-                                  style={{ backgroundColor: customColors.background }}
-                                />
-                              </div>
-                            </div>
-
-                            {/* Foreground Color */}
-                            <div className="space-y-2">
-                              <Label htmlFor="color-foreground" className="text-caption">
-                                Foreground
-                              </Label>
-                              <div className="flex gap-2">
-                                <Input
-                                  id="color-foreground"
-                                  type="text"
-                                  value={customColors.foreground}
-                                  onChange={(e) => setCustomColors({ foreground: e.target.value })}
-                                  placeholder="oklch(0.98 0.01 240)"
-                                  className="font-mono text-xs"
-                                />
-                                <div
-                                  className="w-10 h-10 rounded border"
-                                  style={{ backgroundColor: customColors.foreground }}
-                                />
-                              </div>
-                            </div>
-
-                            {/* Primary Color */}
-                            <div className="space-y-2">
-                              <Label htmlFor="color-primary" className="text-caption">
-                                Primary
-                              </Label>
-                              <div className="flex gap-2">
-                                <Input
-                                  id="color-primary"
-                                  type="text"
-                                  value={customColors.primary}
-                                  onChange={(e) => setCustomColors({ primary: e.target.value })}
-                                  placeholder="oklch(0.98 0.01 240)"
-                                  className="font-mono text-xs"
-                                />
-                                <div
-                                  className="w-10 h-10 rounded border"
-                                  style={{ backgroundColor: customColors.primary }}
-                                />
-                              </div>
-                            </div>
-
-                            {/* Card Color */}
-                            <div className="space-y-2">
-                              <Label htmlFor="color-card" className="text-caption">
-                                Card
-                              </Label>
-                              <div className="flex gap-2">
-                                <Input
-                                  id="color-card"
-                                  type="text"
-                                  value={customColors.card}
-                                  onChange={(e) => setCustomColors({ card: e.target.value })}
-                                  placeholder="oklch(0.14 0.01 240)"
-                                  className="font-mono text-xs"
-                                />
-                                <div
-                                  className="w-10 h-10 rounded border"
-                                  style={{ backgroundColor: customColors.card }}
-                                />
-                              </div>
-                            </div>
-
-                            {/* Accent Color */}
-                            <div className="space-y-2">
-                              <Label htmlFor="color-accent" className="text-caption">
-                                Accent
-                              </Label>
-                              <div className="flex gap-2">
-                                <Input
-                                  id="color-accent"
-                                  type="text"
-                                  value={customColors.accent}
-                                  onChange={(e) => setCustomColors({ accent: e.target.value })}
-                                  placeholder="oklch(0.16 0.01 240)"
-                                  className="font-mono text-xs"
-                                />
-                                <div
-                                  className="w-10 h-10 rounded border"
-                                  style={{ backgroundColor: customColors.accent }}
-                                />
-                              </div>
-                            </div>
-
-                            {/* Destructive Color */}
-                            <div className="space-y-2">
-                              <Label htmlFor="color-destructive" className="text-caption">
-                                Destructive
-                              </Label>
-                              <div className="flex gap-2">
-                                <Input
-                                  id="color-destructive"
-                                  type="text"
-                                  value={customColors.destructive}
-                                  onChange={(e) => setCustomColors({ destructive: e.target.value })}
-                                  placeholder="oklch(0.6 0.2 25)"
-                                  className="font-mono text-xs"
-                                />
-                                <div
-                                  className="w-10 h-10 rounded border"
-                                  style={{ backgroundColor: customColors.destructive }}
-                                />
-                              </div>
-                            </div>
-                          </div>
-
-                          <p className="text-caption text-muted-foreground">
-                            Use CSS color values (hex, rgb, oklch, etc.). Changes apply immediately.
-                          </p>
-                        </div>
-                      )}
-
                       {/* Include Co-authored By */}
                       <div className="flex items-center justify-between">
                         <div className="space-y-0.5 flex-1">
@@ -645,57 +361,6 @@ export const Settings: React.FC<SettingsProps> = ({ className }) => {
                             className="w-24"
                           />
                         </div>
-                      </div>
-
-                      {/* Claude Binary Path Selector */}
-                      <div className="space-y-3">
-                        <ClaudeVersionSelector
-                          selectedPath={currentBinaryPath}
-                          onSelect={handleClaudeInstallationSelect}
-                          simplified={true}
-                        />
-                        {binaryPathChanged && (
-                          <p className="text-caption text-amber-600 dark:text-amber-400 flex items-center gap-1">
-                            <AlertCircle className="h-3 w-3" />
-                            Changes will be applied when you save settings.
-                          </p>
-                        )}
-                      </div>
-
-                      {/* Separator */}
-                      <div className="border-t border-border pt-4 mt-6" />
-
-                      {/* Startup Intro Toggle */}
-                      <div className="flex items-center justify-between">
-                        <div className="space-y-1">
-                          <Label htmlFor="startup-intro">Show Welcome Intro on Startup</Label>
-                          <p className="text-caption text-muted-foreground">
-                            Display a brief welcome animation when the app launches
-                          </p>
-                        </div>
-                        <Switch
-                          id="startup-intro"
-                          checked={appearance.startupIntro}
-                          onCheckedChange={(checked) =>
-                            setAppearance.mutate(
-                              { ...appearance, startupIntro: checked },
-                              {
-                                onSuccess: () =>
-                                  setToast({
-                                    message: checked
-                                      ? "Welcome intro enabled"
-                                      : "Welcome intro disabled",
-                                    type: "success",
-                                  }),
-                                onError: () =>
-                                  setToast({
-                                    message: "Failed to update preference",
-                                    type: "error",
-                                  }),
-                              },
-                            )
-                          }
-                        />
                       </div>
                     </div>
                   </div>
@@ -982,57 +647,6 @@ export const Settings: React.FC<SettingsProps> = ({ className }) => {
                       </p>
                     </div>
                   </div>
-                </Card>
-              </TabsContent>
-
-              {/* Hooks Settings */}
-              <TabsContent value="hooks" className="space-y-6">
-                <Card className="p-6">
-                  <div className="space-y-4">
-                    <div>
-                      <h3 className="text-base font-semibold mb-2">User Hooks</h3>
-                      <p className="text-body-small text-muted-foreground mb-4">
-                        Configure hooks that apply to all Claude Code sessions for your user
-                        account. These are stored in{" "}
-                        <code className="mx-1 px-2 py-1 bg-muted rounded text-xs">
-                          ~/.claude/settings.json
-                        </code>
-                      </p>
-                    </div>
-
-                    <HooksEditor
-                      key={`${activeTab}-${hooksEditorVersion}`}
-                      scope="user"
-                      className="border-0"
-                      hideActions={true}
-                      onChange={onUserHooksChange}
-                    />
-                  </div>
-                </Card>
-              </TabsContent>
-
-              {/* Commands Tab */}
-              <TabsContent value="commands">
-                <Card className="p-6">
-                  <SlashCommandsManager className="p-0" />
-                </Card>
-              </TabsContent>
-
-              {/* Storage Tab */}
-              <TabsContent value="storage">
-                <StorageTab />
-              </TabsContent>
-
-              {/* Proxy Settings */}
-              <TabsContent value="proxy">
-                <Card className="p-6">
-                  <ProxySettings
-                    setToast={setToast}
-                    onChange={(hasChanges, _getSettings, save) => {
-                      setProxySettingsChanged(hasChanges);
-                      saveProxySettings.current = save;
-                    }}
-                  />
                 </Card>
               </TabsContent>
             </Tabs>

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CUSTOM_COLORS } from "@/shared/theme";
-import { DEFAULT_APPEARANCE, withDefaults } from "./model";
+import {
+  DEFAULT_APPEARANCE,
+  DEFAULT_NOTIFICATIONS,
+  notificationsWithDefaults,
+  withDefaults,
+} from "./model";
 
 describe("withDefaults", () => {
   it("gives the defaults for an empty appearance", () => {
@@ -17,5 +22,14 @@ describe("withDefaults", () => {
     expect(full.startupIntro).toBe(false);
     expect(full.customColors.background).toBe("oklch(0.2 0 0)");
     expect(full.customColors.foreground).toBe(DEFAULT_CUSTOM_COLORS.foreground);
+  });
+});
+
+describe("notificationsWithDefaults", () => {
+  it("keeps what is set and fills the rest", () => {
+    expect(notificationsWithDefaults({ tray_badge: false })).toEqual({
+      ...DEFAULT_NOTIFICATIONS,
+      tray_badge: false,
+    });
   });
 });

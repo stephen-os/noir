@@ -835,33 +835,6 @@ export const api = {
   },
 
   /**
-   * Get the stored Claude binary path from settings
-   * @returns Promise resolving to the path if set, null otherwise
-   */
-  async getClaudeBinaryPath(): Promise<string | null> {
-    try {
-      return await apiCall<string | null>("get_claude_binary_path");
-    } catch (error) {
-      console.error("Failed to get Claude binary path:", error);
-      throw error;
-    }
-  },
-
-  /**
-   * Set the Claude binary path in settings
-   * @param path - The absolute path to the Claude binary
-   * @returns Promise resolving when the path is saved
-   */
-  async setClaudeBinaryPath(path: string): Promise<void> {
-    try {
-      return await apiCall<void>("set_claude_binary_path", { path });
-    } catch (error) {
-      console.error("Failed to set Claude binary path:", error);
-      throw error;
-    }
-  },
-
-  /**
    * List all available Claude installations on the system
    * @returns Promise resolving to an array of Claude installations
    */

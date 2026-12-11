@@ -27,13 +27,13 @@ pub async fn update_hooks_config(
 
 /// Installs noir's status hooks into ~/.claude/settings.json.
 #[tauri::command]
-pub fn install_status_hooks() -> Result<(), String> {
+pub fn status_hooks_install() -> Result<(), String> {
     status::install()
 }
 
 /// Removes noir's status hooks, leaving every other hook in place.
 #[tauri::command]
-pub fn uninstall_status_hooks() -> Result<(), String> {
+pub fn status_hooks_uninstall() -> Result<(), String> {
     status::uninstall()
 }
 

@@ -6,6 +6,7 @@ const memory = new Map<string, string>();
 vi.stubGlobal("localStorage", {
   getItem: (k: string) => memory.get(k) ?? null,
   setItem: (k: string, v: string) => void memory.set(k, v),
+  removeItem: (k: string) => void memory.delete(k),
 });
 vi.spyOn(console, "warn").mockImplementation(() => {});
 
@@ -17,6 +18,13 @@ describe("storedValue", () => {
   it("round-trips a value", () => {
     folders.save(["C:\\a", "C:\\b"]);
     expect(folders.load()).toEqual(["C:\\a", "C:\\b"]);
+  });
+
+  it("removes a value", () => {
+    folders.save(["C:\\a"]);
+    folders.remove();
+    expect(memory.has("folders")).toBe(false);
+    expect(folders.load()).toEqual([]);
   });
 
   it("gives the fallback when nothing is saved", () => {

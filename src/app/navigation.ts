@@ -9,7 +9,9 @@ import {
   MessagesSquare,
   Network,
   Settings,
+  SlidersHorizontal,
   SquareTerminal,
+  Webhook,
   type LucideIcon,
 } from "lucide-react";
 import type { ViewId } from "@/shared/navigation";
@@ -23,12 +25,17 @@ export const PANELS = {
   "claude-files": ClaudeFilesPanel,
 } satisfies Record<string, ComponentType>;
 
+/**
+ * The nav's groups (docs/architecture.md P6): your work, watching it, Claude
+ * Code's own configuration, and noir's preferences at the right end.
+ */
+export type NavGroup = "work" | "monitor" | "claude" | "noir";
+
 export interface ViewDef {
   id: ViewId;
   label: string;
   icon: LucideIcon;
-  /** Where the nav shows it: the main group, the tools group, or the right end. */
-  group: "primary" | "tools" | "end";
+  group: NavGroup;
   component: ComponentType;
   panel?: keyof typeof PANELS;
   /** Mounted at startup and never unmounted, so the agents keep running. */
@@ -42,18 +49,19 @@ function lazyView<K extends string>(load: () => Promise<Record<K, ComponentType>
 
 /** Every top-nav view, in nav order: the single source of truth for the nav and the shell. */
 export const VIEWS: ViewDef[] = [
+  // Work
   {
     id: "workspaces",
     label: "Workspaces",
     icon: Folders,
-    group: "primary",
+    group: "work",
     component: lazyView(() => import("@/views/workspaces/WorkspacesView"), "WorkspacesView"),
   },
   {
     id: "code",
     label: "Code",
     icon: SquareTerminal,
-    group: "primary",
+    group: "work",
     component: CodeView,
     panel: "workspaces",
     keepAlive: true,
@@ -62,59 +70,79 @@ export const VIEWS: ViewDef[] = [
     id: "threads",
     label: "Threads",
     icon: MessagesSquare,
-    group: "primary",
+    group: "work",
     component: lazyView(() => import("@/views/threads/ThreadsView"), "ThreadsView"),
     panel: "workspaces",
   },
+  // Monitor
   {
-    id: "saved-agents",
-    label: "Agents",
-    icon: Bot,
-    group: "primary",
-    component: lazyView(() => import("@/views/saved-agents/SavedAgentsView"), "SavedAgentsView"),
-  },
-  {
-    id: "files",
-    label: "Files (.claude)",
-    icon: FolderTree,
-    group: "tools",
-    component: lazyView(() => import("@/views/files/FilesView"), "FilesView"),
-    panel: "claude-files",
+    id: "dashboard",
+    label: "Dashboard",
+    icon: LayoutDashboard,
+    group: "monitor",
+    component: lazyView(() => import("@/views/dashboard/DashboardView"), "DashboardView"),
   },
   {
     id: "usage",
     label: "Usage & cost",
     icon: BarChart3,
-    group: "tools",
+    group: "monitor",
     component: lazyView(() => import("@/views/usage/UsageView"), "UsageView"),
+  },
+  // Claude Code
+  {
+    id: "claude-settings",
+    label: "Claude settings",
+    icon: SlidersHorizontal,
+    group: "claude",
+    component: lazyView(
+      () => import("@/views/claude-settings/ClaudeSettingsView"),
+      "ClaudeSettingsView",
+    ),
+  },
+  {
+    id: "hooks",
+    label: "Hooks",
+    icon: Webhook,
+    group: "claude",
+    component: lazyView(() => import("@/views/hooks/HooksView"), "HooksView"),
   },
   {
     id: "mcp",
     label: "MCP servers",
     icon: Network,
-    group: "tools",
+    group: "claude",
     component: lazyView(() => import("@/views/mcp/McpView"), "McpView"),
   },
   {
     id: "commands",
     label: "Slash commands",
     icon: Command,
-    group: "tools",
+    group: "claude",
     component: lazyView(() => import("@/views/commands/CommandsView"), "CommandsView"),
   },
   {
-    id: "dashboard",
-    label: "Dashboard",
-    icon: LayoutDashboard,
-    group: "tools",
-    component: lazyView(() => import("@/views/dashboard/DashboardView"), "DashboardView"),
+    id: "files",
+    label: "Files (.claude)",
+    icon: FolderTree,
+    group: "claude",
+    component: lazyView(() => import("@/views/files/FilesView"), "FilesView"),
+    panel: "claude-files",
   },
   {
-    id: "settings",
-    label: "Settings",
+    id: "saved-agents",
+    label: "Saved agents",
+    icon: Bot,
+    group: "claude",
+    component: lazyView(() => import("@/views/saved-agents/SavedAgentsView"), "SavedAgentsView"),
+  },
+  // noir
+  {
+    id: "preferences",
+    label: "Preferences",
     icon: Settings,
-    group: "end",
-    component: lazyView(() => import("@/views/settings/SettingsView"), "SettingsView"),
+    group: "noir",
+    component: lazyView(() => import("@/views/preferences/PreferencesView"), "PreferencesView"),
   },
 ];
 

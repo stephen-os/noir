@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
-import { useAppearance, useApplyAppearance } from "@/features/app-settings";
-import { getPrefs, pushPrefs } from "@/lib/noirPrefs";
+import {
+  migrateLegacyNotificationPrefs,
+  useAppearance,
+  useApplyAppearance,
+} from "@/features/app-settings";
+import { logError } from "@/lib/logError";
+import { queryClient } from "./queryClient";
 import { Shell } from "./shell/Shell";
 import { StartupIntro } from "./shell/StartupIntro";
 import { startSubscriptions } from "./subscriptions";
@@ -11,9 +16,9 @@ const INTRO_MS = 2000;
 export function App() {
   useApplyAppearance();
   useEffect(() => startSubscriptions("main"), []);
-  // The backend acts on the notification prefs; the Dashboard still keeps them in
-  // localStorage until it reads them from the backend (Phase 3).
-  useEffect(() => pushPrefs(getPrefs()), []);
+  useEffect(() => {
+    migrateLegacyNotificationPrefs(queryClient).catch(logError("migrate notification prefs"));
+  }, []);
 
   const { startupIntro } = useAppearance();
   const [introOver, setIntroOver] = useState(false);

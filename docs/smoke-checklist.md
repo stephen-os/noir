@@ -52,22 +52,34 @@ before you start, so you can diff it afterwards.
 
 - [ ] Statuses update live while a card runs.
 - [ ] Clicking a row jumps to its card.
-- [ ] Install, then uninstall the status hooks.
+- [ ] With the status hooks off, the Dashboard says so and its link opens Hooks.
+
+## Hooks
+
+- [ ] Install, then uninstall noir's status hooks.
   - [ ] `settings.json` gains and then loses only noir's entries.
   - [ ] A user hook in the same event survives both.
-- [ ] Notification preferences persist across a restart.
+- [ ] Add a Stop command to your hooks and save. The existing `UserPromptSubmit` and noir's Stop
+      entry are still there, and the new command is written as
+      `{"hooks": [{"type": "command", ...}]}`.
 
-## Settings
+## Claude settings
 
 - [ ] Change one setting (e.g. Verbose) and save. Diff `settings.json`: only that key changed,
       including `permissions.ask` / `defaultMode` and any keys noir doesn't edit.
 - [ ] Save twice in one visit after editing `settings.json` from outside in between: the outside
       edit survives.
-- [ ] Hooks: add a Stop command and save. The existing `UserPromptSubmit` and noir's Stop entry are
-      still there, and the new command is written as `{"hooks": [{"type": "command", ...}]}`.
-- [ ] The theme choice persists across a restart.
-- [ ] Proxy settings save.
 - [ ] Errors show the backend's message, e.g. after making `settings.json` invalid JSON.
+
+## Preferences
+
+- [ ] The theme applies at once, also in the floating widget's window, and persists across a
+      restart.
+- [ ] The startup intro switch takes effect on the next start.
+- [ ] Notification switches persist across a restart; turning off "Highlight the card" stops the
+      amber card header.
+- [ ] Picking a Claude executable saves it; with none picked, opening Preferences doesn't save one.
+- [ ] Proxy settings save with their Save button.
 
 ## Commands, MCP, Usage, Saved agents
 

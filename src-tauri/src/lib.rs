@@ -14,7 +14,6 @@ use commands::agents::{
     get_session_output, import_agent_from_file, kill_agent_session, list_agent_runs, list_agents,
     list_running_sessions, load_agent_session_history, stream_session_output, update_agent,
 };
-use commands::appearance::{appearance_get, appearance_set};
 use commands::claude_binary::{
     get_claude_binary_path, list_claude_installations, set_claude_binary_path,
 };
@@ -23,19 +22,20 @@ use commands::claude_files::{
 };
 use commands::claude_settings::{get_claude_settings, save_claude_settings};
 use commands::hooks::{
-    get_hooks_config, install_status_hooks, status_hooks_installed, uninstall_status_hooks,
+    get_hooks_config, status_hooks_install, status_hooks_installed, status_hooks_uninstall,
     update_hooks_config,
 };
 use commands::mcp::{
     mcp_add, mcp_add_from_claude_desktop, mcp_add_json, mcp_list, mcp_remove, mcp_test_connection,
 };
+use commands::prefs::{appearance_get, appearance_set, notifications_get, notifications_set};
 use commands::projects::{
     delete_project, delete_session, existing_dirs, get_home_directory, get_project_sessions,
     list_projects, load_session_history,
 };
 use commands::proxy::{get_proxy_settings, save_proxy_settings};
 use commands::screenshot::capture_snip;
-use commands::status::{get_agent_statuses, get_noir_prefs, register_agents, set_noir_prefs};
+use commands::status::{get_agent_statuses, register_agents};
 use commands::storage::{
     storage_delete_row, storage_execute_sql, storage_insert_row, storage_list_tables,
     storage_read_table, storage_reset_database, storage_update_row,
@@ -136,19 +136,19 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             // Agent status (read-only JSONL)
             get_agent_statuses,
             register_agents,
-            set_noir_prefs,
-            get_noir_prefs,
             // Status hooks (blocked/needs-you detection)
-            install_status_hooks,
-            uninstall_status_hooks,
+            status_hooks_install,
+            status_hooks_uninstall,
             status_hooks_installed,
             // Window controls
             minimize_main_window,
             // Floating status widget
             toggle_floating,
-            // Appearance (prefs.json)
+            // noir's preferences (prefs.json)
             appearance_get,
             appearance_set,
+            notifications_get,
+            notifications_set,
             // Screenshot snip
             capture_snip,
         ])
