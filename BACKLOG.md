@@ -219,7 +219,13 @@ accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw
     `notifications_*` and `status_hooks_*`. Fixed on the way: the hooks editor's own Save never enabled for user hooks
     (Settings hid it), and the Claude-binary picker reported its auto-detected guess as a change, so the next Save
     pinned it.
-  - Next: Phase 3, one view at a time.
+- Phase 3 (views, one at a time, each with its pass-3 review), in progress (`docs/architecture.md` §13, §14):
+  - ✅ Step 1: Dashboard and floating widget. `features/status` holds the statuses query (fed live by
+    `status:update` in both windows), the state rules with tests, and the list, legend and widget components; the
+    Dashboard is built from `ViewLayout`, `StatusList` and the shared loading, error and empty states. A20: each
+    status carries the project's real path, so rows show the actual folder name. Jumping to a session no card is
+    running now says so. The widget follows the theme and no longer says "No active sessions" over a list of idle
+    ones. `get_agent_statuses` is now `status_list`; `relativeTime` and `baseName` moved to `shared/lib`.
 The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded into pass 3.
 
 ### 13. Fix the serious defects the architecture survey found (D11) — ✅ done

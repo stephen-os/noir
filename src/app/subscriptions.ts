@@ -1,5 +1,6 @@
 import { focusAgent } from "@/features/agents";
 import { receiveAppearance } from "@/features/app-settings";
+import { receiveStatuses } from "@/features/status";
 import { events, subscribe } from "@/platform/events";
 import { go } from "@/shared/navigation";
 import { queryClient } from "./queryClient";
@@ -8,6 +9,7 @@ import { queryClient } from "./queryClient";
 export function startSubscriptions(window: "main" | "floating"): () => void {
   const stops = [
     subscribe(events.prefsAppearance, (appearance) => receiveAppearance(queryClient, appearance)),
+    subscribe(events.statusUpdate, (statuses) => receiveStatuses(queryClient, statuses)),
   ];
   if (window === "main") {
     // The tray's "Go to a waiting agent".

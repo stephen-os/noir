@@ -8,7 +8,8 @@ export type AgentRequest =
   | { kind: "open"; cwd?: string; initCommand?: string }
   | { kind: "focus"; agentId?: string; sessionId?: string };
 
-type Listener = (request: AgentRequest) => void;
+/** Returns true when it handled the request (for "focus": a card matched). */
+type Listener = (request: AgentRequest) => boolean | void;
 
 const listeners = new Set<Listener>();
 
@@ -17,9 +18,13 @@ export function openAgent(request: { cwd?: string; initCommand?: string }) {
   listeners.forEach((l) => l({ kind: "open", ...request }));
 }
 
-/** Brings forward the card with this PTY id or Claude session id. */
-export function focusAgent(target: { agentId?: string; sessionId?: string }) {
-  listeners.forEach((l) => l({ kind: "focus", ...target }));
+/** Brings forward the card with this PTY id or Claude session id; false when no card has it. */
+export function focusAgent(target: { agentId?: string; sessionId?: string }): boolean {
+  let found = false;
+  listeners.forEach((l) => {
+    if (l({ kind: "focus", ...target })) found = true;
+  });
+  return found;
 }
 
 /** The command that resumes a Claude session in a card. */

@@ -136,7 +136,8 @@ export const commands = {
 	terminalResize: (id: string, rows: number, cols: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("terminal_resize", { id, rows, cols }, options),
 	/** Kill a terminal and remove it from the registry. */
 	terminalClose: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("terminal_close", { id }, options),
-	getAgentStatuses: (options?: InvokeOptions) => __TAURI_INVOKE<SessionStatus[]>("get_agent_statuses", undefined, options),
+	/** Every Claude session's status, newest first. */
+	statusList: (options?: InvokeOptions) => __TAURI_INVOKE<SessionStatus[]>("status_list", undefined, options),
 	/** Frontend registers the current agent cards so notifications can use their names. */
 	registerAgents: (agents: AgentInfo[], options?: InvokeOptions) => __TAURI_INVOKE<null>("register_agents", { agents }, options),
 	/** Installs noir's status hooks into ~/.claude/settings.json. */
@@ -465,7 +466,10 @@ export type Session = {
 
 export type SessionStatus = {
 	session_id: string,
-	project: string,
+	/**  The `~/.claude/projects` folder the transcript is in. */
+	project_id: string,
+	/**  The directory the session ran in, resolved from that folder (not a lossy decode). */
+	project_path: string,
 	title: string,
 	last_modified_ms: number,
 	message_count: number,

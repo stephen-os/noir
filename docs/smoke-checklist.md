@@ -51,8 +51,10 @@ before you start, so you can diff it afterwards.
 ## Dashboard and floating widget
 
 - [ ] Statuses update live while a card runs.
-- [ ] Clicking a row jumps to its card.
+- [ ] Clicking a row jumps to its card; a session no card is running says so instead.
+- [ ] Rows show the project's real folder name (e.g. `demo-app`, hover for the full path).
 - [ ] With the status hooks off, the Dashboard says so and its link opens Hooks.
+- [ ] The floating widget follows the theme and shows the same counts as the Dashboard.
 
 ## Hooks
 

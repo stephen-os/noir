@@ -402,7 +402,7 @@ export function AgentGrid({
               (r.agentId && a.id === r.agentId) || (r.sessionId && a.sessionId === r.sessionId),
           );
           if (match) setFullscreenKey(match.key);
-          return;
+          return !!match;
         }
         counter.current += 1;
         // Always use a generic agent name, never the resumed conversation's title.

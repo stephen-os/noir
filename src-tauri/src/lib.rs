@@ -35,7 +35,7 @@ use commands::projects::{
 };
 use commands::proxy::{get_proxy_settings, save_proxy_settings};
 use commands::screenshot::capture_snip;
-use commands::status::{get_agent_statuses, register_agents};
+use commands::status::{register_agents, status_list};
 use commands::storage::{
     storage_delete_row, storage_execute_sql, storage_insert_row, storage_list_tables,
     storage_read_table, storage_reset_database, storage_update_row,
@@ -134,7 +134,7 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             terminal_resize,
             terminal_close,
             // Agent status (read-only JSONL)
-            get_agent_statuses,
+            status_list,
             register_agents,
             // Status hooks (blocked/needs-you detection)
             status_hooks_install,

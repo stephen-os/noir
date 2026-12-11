@@ -17,6 +17,7 @@ use tauri::{AppHandle, Manager, State};
 use tauri_specta::Event;
 
 use crate::domain::prefs::SharedPrefs;
+use crate::domain::projects::path_decode::resolve_project_path;
 use crate::events::{AgentAttention, AgentSession, StatusUpdate};
 use crate::infra::paths;
 
@@ -33,7 +34,10 @@ pub enum AgentState {
 #[derive(Clone, Serialize, PartialEq, specta::Type)]
 pub struct SessionStatus {
     pub session_id: String,
-    pub project: String,
+    /// The `~/.claude/projects` folder the transcript is in.
+    pub project_id: String,
+    /// The directory the session ran in, resolved from that folder (not a lossy decode).
+    pub project_path: String,
     pub title: String,
     pub last_modified_ms: u64,
     pub message_count: usize,
@@ -142,6 +146,7 @@ fn scan_projects(projects: &Path, cache: &Mutex<ScanCache>) -> Vec<SessionStatus
             .file_name()
             .map(|n| n.to_string_lossy().to_string())
             .unwrap_or_default();
+        let project_path = resolve_project_path(&proj_path, &project_name);
         let Ok(files) = std::fs::read_dir(&proj_path) else {
             continue;
         };
@@ -176,7 +181,8 @@ fn scan_projects(projects: &Path, cache: &Mutex<ScanCache>) -> Vec<SessionStatus
             seen.insert(p.clone(), (modified_ms, len, title.clone(), message_count));
             out.push(SessionStatus {
                 session_id,
-                project: project_name.clone(),
+                project_id: project_name.clone(),
+                project_path: project_path.clone(),
                 title,
                 last_modified_ms: modified_ms,
                 message_count,
@@ -207,10 +213,9 @@ async fn snapshot(state: &StatusState) -> Vec<SessionStatus> {
     snap
 }
 
+/// Every Claude session's status, newest first.
 #[tauri::command]
-pub async fn get_agent_statuses(
-    state: State<'_, StatusState>,
-) -> Result<Vec<SessionStatus>, String> {
+pub async fn status_list(state: State<'_, StatusState>) -> Result<Vec<SessionStatus>, String> {
     Ok(snapshot(&state).await)
 }
 
