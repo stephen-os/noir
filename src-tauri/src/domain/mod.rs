@@ -1,5 +1,6 @@
 //! Plain domain logic, independent of Tauri (docs/architecture.md §5.2).
 
+pub mod activity;
 pub mod claude_binary;
 pub mod claude_files;
 pub mod claude_settings;

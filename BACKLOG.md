@@ -241,6 +241,18 @@ accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw
     and which messages get a row lives in a tested `model.ts`. Threads is `ThreadTranscript`: the session's history
     as a query keyed by session (A19), rendered with the rich widgets, virtualized, with loading, error and empty
     states; the old one-off parser is gone. `ViewLayout` gained `scrollRef` for virtualized lists.
+  - Smoke-test feedback, 2026-12-11 (notes in `docs/smoke-checklist.md`):
+    - ✅ Batch 1: "+ Terminal" plain PowerShell cards; the fullscreen header keeps the screenshot button and the
+      needs-you marker; Threads has a close button; hiding a project closes its open thread; crash-test steps
+      (`5d580fd`).
+    - ✅ Batch 2: cards say what the agent is doing. Amber "needs you" when it's blocked on you (a permission
+      prompt via the new `PermissionRequest` hook, the question tool via a `PreToolUse` hook on
+      `AskUserQuestion` only, blocking notification types); blue "your turn" when it finished its turn; green
+      while it works. A block clears when the session's transcript moves on, so no hook runs on every tool
+      call. Notifications fire once per change. Older hook installs are updated at startup. The seed script
+      gives demo-app a permission rule for testing and no longer adds a demo session on every run.
+    - Batch 3 (decided): fold Workspaces into Threads, with right-click menus, a "New thread" row under each
+      expanded project, and renames written as Claude Code's own `custom-title` line.
 The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded into pass 3.
 
 ### 13. Fix the serious defects the architecture survey found (D11) — ✅ done

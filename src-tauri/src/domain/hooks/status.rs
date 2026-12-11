@@ -1,10 +1,10 @@
 //! Opt-in install of Claude Code status hooks.
 //!
 //! When enabled (user-triggered), this writes a small PowerShell helper and
-//! merges hook entries into ~/.claude/settings.json for the Notification / Stop /
-//! SubagentStop / UserPromptSubmit events. Each hook appends the event JSON to
-//! ~/.noir/hook-events.jsonl, which `commands::status::spawn_hook_watcher` tails to light
-//! up the needs-you/finished status. Merge/remove is non-destructive to any
+//! merges hook entries into ~/.claude/settings.json for the events in
+//! [`NOIR_HOOKS`]. Each hook appends the event JSON to ~/.noir/hook-events.jsonl,
+//! which `commands::status::spawn_hook_watcher` tails to tell when an agent is
+//! working, needs you, or has finished its turn (`domain::activity`). Merge/remove is non-destructive to any
 //! existing user hooks (noir only touches entries whose command runs its helper).
 
 use serde_json::{json, Value};
@@ -29,7 +29,16 @@ if ($payload) {
 }
 "#;
 
-const HOOK_EVENTS: [&str; 4] = ["Notification", "Stop", "SubagentStop", "UserPromptSubmit"];
+/// The events noir's hook runs on, with a tool matcher where it needs one. See
+/// `domain::activity` for what each one means.
+const NOIR_HOOKS: [(&str, Option<&str>); 5] = [
+    ("UserPromptSubmit", None),
+    ("PermissionRequest", None),
+    // Only the question tool: a hook on every tool call would slow Claude down.
+    ("PreToolUse", Some("AskUserQuestion")),
+    ("Notification", None),
+    ("Stop", None),
+];
 
 fn is_noir_command(hook: &Value) -> bool {
     hook.get("command")
@@ -71,38 +80,76 @@ pub(crate) fn split_noir_groups(groups: &[Value]) -> (Vec<Value>, Vec<Value>) {
     (user, noir)
 }
 
-pub fn install() -> Result<(), String> {
-    // 1. Write the helper script.
+/// Writes the helper script; returns the hook command that runs it.
+fn write_helper() -> Result<String, String> {
     let hooks_dir = paths::noir_hooks_dir()?;
     std::fs::create_dir_all(&hooks_dir).map_err(|e| e.to_string())?;
     let script_path = hooks_dir.join("noir-hook.ps1");
     std::fs::write(&script_path, NOIR_HOOK_PS1).map_err(|e| e.to_string())?;
-
-    // 2. Add noir's hook to each event in ~/.claude/settings.json.
-    let command = format!(
+    Ok(format!(
         "powershell -NoProfile -ExecutionPolicy Bypass -File \"{}\"",
         script_path.to_string_lossy()
-    );
+    ))
+}
+
+/// Makes noir's hooks in `settings` exactly [`NOIR_HOOKS`]: removes noir's old
+/// entries from every event (keeping the user's) and adds the current ones.
+fn apply_noir_hooks(settings: &mut serde_json::Map<String, Value>, command: &str) {
+    let hooks = settings.entry("hooks").or_insert_with(|| json!({}));
+    if !hooks.is_object() {
+        *hooks = json!({});
+    }
+    let events = hooks.as_object_mut().expect("ensured object above");
+    let names: Vec<String> = events.keys().cloned().collect();
+    for name in names {
+        if let Some(groups) = events.get(&name).and_then(Value::as_array) {
+            let (user, _) = split_noir_groups(groups);
+            if user.is_empty() {
+                events.shift_remove(&name);
+            } else {
+                events.insert(name, Value::Array(user));
+            }
+        }
+    }
+    for (event, matcher) in NOIR_HOOKS {
+        let mut group = json!({ "hooks": [{ "type": "command", "command": command }] });
+        if let Some(m) = matcher {
+            group["matcher"] = json!(m);
+        }
+        let groups = events.entry(event.to_string()).or_insert_with(|| json!([]));
+        if !groups.is_array() {
+            *groups = json!([]);
+        }
+        groups
+            .as_array_mut()
+            .expect("ensured array above")
+            .push(group);
+    }
+}
+
+/// Installs noir's status hooks, or brings an older install up to date.
+pub fn install() -> Result<(), String> {
+    let command = write_helper()?;
     settings_file::update(&paths::claude_settings_file()?, |root| {
-        let hooks = root.entry("hooks").or_insert_with(|| json!({}));
-        if !hooks.is_object() {
-            *hooks = json!({});
-        }
-        let hooks_obj = hooks.as_object_mut().expect("ensured object above");
-        for event in HOOK_EVENTS {
-            let arr = hooks_obj
-                .entry(event.to_string())
-                .or_insert_with(|| json!([]));
-            if !arr.is_array() {
-                *arr = json!([]);
-            }
-            let a = arr.as_array_mut().expect("ensured array above");
-            if !a.iter().any(is_noir_group) {
-                a.push(json!({ "hooks": [ { "type": "command", "command": command.clone() } ] }));
-            }
-        }
+        apply_noir_hooks(root, &command);
         Ok(())
     })?;
+    Ok(())
+}
+
+/// At startup: an install from an older noir gets the current hook set. Nothing
+/// is written when the hooks aren't installed or are already current.
+pub fn refresh() -> Result<(), String> {
+    let settings = settings_file::read(&paths::claude_settings_file()?)?;
+    if !has_noir_hook(&settings) {
+        return Ok(());
+    }
+    let command = write_helper()?;
+    let mut current = settings.clone();
+    apply_noir_hooks(&mut current, &command);
+    if current != settings {
+        install()?;
+    }
     Ok(())
 }
 
@@ -180,6 +227,42 @@ mod tests {
                 json!({ "hooks": [noir] })
             ]
         );
+    }
+
+    #[test]
+    fn applying_noir_hooks_upgrades_an_old_set_and_keeps_user_hooks() {
+        let noir = "powershell -File C:/x/.noir/hooks/noir-hook.ps1";
+        let mut settings = json!({
+            "hooks": {
+                "Stop": [{ "hooks": [cmd("userStop")] }, { "hooks": [cmd(noir)] }],
+                "SubagentStop": [{ "hooks": [cmd(noir)] }],
+            },
+            "model": "opus",
+        })
+        .as_object()
+        .unwrap()
+        .clone();
+        apply_noir_hooks(&mut settings, noir);
+
+        let hooks = &settings["hooks"];
+        assert_eq!(settings["model"], "opus");
+        // The old noir-only event is gone; the user's Stop hook is kept, noir's comes after it.
+        assert!(hooks.get("SubagentStop").is_none());
+        assert_eq!(
+            hooks["Stop"],
+            json!([{ "hooks": [cmd("userStop")] }, { "hooks": [cmd(noir)] }])
+        );
+        assert_eq!(
+            hooks["PreToolUse"],
+            json!([{ "matcher": "AskUserQuestion", "hooks": [cmd(noir)] }])
+        );
+        for event in ["UserPromptSubmit", "PermissionRequest", "Notification"] {
+            assert_eq!(hooks[event], json!([{ "hooks": [cmd(noir)] }]), "{event}");
+        }
+
+        let once = settings.clone();
+        apply_noir_hooks(&mut settings, noir);
+        assert_eq!(settings, once, "applying again changes nothing");
     }
 
     #[test]

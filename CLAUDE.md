@@ -80,7 +80,8 @@ also generates the TS bindings.
 - `domain/hooks/`: the hooks editor, and the opt-in install of noir's status hooks into `~/.claude/settings.json`
   (only noir's own entries are touched). The hooks append to `~/.noir/hook-events.jsonl`.
 - `commands/status.rs`: tails the hook events plus `~/.claude/projects`, maps events back to cards via
-  `noir_agent_id`, and drives needs-you highlights, the dashboard, notifications, and the tray badge. It also emits
+  `noir_agent_id`, and keeps each card's activity (working, needs you, your turn; `domain/activity`) for the card
+  highlights, the dashboard, notifications, and the tray badge. It also emits
   `agent:session` so cards can relaunch with `claude --resume <id>`.
 - `commands/screenshot.rs`: Windows snip → PNG in `~/.noir/snips/`, path inserted into the focused terminal.
 - Inherited from opcode: saved agents (`domain/saved_agents`, SQLite `agents.db`), MCP, usage, slash commands,

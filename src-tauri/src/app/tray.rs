@@ -8,6 +8,7 @@ use tauri_specta::Event;
 
 use super::window::{show_main_window, toggle_floating_window};
 use crate::commands::status::StatusState;
+use crate::domain::activity::Activity;
 use crate::events::TrayFocusAgent;
 
 pub const TRAY_ID: &str = "main-tray";
@@ -46,11 +47,11 @@ pub fn build(app: &App) -> tauri::Result<()> {
                 show_main_window(app);
                 // Tell the UI to jump to the first agent that's waiting.
                 if let Some(state) = app.try_state::<StatusState>() {
-                    let aid = state
-                        .agent_attention
-                        .lock()
-                        .ok()
-                        .and_then(|m| m.iter().find(|(_, &v)| v).map(|(k, _)| k.clone()));
+                    let aid = state.agent_activity.lock().ok().and_then(|m| {
+                        m.iter()
+                            .find(|(_, (a, _))| *a == Activity::NeedsYou)
+                            .map(|(k, _)| k.clone())
+                    });
                     if let Some(aid) = aid {
                         let _ = TrayFocusAgent(aid).emit(app);
                     }

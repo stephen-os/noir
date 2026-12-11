@@ -154,7 +154,7 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
         ])
         .events(tauri_specta::collect_events![
             events::StatusUpdate,
-            events::AgentAttention,
+            events::AgentActivity,
             events::AgentSession,
             events::TrayFocusAgent,
             events::AppearanceChanged,

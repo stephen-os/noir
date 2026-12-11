@@ -36,6 +36,11 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     // Initialize terminal registry (PTY-backed integrated terminals)
     app.manage(TerminalRegistry::default());
 
+    // An install of noir's status hooks from an older version gets the current set.
+    if let Err(e) = crate::domain::hooks::status::refresh() {
+        log::warn!("Couldn't update noir's status hooks: {e}");
+    }
+
     // Initialize agent status store + background watcher (read-only JSONL)
     app.manage(StatusState::default());
     spawn_status_watcher(app.handle().clone());

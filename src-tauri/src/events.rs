@@ -7,6 +7,7 @@
 use serde::Serialize;
 
 use crate::commands::status::SessionStatus;
+use crate::domain::activity::Activity;
 use crate::domain::prefs::Appearance;
 
 /// The session-status snapshot: sent when it changes and on every periodic scan.
@@ -14,13 +15,13 @@ use crate::domain::prefs::Appearance;
 #[tauri_specta(event_name = "status:update")]
 pub struct StatusUpdate(pub Vec<SessionStatus>);
 
-/// An agent card started or stopped waiting for the user.
+/// What an agent card is doing changed: working, needs you, or your turn.
 #[derive(Clone, Serialize, specta::Type, tauri_specta::Event)]
 #[serde(rename_all = "camelCase")]
-#[tauri_specta(event_name = "agent:attention")]
-pub struct AgentAttention {
+#[tauri_specta(event_name = "agent:activity")]
+pub struct AgentActivity {
     pub agent_id: String,
-    pub needs: bool,
+    pub activity: Activity,
 }
 
 /// The Claude session running in an agent card, so the card can resume it later.

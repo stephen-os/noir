@@ -4,7 +4,12 @@ import { relativeTime } from "@/shared/lib/format";
 import { baseName } from "@/shared/lib/paths";
 import { statusOf } from "../model";
 
-const STATE_LABEL = { "needs-you": "needs you", active: "active", idle: "idle" } as const;
+const STATE_LABEL = {
+  "needs-you": "needs you",
+  "your-turn": "your turn",
+  active: "active",
+  idle: "idle",
+} as const;
 
 /** Every session as a row: state, title, project folder, last activity. Clicking one calls `onJump`. */
 export function StatusList({

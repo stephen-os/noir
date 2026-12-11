@@ -114,13 +114,19 @@ if (-not (Test-Path $readme) -or $Force) {
     )
 }
 
+# Project settings with an "ask" rule, so `echo noir-needs-you` always stops for
+# permission: a repeatable way to test noir's "needs you" state.
+Copy-IfAbsent (Join-Path $repoRoot 'fixtures\demo-app\.claude\settings.json') (Join-Path $demo '.claude\settings.json')
+
 $projDir = Join-Path (Join-Path $claude 'projects') (ConvertTo-EncodedProjectName $demo)
 if (-not (Test-Path $projDir)) { New-Item -ItemType Directory -Force -Path $projDir | Out-Null }
 
+# One demo session: a run that finds one already there adds no more.
 $sid = [guid]::NewGuid().ToString()
 $jsonl = Join-Path $projDir "$sid.jsonl"
-if ((Test-Path $jsonl) -and -not $Force) {
-    Write-Host "skip (exists): $jsonl"
+$existing = Get-ChildItem -LiteralPath $projDir -Filter '*.jsonl' -File | Select-Object -First 1
+if ($existing -and -not $Force) {
+    Write-Host "skip (exists): $($existing.FullName)"
 } else {
     $ts1 = (Get-Date).AddMinutes(-10).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
     $ts2 = (Get-Date).AddMinutes(-9).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')

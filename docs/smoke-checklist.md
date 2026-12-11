@@ -46,12 +46,22 @@ before you start, so you can diff it afterwards.
       back as a plain shell.
 - [ ] A fullscreen card has the screenshot button and the needs-you marker (no close button).
 - [X] Restart noir: cards come back and resume their sessions (`claude --resume`).
-- [ ] With status hooks installed, a card waiting for permission glows amber ("needs you").
+- [ ] Needs you / your turn. Setup: in Hooks, turn on noir's status hooks, then open an agent card in
+      demo-app (the seed script gives demo-app a permission rule for this test).
+  - [ ] Permission: tell the card "Run `echo noir-needs-you`". When Claude asks permission, the card
+        turns amber ("needs you"), with a desktop notification and the tray badge. Approve it: the amber
+        and the badge clear within seconds (green while it works, blue once it finishes).
+  - [ ] Question: tell it "Use your question tool to ask me which colour I prefer." When the choices
+        appear, the card turns amber. Pick one: the amber clears the same way.
+  - [ ] Your turn: tell it "Say hi and stop." When it finishes, the card shows a blue dot and "your
+        turn" (a notification only if "Notify when finished" is on). Sending a message turns it green.
+  - [ ] The Dashboard and the floating widget show the same states and counts.
+  - [ ] With "Highlight the card" off in Preferences, the cards show no amber or blue marker.
 
 ### Feedback 
 1. We should add a button for adding a regular terminal. Should be simple with no code duplication.  → Batch 1.
 2. Fullscreen's card should still include screenshot. I am fine with it not having the close out button. → Batch 1.
-3. the card glowing amber should be anytime that the agent requires input from me. Its anything blocking it. Please also build in instructions for what I should ask the agent to do for me to cause a block and build in a test permission. → Batch 2.
+3. the card glowing amber should be anytime that the agent requires input from me. Its anything blocking it. Please also build in instructions for what I should ask the agent to do for me to cause a block and build in a test permission. → Batch 2: amber when blocked, blue "your turn" when done; tests above.
 
 ## Threads
 
@@ -85,7 +95,8 @@ before you start, so you can diff it afterwards.
 ## Hooks
 
 - [ ] Install, then uninstall noir's status hooks.
-  - [ ] `settings.json` gains and then loses only noir's entries.
+  - [ ] `settings.json` gains and then loses only noir's entries: UserPromptSubmit, PermissionRequest,
+        PreToolUse (matcher `AskUserQuestion`), Notification and Stop.
   - [ ] A user hook in the same event survives both.
 - [ ] Add a Stop command to your hooks and save. The existing `UserPromptSubmit` and noir's Stop
       entry are still there, and the new command is written as

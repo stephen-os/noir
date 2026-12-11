@@ -167,7 +167,7 @@ export const commands = {
 
 /** Events */
 export const events = {
-	agentAttention: makeEvent<AgentAttention, AgentAttention>("agent:attention"),
+	agentActivity: makeEvent<AgentActivity, AgentActivity>("agent:activity"),
 	agentSession: makeEvent<AgentSession, AgentSession>("agent:session"),
 	prefsAppearance: makeEvent<AppearanceChanged, AppearanceChanged>("prefs:appearance"),
 	statusUpdate: makeEvent<StatusUpdate, StatusUpdate>("status:update"),
@@ -211,6 +211,12 @@ export const tauriEvents = {
 };
 
 /* Types */
+export type Activity = "working" | 
+/**  Blocked mid-task: a permission prompt, a question, an input dialog. */
+"needs-you" | 
+/**  Finished its turn; your move. */
+"your-turn";
+
 /**  Result of adding a server */
 export type AddServerResult = {
 	success: boolean,
@@ -234,10 +240,10 @@ export type Agent = {
 	updated_at: string,
 };
 
-/**  An agent card started or stopped waiting for the user. */
-export type AgentAttention = {
+/**  What an agent card is doing changed: working, needs you, or your turn. */
+export type AgentActivity = {
 	agentId: string,
-	needs: boolean,
+	activity: Activity,
 };
 
 export type AgentInfo = {
@@ -474,7 +480,8 @@ export type SessionStatus = {
 	last_modified_ms: number,
 	message_count: number,
 	state: AgentState,
-	attention: boolean,
+	/**  What its agent is doing, from noir's status hooks; `None` until a hook reports. */
+	activity?: Activity | null,
 };
 
 /**  Represents a custom slash command */

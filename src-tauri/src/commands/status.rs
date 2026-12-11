@@ -1,7 +1,7 @@
 //! Agent/session status backbone.
 //!
 //! Scans `~/.claude/projects` (read-only) for coarse per-session status, overlays
-//! hook-fed "attention" (needs-you) state, and additionally correlates hook
+//! hook-fed activity (working / needs you / your turn), and additionally correlates hook
 //! events back to a specific noir agent card via the `noir_agent_id` the hooks
 //! stamp in (from the `NOIR_AGENT_ID` env var we set per card). Drives the
 //! dashboard, per-card highlight, desktop notifications, and the tray badge.
@@ -16,9 +16,10 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
 use tauri_specta::Event;
 
+use crate::domain::activity::{self, Activity};
 use crate::domain::prefs::SharedPrefs;
 use crate::domain::projects::path_decode::resolve_project_path;
-use crate::events::{AgentAttention, AgentSession, StatusUpdate};
+use crate::events::{AgentActivity, AgentSession, StatusUpdate};
 use crate::infra::paths;
 
 const ACTIVE_WINDOW_MS: u64 = 15_000;
@@ -42,7 +43,8 @@ pub struct SessionStatus {
     pub last_modified_ms: u64,
     pub message_count: usize,
     pub state: AgentState,
-    pub attention: bool,
+    /// What its agent is doing, from noir's status hooks; `None` until a hook reports.
+    pub activity: Option<Activity>,
 }
 
 /// Title and message count of each transcript, keyed by path and recomputed only
@@ -53,10 +55,10 @@ type ScanCache = HashMap<PathBuf, (u64, u64, String, usize)>;
 pub struct StatusState {
     /// Per-transcript cache for [`scan_statuses`].
     scan_cache: Arc<Mutex<ScanCache>>,
-    /// session_id -> needs-attention (drives the dashboard; all sessions).
-    pub attention: Arc<Mutex<HashMap<String, bool>>>,
-    /// noir agent card id -> needs-attention (drives per-card highlight).
-    pub agent_attention: Arc<Mutex<HashMap<String, bool>>>,
+    /// session_id -> its activity and when it began (the dashboard; all sessions).
+    pub activity: Arc<Mutex<HashMap<String, (Activity, u64)>>>,
+    /// noir agent card id -> its activity and session (the cards, the tray).
+    pub agent_activity: Arc<Mutex<HashMap<String, (Activity, String)>>>,
     /// noir agent card id -> display name (for notifications).
     pub agent_names: Arc<Mutex<HashMap<String, String>>>,
 }
@@ -187,7 +189,7 @@ fn scan_projects(projects: &Path, cache: &Mutex<ScanCache>) -> Vec<SessionStatus
                 last_modified_ms: modified_ms,
                 message_count,
                 state,
-                attention: false,
+                activity: None,
             });
         }
     }
@@ -196,21 +198,48 @@ fn scan_projects(projects: &Path, cache: &Mutex<ScanCache>) -> Vec<SessionStatus
     out
 }
 
-/// All session statuses, scanned on the blocking pool, with the sessions the
-/// hooks flagged as needing attention marked.
+/// All session statuses, scanned on the blocking pool, with what the hooks said
+/// each one is doing.
 async fn snapshot(state: &StatusState) -> Vec<SessionStatus> {
     let cache = state.scan_cache.clone();
     let mut snap = tauri::async_runtime::spawn_blocking(move || scan_statuses(&cache))
         .await
         .unwrap_or_default();
-    if let Ok(att) = state.attention.lock() {
+    if let Ok(activity) = state.activity.lock() {
         for s in &mut snap {
-            if let Some(&a) = att.get(&s.session_id) {
-                s.attention = a;
-            }
+            s.activity = activity.get(&s.session_id).map(|(a, _)| *a);
         }
     }
     snap
+}
+
+/// Sessions blocked on you whose transcript has since moved on (you answered and
+/// they kept working) go back to working, in `state` and `snap`. Returns the
+/// cards that changed.
+fn release_moved_on(state: &StatusState, snap: &mut [SessionStatus]) -> Vec<String> {
+    let mut released_sessions = Vec::new();
+    if let Ok(mut activity) = state.activity.lock() {
+        for s in snap.iter_mut() {
+            if let Some((a, since)) = activity.get_mut(&s.session_id) {
+                if *a == Activity::NeedsYou && activity::moved_on(*since, s.last_modified_ms) {
+                    *a = Activity::Working;
+                    *since = s.last_modified_ms;
+                    s.activity = Some(Activity::Working);
+                    released_sessions.push(s.session_id.clone());
+                }
+            }
+        }
+    }
+    let mut released_agents = Vec::new();
+    if let Ok(mut agents) = state.agent_activity.lock() {
+        for (aid, (a, sid)) in agents.iter_mut() {
+            if *a == Activity::NeedsYou && released_sessions.contains(sid) {
+                *a = Activity::Working;
+                released_agents.push(aid.clone());
+            }
+        }
+    }
+    released_agents
 }
 
 /// Every Claude session's status, newest first.
@@ -285,20 +314,47 @@ fn badged_icon(app: &AppHandle) -> Option<tauri::image::Image<'static>> {
 }
 
 /// Periodic scanner: refreshes status every few seconds and emits `status:update`.
+/// Cards blocked on you whose session has since moved on go back to working.
 pub fn spawn_status_watcher(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         loop {
             if let Some(state) = app.try_state::<StatusState>() {
-                let _ = StatusUpdate(snapshot(&state).await).emit(&app);
+                let mut snap = snapshot(&state).await;
+                let released = release_moved_on(&state, &mut snap);
+                for aid in &released {
+                    let _ = AgentActivity {
+                        agent_id: aid.clone(),
+                        activity: Activity::Working,
+                    }
+                    .emit(&app);
+                }
+                if !released.is_empty() {
+                    refresh_tray(&app, &state);
+                }
+                let _ = StatusUpdate(snap).emit(&app);
             }
             tokio::time::sleep(Duration::from_secs(SCAN_INTERVAL_SECS)).await;
         }
     });
 }
 
-/// Watches ~/.noir/hook-events.jsonl and drives needs-you state: updates session
-/// attention (dashboard) and per-agent attention (cards), emits `agent:attention`
-/// + `status:update`, and fires notifications / updates the tray per prefs.
+/// The tray badge: how many cards need you, when the tray badge is on.
+fn refresh_tray(app: &AppHandle, state: &StatusState) {
+    if !app.state::<SharedPrefs>().get().notifications.tray_badge {
+        return;
+    }
+    let count = state
+        .agent_activity
+        .lock()
+        .map(|m| m.values().filter(|(a, _)| *a == Activity::NeedsYou).count())
+        .unwrap_or(0);
+    update_tray_attention(app, count);
+}
+
+/// Watches ~/.noir/hook-events.jsonl and keeps each session's and card's
+/// activity (`domain::activity`): emits `agent:activity` + `status:update`, and
+/// notifies and updates the tray per the prefs when a card starts needing you
+/// or finishes its turn.
 pub fn spawn_hook_watcher(app: AppHandle) {
     use tauri_plugin_notification::NotificationExt;
     tauri::async_runtime::spawn(async move {
@@ -338,59 +394,47 @@ pub fn spawn_hook_watcher(app: AppHandle) {
                 continue;
             };
 
+            let now = now_ms();
             let mut session_changed = false;
-            let mut agent_events: Vec<(String, bool)> = Vec::new();
+            // (agent_id, activity, whether it changed) for each event from a card.
+            let mut agent_events: Vec<(String, Activity, bool)> = Vec::new();
             // (agent_id, session_id) pairs seen this batch, for resume + jump.
             let mut session_links: Vec<(String, String)> = Vec::new();
-            // Agent ids that finished their turn this batch (Stop/SubagentStop).
-            let mut finished_agents: Vec<String> = Vec::new();
             {
-                let mut sess_att = state.attention.lock().ok();
-                let mut agent_att = state.agent_attention.lock().ok();
+                let mut sessions = state.activity.lock().ok();
+                let mut agents = state.agent_activity.lock().ok();
                 for line in buf.lines() {
-                    let line = line.trim();
-                    if line.is_empty() {
+                    let Ok(v) = serde_json::from_str::<serde_json::Value>(line.trim()) else {
                         continue;
-                    }
-                    let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
-                        continue;
-                    };
-                    let event = v
-                        .get("hook_event_name")
-                        .and_then(|x| x.as_str())
-                        .unwrap_or("");
-                    let needs = match event {
-                        "Notification" => true,
-                        "Stop" | "SubagentStop" | "UserPromptSubmit" | "PreToolUse" => false,
-                        _ => continue,
                     };
                     let sid = v.get("session_id").and_then(|x| x.as_str()).unwrap_or("");
+                    let aid = v
+                        .get("noir_agent_id")
+                        .and_then(|x| x.as_str())
+                        .unwrap_or("");
+                    if !aid.is_empty() && !sid.is_empty() {
+                        session_links.push((aid.to_string(), sid.to_string()));
+                    }
+                    let Some(activity) = activity::activity_for(&v) else {
+                        continue;
+                    };
                     if !sid.is_empty() {
-                        if let Some(a) = sess_att.as_mut() {
-                            a.insert(sid.to_string(), needs);
+                        if let Some(m) = sessions.as_mut() {
+                            m.insert(sid.to_string(), (activity, now));
                             session_changed = true;
                         }
                     }
-                    if let Some(aid) = v.get("noir_agent_id").and_then(|x| x.as_str()) {
-                        if !aid.is_empty() {
-                            if let Some(a) = agent_att.as_mut() {
-                                a.insert(aid.to_string(), needs);
-                            }
-                            agent_events.push((aid.to_string(), needs));
-                            if !sid.is_empty() {
-                                session_links.push((aid.to_string(), sid.to_string()));
-                            }
-                            if event == "Stop" || event == "SubagentStop" {
-                                finished_agents.push(aid.to_string());
-                            }
+                    if !aid.is_empty() {
+                        if let Some(m) = agents.as_mut() {
+                            let before = m.insert(aid.to_string(), (activity, sid.to_string()));
+                            let changed = before.map(|(a, _)| a) != Some(activity);
+                            agent_events.push((aid.to_string(), activity, changed));
                         }
                     }
                 }
             }
 
             let prefs = app.state::<SharedPrefs>().get().notifications;
-
-            // Name lookup used by both attention and finish notifications.
             let agent_name = |aid: &str| -> String {
                 state
                     .agent_names
@@ -408,40 +452,34 @@ pub fn spawn_hook_watcher(app: AppHandle) {
                 .emit(&app);
             }
 
-            for (aid, needs) in &agent_events {
-                let _ = AgentAttention {
+            for (aid, activity, changed) in &agent_events {
+                let _ = AgentActivity {
                     agent_id: aid.clone(),
-                    needs: *needs,
+                    activity: *activity,
                 }
                 .emit(&app);
-                if *needs && prefs.notify_on_attention {
+                // One notification per change: a permission prompt sends two events.
+                let notice = match activity {
+                    Activity::NeedsYou if *changed && prefs.notify_on_attention => {
+                        Some(("Noir — agent needs you", "needs your input"))
+                    }
+                    Activity::YourTurn if *changed && prefs.notify_on_finish => {
+                        Some(("Noir — agent finished", "finished its turn"))
+                    }
+                    _ => None,
+                };
+                if let Some((title, what)) = notice {
                     let _ = app
                         .notification()
                         .builder()
-                        .title("Noir — agent needs you")
-                        .body(format!("{} needs your input", agent_name(aid)))
+                        .title(title)
+                        .body(format!("{} {what}", agent_name(aid)))
                         .show();
                 }
             }
 
-            if prefs.notify_on_finish {
-                for aid in &finished_agents {
-                    let _ = app
-                        .notification()
-                        .builder()
-                        .title("Noir — agent finished")
-                        .body(format!("{} finished its turn", agent_name(aid)))
-                        .show();
-                }
-            }
-
-            if prefs.tray_badge && !agent_events.is_empty() {
-                let count = state
-                    .agent_attention
-                    .lock()
-                    .map(|m| m.values().filter(|&&b| b).count())
-                    .unwrap_or(0);
-                update_tray_attention(&app, count);
+            if !agent_events.is_empty() {
+                refresh_tray(&app, &state);
             }
 
             if session_changed {

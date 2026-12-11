@@ -17,7 +17,8 @@ import "@/assets/mosaic-noir.css";
 import { TerminalPane } from "./TerminalPane";
 import { reconcileTree, type Tree } from "@/features/agents/layout";
 import { onAgentRequest } from "@/features/agents";
-import { StatusDot } from "@/shared/components/StatusDot";
+import { StatusDot, type AgentStatus } from "@/shared/components/StatusDot";
+import type { Activity } from "@/platform/ipc";
 import { api } from "@/lib/api";
 import { useNotificationPrefs } from "@/features/app-settings";
 import { logError } from "@/shared/lib/logError";
@@ -82,7 +83,7 @@ function loadTree(agents: Agent[]): Tree | null {
 
 interface Ctx {
   agents: Agent[];
-  attention: Record<string, boolean>;
+  activity: Record<string, Activity>;
   cardHighlight: boolean;
   snippingKey: string | null;
   fullscreenKey: string | null;
@@ -100,19 +101,37 @@ const useAgentCtx = (): Ctx => {
   return c;
 };
 
+/** A card's state: blocked on you or your turn (when card highlighting is on), else active. */
+function cardStatus(activity: Activity | undefined, highlight: boolean): AgentStatus {
+  if (highlight && activity === "needs-you") return "needs-you";
+  if (highlight && activity === "your-turn") return "your-turn";
+  return "active";
+}
+
+/** The words beside a card's name when it waits for you. */
+function CardMarker({ status }: { status: AgentStatus }) {
+  if (status === "needs-you") {
+    return <span className="text-[10px] text-warning shrink-0">needs you</span>;
+  }
+  if (status === "your-turn") {
+    return <span className="text-[10px] text-info shrink-0">your turn</span>;
+  }
+  return null;
+}
+
 /**
  * A window's title bar: status dot + name on the left, controls on the right.
  * MosaicWindow wraps this whole element as the drag source, so the entire bar
  * is the handle. Buttons stop propagation so clicks don't start a drag.
  */
 function AgentHeader({ agentKey }: { agentKey: string }) {
-  const { agents, attention, cardHighlight, rename } = useAgentCtx();
+  const { agents, activity, cardHighlight, rename } = useAgentCtx();
   const { mosaicWindowActions } = useMosaicWindow();
   const agent = agents.find((a) => a.key === agentKey);
   const [editing, setEditing] = useState(false);
   if (!agent) return <div className="h-7 flex-1" />;
 
-  const needsYou = cardHighlight && !!attention[agent.id];
+  const status = cardStatus(activity[agent.id], cardHighlight);
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   // react-dnd requires a NATIVE element as the drag source; we connect this
   // <div> directly (a composite component element is rejected). A lone window
@@ -126,7 +145,7 @@ function AgentHeader({ agentKey }: { agentKey: string }) {
       }`}
     >
       <div className="flex-1 min-w-0 flex items-center gap-2 px-2">
-        <StatusDot status={needsYou ? "needs-you" : "active"} />
+        <StatusDot status={status} />
         {editing ? (
           <input
             autoFocus
@@ -153,7 +172,7 @@ function AgentHeader({ agentKey }: { agentKey: string }) {
             {agent.name}
           </span>
         )}
-        {needsYou && <span className="text-[10px] text-warning shrink-0">needs you</span>}
+        <CardMarker status={status} />
       </div>
       <CardControls agent={agent} closable />
     </div>
@@ -282,7 +301,7 @@ export function AgentGrid({
   const [home, setHome] = useState<string | undefined>(undefined);
   const [snippingKey, setSnippingKey] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const [attention, setAttention] = useState<Record<string, boolean>>({});
+  const [activity, setActivity] = useState<Record<string, Activity>>({});
   const cardHighlight = useNotificationPrefs().card_highlight;
   const counter = useRef(0);
   const agentsRef = useRef<Agent[]>(agents);
@@ -375,10 +394,10 @@ export function AgentGrid({
     }
   }, []);
 
-  // Listen for per-agent needs-you signals and session links.
+  // Listen for what each card is doing (needs you, your turn) and its session.
   useEffect(() => {
-    const unAtt = listen<{ agentId: string; needs: boolean }>("agent:attention", (ev) => {
-      setAttention((prev) => ({ ...prev, [ev.payload.agentId]: ev.payload.needs }));
+    const unAtt = listen<{ agentId: string; activity: Activity }>("agent:activity", (ev) => {
+      setActivity((prev) => ({ ...prev, [ev.payload.agentId]: ev.payload.activity }));
     });
     // Record each card's latest session so it reopens there on restart.
     const unSess = listen<{ agentId: string; sessionId: string }>("agent:session", (ev) => {
@@ -444,7 +463,7 @@ export function AgentGrid({
   const ctx = useMemo<Ctx>(
     () => ({
       agents,
-      attention,
+      activity,
       cardHighlight,
       snippingKey,
       fullscreenKey,
@@ -456,7 +475,7 @@ export function AgentGrid({
     }),
     [
       agents,
-      attention,
+      activity,
       cardHighlight,
       snippingKey,
       fullscreenKey,
@@ -488,7 +507,9 @@ export function AgentGrid({
   );
 
   const fullscreenAgent = fullscreenKey ? agents.find((a) => a.key === fullscreenKey) : undefined;
-  const fullscreenNeedsYou = !!fullscreenAgent && cardHighlight && !!attention[fullscreenAgent.id];
+  const fullscreenStatus = fullscreenAgent
+    ? cardStatus(activity[fullscreenAgent.id], cardHighlight)
+    : "active";
 
   return (
     <div className="h-full flex flex-col bg-background">
@@ -567,13 +588,11 @@ export function AgentGrid({
                 <div className="absolute inset-0 z-30 bg-background flex flex-col">
                   <div className="flex items-center h-7 bg-background/40 border-b border-border/50 text-muted-foreground shrink-0">
                     <div className="flex-1 min-w-0 flex items-center gap-2 px-2">
-                      <StatusDot status={fullscreenNeedsYou ? "needs-you" : "active"} />
+                      <StatusDot status={fullscreenStatus} />
                       <span className="min-w-0 truncate text-xs font-medium text-foreground">
                         {fullscreenAgent.name}
                       </span>
-                      {fullscreenNeedsYou && (
-                        <span className="text-[10px] text-warning shrink-0">needs you</span>
-                      )}
+                      <CardMarker status={fullscreenStatus} />
                     </div>
                     <CardControls agent={fullscreenAgent} closable={false} />
                   </div>
