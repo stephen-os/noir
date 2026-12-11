@@ -25,6 +25,20 @@
   background: var(--color-card);
 }
 
+/* A card whose agent is blocked on you gets a pulsing amber outline, drawn over
+   the edge of its terminal. The card's header carries the state. */
+.noir-mosaic .mosaic-window:has([data-card-status="needs-you"]),
+.noir-card-needs-you {
+  outline: 2px solid var(--color-warning);
+  outline-offset: -2px;
+  animation: noir-needs-you 1.6s ease-in-out infinite;
+}
+@keyframes noir-needs-you {
+  50% {
+    outline-color: color-mix(in oklch, var(--color-warning) 35%, transparent);
+  }
+}
+
 /* Resize handles: hide the library's default black bar, light the thin line. */
 .noir-mosaic .mosaic-split {
   background: none;

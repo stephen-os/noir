@@ -140,6 +140,7 @@ function AgentHeader({ agentKey }: { agentKey: string }) {
 
   const bar = (
     <div
+      data-card-status={status}
       className={`flex items-center h-7 flex-1 min-w-0 bg-background border-b border-border/50 text-muted-foreground ${
         draggable ? "cursor-move" : ""
       }`}
@@ -585,7 +586,11 @@ export function AgentGrid({
                 />
               ))}
               {fullscreenAgent && (
-                <div className="absolute inset-0 z-30 bg-background flex flex-col">
+                <div
+                  className={`absolute inset-0 z-30 bg-background flex flex-col ${
+                    fullscreenStatus === "needs-you" ? "noir-card-needs-you" : ""
+                  }`}
+                >
                   <div className="flex items-center h-7 bg-background/40 border-b border-border/50 text-muted-foreground shrink-0">
                     <div className="flex-1 min-w-0 flex items-center gap-2 px-2">
                       <StatusDot status={fullscreenStatus} />
