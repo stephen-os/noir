@@ -33,6 +33,7 @@ describe("panelWorkspaces", () => {
     pinned: [],
     pinnedOnly: false,
     query: "",
+    showHidden: false,
   };
   const paths = (filter: Partial<PanelFilter>) =>
     panelWorkspaces(all, { ...none, ...filter }).map((w) => w.path);
@@ -41,6 +42,12 @@ describe("panelWorkspaces", () => {
     expect(paths({ missing: new Set(["C:\\scratch"]), hiddenProjects: [demo.id] })).toEqual([
       "C:\\dev\\noir",
     ]);
+  });
+
+  it("keeps hidden projects and missing folders when asked", () => {
+    expect(
+      paths({ missing: new Set(["C:\\scratch"]), hiddenProjects: [demo.id], showHidden: true }),
+    ).toEqual(["C:\\scratch", "C:\\dev\\noir", "C:\\dev\\demo"]);
   });
 
   it("puts pinned workspaces first and can show only them", () => {

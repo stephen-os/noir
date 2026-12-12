@@ -21,3 +21,10 @@ export function forgetSession(sessionId: string) {
 export function forgetProject(projectId: string) {
   useSessions.setState((s) => (s.selected?.project_id === projectId ? { selected: null } : s));
 }
+
+/** Updates the open thread's name after a rename. */
+export function retitleSession(sessionId: string, title: string) {
+  useSessions.setState((s) =>
+    s.selected?.id === sessionId ? { selected: { ...s.selected, title } } : s,
+  );
+}

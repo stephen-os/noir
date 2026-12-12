@@ -4,7 +4,6 @@ import {
   Bot,
   Command,
   FolderTree,
-  Folders,
   LayoutDashboard,
   MessagesSquare,
   Network,
@@ -50,13 +49,6 @@ function lazyView<K extends string>(load: () => Promise<Record<K, ComponentType>
 /** Every top-nav view, in nav order: the single source of truth for the nav and the shell. */
 export const VIEWS: ViewDef[] = [
   // Work
-  {
-    id: "workspaces",
-    label: "Workspaces",
-    icon: Folders,
-    group: "work",
-    component: lazyView(() => import("@/views/workspaces/WorkspacesView"), "WorkspacesView"),
-  },
   {
     id: "code",
     label: "Code",

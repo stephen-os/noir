@@ -251,8 +251,13 @@ accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw
       while it works. A block clears when the session's transcript moves on, so no hook runs on every tool
       call. Notifications fire once per change. Older hook installs are updated at startup. The seed script
       gives demo-app a permission rule for testing and no longer adds a demo session on every run.
-    - Batch 3 (decided): fold Workspaces into Threads, with right-click menus, a "New thread" row under each
-      expanded project, and renames written as Claude Code's own `custom-title` line.
+    - ✅ Batch 3: Workspaces folded into the panel beside Code and Threads, and the Workspaces view removed (Work
+      is now Code and Threads). The star pins; right-click menus do the rest: new thread here, hide or remove,
+      delete history, and per session open, resume, rename and delete. Each expanded project ends with a "New
+      thread" row, and an eye toggle shows hidden projects and missing folders. Renaming appends Claude Code's own
+      `custom-title` line to the transcript, so `claude --resume` shows the name too; the panel, Threads and the
+      Dashboard show your name, else the first message. The thread header renames (click the name) and deletes.
+      Project and session commands renamed to `projects_*`, `sessions_*` and `folders_existing`.
 The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded into pass 3.
 
 ### 13. Fix the serious defects the architecture survey found (D11) — ✅ done

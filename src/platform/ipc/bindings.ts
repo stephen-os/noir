@@ -7,24 +7,26 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 /** Commands */
 export const commands = {
 	/** Lists all projects in the ~/.claude/projects directory */
-	listProjects: (options?: InvokeOptions) => __TAURI_INVOKE<Project[]>("list_projects", undefined, options),
+	projectsList: (options?: InvokeOptions) => __TAURI_INVOKE<Project[]>("projects_list", undefined, options),
 	/**
 	 * Returns the subset of `paths` that are existing directories, so the UI can
 	 * drop workspaces whose folder was deleted or moved.
 	 */
-	existingDirs: (paths: string[], options?: InvokeOptions) => __TAURI_INVOKE<string[]>("existing_dirs", { paths }, options),
-	/** Gets sessions for a specific project */
-	getProjectSessions: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<Session[]>("get_project_sessions", { projectId }, options),
+	foldersExisting: (paths: string[], options?: InvokeOptions) => __TAURI_INVOKE<string[]>("folders_existing", { paths }, options),
 	/**
 	 * Deletes a project's entire history — the ~/.claude/projects/<id> directory
 	 * and all its session transcripts. Irreversible.
 	 */
-	deleteProject: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_project", { projectId }, options),
+	projectsDelete: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("projects_delete", { projectId }, options),
+	/** Gets sessions for a specific project */
+	sessionsList: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<Session[]>("sessions_list", { projectId }, options),
 	/**
 	 * Deletes a single session: its <id>.jsonl transcript and, best-effort, the
 	 * matching ~/.claude/todos/<id>.json. Irreversible.
 	 */
-	deleteSession: (projectId: string, sessionId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_session", { projectId, sessionId }, options),
+	sessionsDelete: (projectId: string, sessionId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("sessions_delete", { projectId, sessionId }, options),
+	/** Names a session the way Claude Code's rename does, so `claude --resume` shows it too. */
+	sessionsRename: (projectId: string, sessionId: string, title: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("sessions_rename", { projectId, sessionId, title }, options),
 	/** Gets the user's home directory path */
 	getHomeDirectory: (options?: InvokeOptions) => __TAURI_INVOKE<string>("get_home_directory", undefined, options),
 	/** Reads the Claude settings file */
@@ -40,7 +42,7 @@ export const commands = {
 	/** Saves a specific CLAUDE.md file by its absolute path */
 	saveClaudeMdFile: (filePath: string, content: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("save_claude_md_file", { filePath, content }, options),
 	/** Loads the JSONL history for a specific session */
-	loadSessionHistory: (sessionId: string, projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<Value[]>("load_session_history", { sessionId, projectId }, options),
+	sessionsHistory: (sessionId: string, projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<Value[]>("sessions_history", { sessionId, projectId }, options),
 	/** Lists files and directories in a given path */
 	listDirectoryContents: (directoryPath: string, options?: InvokeOptions) => __TAURI_INVOKE<FileEntry[]>("list_directory_contents", { directoryPath }, options),
 	/** Search for files and directories matching a pattern */
@@ -464,6 +466,8 @@ export type Session = {
 	todo_data?: Value | null,
 	/**  Unix timestamp when the session file was created */
 	created_at: number,
+	/**  The name you gave it (Claude Code's `custom-title`), if any */
+	title?: string | null,
 	/**  First user message content (if available) */
 	first_message?: string | null,
 	/**  Timestamp of the first user message (if available) */

@@ -8,7 +8,7 @@ export function ViewLayout({
   scrollRef,
   children,
 }: {
-  title: string;
+  title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   /** The scrolling element, for a virtualized list inside. */

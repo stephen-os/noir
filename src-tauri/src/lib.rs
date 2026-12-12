@@ -30,8 +30,8 @@ use commands::mcp::{
 };
 use commands::prefs::{appearance_get, appearance_set, notifications_get, notifications_set};
 use commands::projects::{
-    delete_project, delete_session, existing_dirs, get_home_directory, get_project_sessions,
-    list_projects, load_session_history,
+    folders_existing, get_home_directory, projects_delete, projects_list, sessions_delete,
+    sessions_history, sessions_list, sessions_rename,
 };
 use commands::proxy::{get_proxy_settings, save_proxy_settings};
 use commands::screenshot::capture_snip;
@@ -69,17 +69,18 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
     tauri_specta::Builder::<tauri::Wry>::new()
         .commands(tauri_specta::collect_commands![
             // Claude & Project Management
-            list_projects,
-            existing_dirs,
-            get_project_sessions,
-            delete_project,
-            delete_session,
+            projects_list,
+            folders_existing,
+            projects_delete,
+            sessions_list,
+            sessions_delete,
+            sessions_rename,
             get_home_directory,
             get_claude_settings,
             save_claude_settings,
             read_claude_md_file,
             save_claude_md_file,
-            load_session_history,
+            sessions_history,
             list_directory_contents,
             search_files,
             get_hooks_config,

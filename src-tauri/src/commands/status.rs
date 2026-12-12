@@ -19,6 +19,7 @@ use tauri_specta::Event;
 use crate::domain::activity::{self, Activity};
 use crate::domain::prefs::SharedPrefs;
 use crate::domain::projects::path_decode::resolve_project_path;
+use crate::domain::projects::titles::custom_title;
 use crate::events::{AgentActivity, AgentSession, StatusUpdate};
 use crate::infra::paths;
 
@@ -178,7 +179,10 @@ fn scan_projects(projects: &Path, cache: &Mutex<ScanCache>) -> Vec<SessionStatus
                 Some((m, l, title, count)) if *m == modified_ms && *l == len => {
                     (title.clone(), *count)
                 }
-                _ => (first_message_title(&p), count_lines(&p)),
+                _ => (
+                    custom_title(&p).unwrap_or_else(|| first_message_title(&p)),
+                    count_lines(&p),
+                ),
             };
             seen.insert(p.clone(), (modified_ms, len, title.clone(), message_count));
             out.push(SessionStatus {

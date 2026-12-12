@@ -22,17 +22,23 @@ before you start, so you can diff it afterwards.
 ### Feedback
 1. I dont know how to test the crash. Could you give instructions here.  → Steps added above.
 
-## Workspaces
+## Workspace panel (beside Code and Threads)
 
 - [X] Projects from `~/.claude/projects` are listed.
-- [ ] Rename a project's folder on disk: it shows as "folder missing" with Open disabled. Rename it
-      back and it recovers.
-- [X] Pin and unpin a project; the pinned-only filter works.
-- [X] Add a folder with the picker, then remove it. It disappears, including from the pins.
-- [X] Delete history asks for confirmation first.
-- [X] Pin a picked folder, then remove it from the Workspaces view (not the panel): the pin goes too.
-- [ ] Expand a project in the panel, start a new session there: the list picks it up within seconds.
-- [X] Deleting the session open in Threads clears Threads.
+- [ ] Rename a project's folder on disk: it drops out of the panel; with the eye toggle it shows as
+      "missing" (no New thread). Rename it back and it recovers.
+- [X] Pin and unpin a project with its star; the pinned-only filter works.
+- [ ] Add a folder with +, then right-click it → Remove from the panel: it goes, pin included.
+- [ ] Right-click a project → Hide from the panel: it goes, and its open thread closes. The eye toggle
+      shows it as "hidden"; right-click → Show in the panel brings it back.
+- [ ] Right-click a project → Delete history… asks first, then removes it.
+- [ ] An expanded project ends with "New thread": it opens an agent card in that folder, like
+      right-click → New thread here or double-clicking the folder.
+- [ ] Expand a project, start a new session there: the list picks it up within seconds.
+- [ ] Right-click a session → Rename, type a name, Enter. The panel, the open thread and the Dashboard
+      show it, and `claude --resume` in that folder lists it under the new name.
+- [ ] Right-click a session → Delete… asks first; deleting the open one closes Threads.
+- [ ] Right-click a session → Open and → Resume in a card do what a click and a double-click do.
 
 ## Code
 
@@ -71,12 +77,13 @@ before you start, so you can diff it afterwards.
 - [X] Tool calls show as widgets (Bash, Read, Edit diffs, todos), in every theme.
 - [X] A long session (hundreds of messages) opens quickly and scrolls smoothly.
 - [ ] Close a thread with its ✕: Threads says to pick a conversation.
-- [ ] Hide the open thread's project in Workspaces: Threads closes it.
+- [ ] Click the thread's name to rename it (Enter saves, Escape cancels).
+- [ ] The trash button deletes the thread after asking.
 
 ### Feedback
 1. No way to test "nothing selected". We should maybe add something to close the thread?  → Close button, batch 1.
 2. Bug: When the conversation is hidden, it still keeps the last conversation from the now hidden thread open. → Fixed, batch 1.
-3. Should we be able to rename thread and manage them here? It almost seems to me that management and viewership are similar enough that we could probably get away with folding it all into threads.  → Agreed: right-click menus, a "New thread" row, renames in Claude's session file. Batch 3.
+3. Should we be able to rename thread and manage them here? It almost seems to me that management and viewership are similar enough that we could probably get away with folding it all into threads.  → Agreed: right-click menus, a "New thread" row, renames in Claude's session file. Batch 3, done.
 
 ## Files
 

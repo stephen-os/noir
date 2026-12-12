@@ -12,7 +12,7 @@ export function toTranscript(history: Value[]): ClaudeStreamMessage[] {
   ) as ClaudeStreamMessage[];
 }
 
-/** What a session is called: its first message, or its id. */
+/** What a session is called: the name you gave it, else its first message, else its id. */
 export function sessionTitle(session: Session): string {
-  return session.first_message || session.id;
+  return session.title || session.first_message || session.id;
 }

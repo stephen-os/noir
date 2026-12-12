@@ -13,7 +13,7 @@ const POLL_MS = 5000;
 export function useProjects() {
   return useQuery({
     queryKey: PROJECTS,
-    queryFn: () => ipc.listProjects(),
+    queryFn: () => ipc.projectsList(),
     refetchInterval: POLL_MS,
   });
 }
@@ -25,7 +25,7 @@ export function useProjects() {
 export function useMissingFolders(paths: string[]): Set<string> {
   const { data } = useQuery({
     queryKey: ["existing-dirs", paths],
-    queryFn: async () => ({ checked: paths, found: new Set(await ipc.existingDirs(paths)) }),
+    queryFn: async () => ({ checked: paths, found: new Set(await ipc.foldersExisting(paths)) }),
     refetchInterval: POLL_MS,
     placeholderData: keepPreviousData,
   });
@@ -39,7 +39,7 @@ export function useMissingFolders(paths: string[]): Set<string> {
 export function useProjectSessions(project: Project) {
   return useQuery({
     queryKey: ["sessions", project.id, project.sessions.length, project.most_recent_session],
-    queryFn: () => ipc.getProjectSessions(project.id),
+    queryFn: () => ipc.sessionsList(project.id),
     placeholderData: keepPreviousData,
   });
 }
@@ -48,7 +48,7 @@ export function useProjectSessions(project: Project) {
 export function useDeleteProject() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (project: Project) => ipc.deleteProject(project.id),
+    mutationFn: (project: Project) => ipc.projectsDelete(project.id),
     // Drop the now-stale hide; it would otherwise hide the folder's next history.
     onSuccess: (_, project) => unhideProject(project.id),
     onSettled: () => queryClient.invalidateQueries({ queryKey: PROJECTS }),
@@ -60,10 +60,20 @@ export function useDeleteSession() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (v: { projectId: string; sessionId: string }) =>
-      ipc.deleteSession(v.projectId, v.sessionId),
+      ipc.sessionsDelete(v.projectId, v.sessionId),
     onSettled: (_, __, v) => {
       void queryClient.invalidateQueries({ queryKey: ["sessions", v.projectId] });
       void queryClient.invalidateQueries({ queryKey: PROJECTS });
     },
+  });
+}
+
+/** Names a session the way Claude Code's rename does (shown by `claude --resume` too). */
+export function useRenameSession() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { projectId: string; sessionId: string; title: string }) =>
+      ipc.sessionsRename(v.projectId, v.sessionId, v.title),
+    onSettled: (_, __, v) => queryClient.invalidateQueries({ queryKey: ["sessions", v.projectId] }),
   });
 }

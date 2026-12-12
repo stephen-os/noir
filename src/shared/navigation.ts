@@ -4,7 +4,6 @@ import { storedValue } from "@/platform/storage";
 
 /** The top-nav views. The registry in app/navigation.ts says what each one shows. */
 export type ViewId =
-  | "workspaces"
   | "code"
   | "threads"
   | "saved-agents"

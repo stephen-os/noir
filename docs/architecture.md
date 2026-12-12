@@ -745,7 +745,7 @@ You said the layout will change. These are the frictions the survey surfaced:
 
 With the view registry in place, regrouping is a matter of editing `VIEWS` and a few view files.
 
-**Decided 2026-12-10 (P6): these four groups, done straight away.** The titlebar shows Work (Workspaces, Code, Threads) | Monitor (Dashboard, Usage) | Claude Code (Claude settings, Hooks, MCP, Commands, Files, Saved agents), with Preferences at the right end. Settings split into *Claude settings* (`settings.json`: general, permissions, environment, advanced) and *Preferences* (appearance, notifications, Claude binary, proxy, storage). *Hooks* is its own view: the hooks editor plus noir's status-hook switch, so hooks have one home. The Dashboard keeps only the live status and points to Hooks when detection is off. Settings' duplicate Commands tab is gone, and "Agents" is now "Saved agents".
+**Decided 2026-12-10 (P6): these four groups, done straight away.** The titlebar shows Work (Workspaces, Code, Threads) | Monitor (Dashboard, Usage) | Claude Code (Claude settings, Hooks, MCP, Commands, Files, Saved agents), with Preferences at the right end. Settings split into *Claude settings* (`settings.json`: general, permissions, environment, advanced) and *Preferences* (appearance, notifications, Claude binary, proxy, storage). *Hooks* is its own view: the hooks editor plus noir's status-hook switch, so hooks have one home. The Dashboard keeps only the live status and points to Hooks when detection is off. Settings' duplicate Commands tab is gone, and "Agents" is now "Saved agents". *2026-12-11:* Workspaces then folded into the panel beside Code and Threads (right-click menus), so Work is Code and Threads.
 
 ---
 

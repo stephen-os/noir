@@ -13,33 +13,33 @@ pub async fn get_home_directory() -> Result<String, String> {
 
 /// Lists all projects in the ~/.claude/projects directory
 #[tauri::command]
-pub async fn list_projects() -> Result<Vec<Project>, String> {
+pub async fn projects_list() -> Result<Vec<Project>, String> {
     blocking("list projects", projects::list).await
 }
 
 /// Returns the subset of `paths` that are existing directories, so the UI can
 /// drop workspaces whose folder was deleted or moved.
 #[tauri::command]
-pub async fn existing_dirs(paths: Vec<String>) -> Result<Vec<String>, String> {
+pub async fn folders_existing(paths: Vec<String>) -> Result<Vec<String>, String> {
     // A missing network drive can stall `is_dir`.
     blocking("check paths", move || Ok(projects::existing_dirs(paths))).await
-}
-
-/// Gets sessions for a specific project
-#[tauri::command]
-pub async fn get_project_sessions(project_id: String) -> Result<Vec<Session>, String> {
-    blocking("get project sessions", move || {
-        projects::sessions(project_id)
-    })
-    .await
 }
 
 /// Deletes a project's entire history — the ~/.claude/projects/<id> directory
 /// and all its session transcripts. Irreversible.
 #[tauri::command]
-pub async fn delete_project(project_id: String) -> Result<(), String> {
+pub async fn projects_delete(project_id: String) -> Result<(), String> {
     blocking("delete project", move || {
         projects::delete_project(project_id)
+    })
+    .await
+}
+
+/// Gets sessions for a specific project
+#[tauri::command]
+pub async fn sessions_list(project_id: String) -> Result<Vec<Session>, String> {
+    blocking("get project sessions", move || {
+        projects::sessions(project_id)
     })
     .await
 }
@@ -47,16 +47,29 @@ pub async fn delete_project(project_id: String) -> Result<(), String> {
 /// Deletes a single session: its <id>.jsonl transcript and, best-effort, the
 /// matching ~/.claude/todos/<id>.json. Irreversible.
 #[tauri::command]
-pub async fn delete_session(project_id: String, session_id: String) -> Result<(), String> {
+pub async fn sessions_delete(project_id: String, session_id: String) -> Result<(), String> {
     blocking("delete session", move || {
         projects::delete_session(project_id, session_id)
     })
     .await
 }
 
+/// Names a session the way Claude Code's rename does, so `claude --resume` shows it too.
+#[tauri::command]
+pub async fn sessions_rename(
+    project_id: String,
+    session_id: String,
+    title: String,
+) -> Result<(), String> {
+    blocking("rename session", move || {
+        projects::rename_session(project_id, session_id, title)
+    })
+    .await
+}
+
 /// Loads the JSONL history for a specific session
 #[tauri::command]
-pub async fn load_session_history(
+pub async fn sessions_history(
     session_id: String,
     project_id: String,
 ) -> Result<Vec<serde_json::Value>, String> {

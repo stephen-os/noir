@@ -5,6 +5,6 @@ import { ipc, type Session } from "@/platform/ipc";
 export function useSessionHistory(session: Session) {
   return useQuery({
     queryKey: ["history", session.project_id, session.id],
-    queryFn: () => ipc.loadSessionHistory(session.id, session.project_id),
+    queryFn: () => ipc.sessionsHistory(session.id, session.project_id),
   });
 }

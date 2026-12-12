@@ -25,6 +25,11 @@ export function isPinned(pinned: string[], path: string): boolean {
   return pinned.some((p) => pathKey(p) === key);
 }
 
+/** Whether a workspace is a ~/.claude project hidden from the panel. */
+export function isHidden(hiddenProjects: string[], w: Workspace): boolean {
+  return !!w.project && hiddenProjects.includes(w.project.id);
+}
+
 export interface PanelFilter {
   /** Folders that no longer exist on disk. */
   missing: Set<string>;
@@ -32,18 +37,21 @@ export interface PanelFilter {
   pinned: string[];
   pinnedOnly: boolean;
   query: string;
+  /** Keep hidden projects and missing folders too, to unhide them or clean up their history. */
+  showHidden: boolean;
 }
 
 /**
- * What the panel lists: no missing folders, no hidden projects, only pinned
- * ones if asked, matching the search; pinned first, otherwise in order.
+ * What the panel lists: no missing folders or hidden projects (unless
+ * `showHidden`), only pinned ones if asked, matching the search; pinned first,
+ * otherwise in order.
  */
 export function panelWorkspaces(all: Workspace[], filter: PanelFilter): Workspace[] {
   const q = filter.query.trim().toLowerCase();
   const pinned = (w: Workspace) => isPinned(filter.pinned, w.path);
   return all
-    .filter((w) => !filter.missing.has(w.path))
-    .filter((w) => !(w.project && filter.hiddenProjects.includes(w.project.id)))
+    .filter((w) => filter.showHidden || !filter.missing.has(w.path))
+    .filter((w) => filter.showHidden || !isHidden(filter.hiddenProjects, w))
     .filter((w) => !filter.pinnedOnly || pinned(w))
     .filter((w) => !q || w.path.toLowerCase().includes(q))
     .sort((a, b) => Number(pinned(b)) - Number(pinned(a)));

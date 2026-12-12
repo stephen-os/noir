@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Session } from "@/platform/ipc";
-import { forgetProject, forgetSession, selectSession, useSessions } from "./sessions.store";
+import {
+  forgetProject,
+  forgetSession,
+  retitleSession,
+  selectSession,
+  useSessions,
+} from "./sessions.store";
 
 const session = (id: string, projectId: string): Session => ({
   id,
@@ -18,6 +24,13 @@ describe("sessions store", () => {
     expect(selected()?.id).toBe("s1");
     forgetSession("s1");
     expect(selected()).toBeNull();
+  });
+
+  it("follows a rename of the open thread, and only that one", () => {
+    retitleSession("other", "Nope");
+    expect(selected()?.title).toBeUndefined();
+    retitleSession("s1", "Renamed");
+    expect(selected()?.title).toBe("Renamed");
   });
 
   it("closes the thread when its project is hidden, and only then", () => {

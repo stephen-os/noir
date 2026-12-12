@@ -1,36 +1,59 @@
 import { useMemo, useState } from "react";
-import { Plus, Search, Star, X } from "lucide-react";
-import type { Session } from "@/platform/ipc";
+import { Eye, Plus, Search, Star, X } from "lucide-react";
+import type { Project, Session } from "@/platform/ipc";
+import { ConfirmDialog, type Confirmation } from "@/shared/components/ConfirmDialog";
 import { PanelLayout } from "@/shared/components/PanelLayout";
 import { useClickOrDoubleClick } from "@/shared/hooks/useClickOrDoubleClick";
 import { logError } from "@/shared/lib/logError";
+import { baseName } from "@/shared/lib/paths";
 import { cn } from "@/shared/lib/utils";
-import { isPinned, mergeWorkspaces, panelWorkspaces } from "../model";
+import { isHidden, isPinned, mergeWorkspaces, panelWorkspaces } from "../model";
 import { addPickedFolder } from "../pickFolder";
-import { useMissingFolders, useProjects } from "../workspaces.queries";
-import { removeFolder, selectWorkspace, togglePin, useWorkspaces } from "../workspaces.store";
-import { SessionList } from "./SessionList";
+import {
+  useDeleteProject,
+  useDeleteSession,
+  useMissingFolders,
+  useProjects,
+  useRenameSession,
+} from "../workspaces.queries";
+import {
+  removeFolder,
+  selectWorkspace,
+  toggleHidden,
+  togglePin,
+  useWorkspaces,
+} from "../workspaces.store";
+import { SessionList, sessionLabel, type SessionActions } from "./SessionList";
 import { WorkspaceRow } from "./WorkspaceRow";
 
 /**
  * The workspace list beside Code and Threads: picked folders and ~/.claude
- * projects, which expand to their sessions. A single click selects (a workspace)
- * or opens (a session); a double-click opens a card there or resumes the session.
- * Rows can be pinned, searched and filtered to pins. Missing folders drop out
- * until they come back.
+ * projects, which expand to their sessions and a "New thread" row. A single
+ * click selects (a workspace) or opens (a session); a double-click opens a card
+ * there or resumes the session. The star pins; everything else (hide, remove,
+ * rename, delete) is in the right-click menus. Hidden projects and missing
+ * folders show only with the eye toggle.
  */
 export function WorkspacePanel({
   activeSessionId,
   onOpenSession,
-  onOpenCard,
   onResumeSession,
+  onNewThread,
   onFolderAdded,
+  onSessionRenamed,
+  onSessionDeleted,
+  onProjectHidden,
 }: {
   activeSessionId?: string;
   onOpenSession: (session: Session, workspacePath: string) => void;
-  onOpenCard: (workspacePath: string) => void;
   onResumeSession: (session: Session, workspacePath: string) => void;
+  /** Start a new conversation: an agent card in that folder. */
+  onNewThread: (workspacePath: string) => void;
   onFolderAdded?: (path: string) => void;
+  /** So whatever shows the session (Threads) can follow. */
+  onSessionRenamed?: (session: Session, title: string) => void;
+  onSessionDeleted?: (sessionId: string) => void;
+  onProjectHidden?: (projectId: string) => void;
 }) {
   const projects = useProjects();
   const { selectedPath, pickedFolders, hiddenProjects, pinned } = useWorkspaces();
@@ -44,9 +67,23 @@ export function WorkspacePanel({
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
   const [pinnedOnly, setPinnedOnly] = useState(false);
+  const [showHidden, setShowHidden] = useState(false);
+  const [renamingId, setRenamingId] = useState<string>();
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const clicks = useClickOrDoubleClick();
+  const deleteProject = useDeleteProject();
+  const deleteSession = useDeleteSession();
+  const renameSession = useRenameSession();
+  const failure = deleteProject.error ?? deleteSession.error ?? renameSession.error;
 
-  const rows = panelWorkspaces(all, { missing, hiddenProjects, pinned, pinnedOnly, query });
+  const rows = panelWorkspaces(all, {
+    missing,
+    hiddenProjects,
+    pinned,
+    pinnedOnly,
+    query,
+    showHidden,
+  });
   const toggleExpanded = (projectId: string) =>
     setExpanded((s) => {
       const next = new Set(s);
@@ -61,6 +98,44 @@ export function WorkspacePanel({
     setQuery("");
     setSearching(false);
   };
+
+  const confirmDeleteHistory = (project: Project) => {
+    const count = project.sessions.length;
+    setConfirmation({
+      title: `Delete “${baseName(project.path)}” history?`,
+      description: `This permanently removes ${count} session${count === 1 ? "" : "s"} from ~/.claude. This can’t be undone.`,
+      confirmLabel: "Delete history",
+      onConfirm: () => deleteProject.mutate(project),
+    });
+  };
+
+  const sessionActions = (path: string): SessionActions => ({
+    clicks: (s) =>
+      clicks(
+        `session:${s.id}`,
+        () => onOpenSession(s, path),
+        () => onResumeSession(s, path),
+      ),
+    onOpen: (s) => onOpenSession(s, path),
+    onResume: (s) => onResumeSession(s, path),
+    onStartRename: (s) => setRenamingId(s.id),
+    onRename: (s, title) =>
+      renameSession.mutate(
+        { projectId: s.project_id, sessionId: s.id, title },
+        { onSuccess: () => onSessionRenamed?.(s, title) },
+      ),
+    onDelete: (s) =>
+      setConfirmation({
+        title: "Delete conversation?",
+        description: `“${sessionLabel(s)}” will be permanently removed. This can’t be undone.`,
+        confirmLabel: "Delete conversation",
+        onConfirm: () =>
+          deleteSession.mutate(
+            { projectId: s.project_id, sessionId: s.id },
+            { onSuccess: () => onSessionDeleted?.(s.id) },
+          ),
+      }),
+  });
 
   const actions = (
     <>
@@ -77,6 +152,13 @@ export function WorkspacePanel({
         onClick={() => setPinnedOnly((v) => !v)}
       >
         <Star size={13} className={pinnedOnly ? "fill-warning text-warning" : ""} />
+      </IconToggle>
+      <IconToggle
+        on={showHidden}
+        title={showHidden ? "Showing hidden and missing" : "Show hidden and missing"}
+        onClick={() => setShowHidden((v) => !v)}
+      >
+        <Eye size={13} />
       </IconToggle>
       <IconToggle on={false} title="Add a folder as a workspace" onClick={addFolder}>
         <Plus size={14} />
@@ -114,16 +196,17 @@ export function WorkspacePanel({
         </div>
       )}
       <div className="px-3 pb-1.5 text-[10px] text-muted-foreground/60">
-        double-click → open a card
+        double-click → open a card · right-click → more
       </div>
     </>
   );
 
   return (
     <PanelLayout title="Workspaces" actions={actions} toolbar={toolbar}>
+      {failure && <div className="px-2 py-1 text-xs text-destructive">{failure.message}</div>}
       {projects.isError && !projects.data && (
         <div className="px-2 py-1 text-xs text-destructive">
-          Couldn't read ~/.claude/projects: {projects.error.message}
+          Couldn&apos;t read ~/.claude/projects: {projects.error.message}
         </div>
       )}
       {projects.isSuccess && rows.length === 0 && (
@@ -139,6 +222,8 @@ export function WorkspacePanel({
       {rows.map((w) => {
         const project = w.project;
         const open = !!project && expanded.has(project.id);
+        const hidden = isHidden(hiddenProjects, w);
+        const gone = missing.has(w.path);
         return (
           <div key={w.path}>
             <WorkspaceRow
@@ -146,36 +231,46 @@ export function WorkspacePanel({
               active={w.path === selectedPath}
               expanded={open}
               pinned={isPinned(pinned, w.path)}
+              hidden={hidden}
+              missing={gone}
               clicks={clicks(
                 w.path,
                 () => {
                   selectWorkspace(w.path);
                   if (project) toggleExpanded(project.id);
                 },
-                () => onOpenCard(w.path),
+                () => !gone && onNewThread(w.path),
               )}
-              onTogglePin={() => togglePin(w.path)}
-              onRemove={project ? undefined : () => removeFolder(w.path)}
+              actions={{
+                onNewThread: () => onNewThread(w.path),
+                onTogglePin: () => togglePin(w.path),
+                onToggleHidden: project
+                  ? () => {
+                      if (!hidden) onProjectHidden?.(project.id);
+                      toggleHidden(project.id);
+                    }
+                  : undefined,
+                onRemove: project ? undefined : () => removeFolder(w.path),
+                onDeleteHistory: project ? () => confirmDeleteHistory(project) : undefined,
+              }}
             />
             {open && (
               <div className="ml-4 border-l border-border/40 pl-1">
                 <SessionList
                   project={project}
                   activeSessionId={activeSessionId}
-                  sessionProps={(s) => ({
-                    ...clicks(
-                      `session:${s.id}`,
-                      () => onOpenSession(s, w.path),
-                      () => onResumeSession(s, w.path),
-                    ),
-                    title: `${s.id}\n(double-click: resume in a card)`,
-                  })}
+                  renamingId={renamingId}
+                  onRenameDone={() => setRenamingId(undefined)}
+                  actions={sessionActions(w.path)}
+                  onNewThread={gone ? undefined : () => onNewThread(w.path)}
                 />
               </div>
             )}
           </div>
         );
       })}
+
+      <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
     </PanelLayout>
   );
 }

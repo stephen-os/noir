@@ -1,6 +1,7 @@
 //! Claude Code projects and their sessions under `~/.claude/projects`.
 
 pub mod path_decode;
+pub mod titles;
 
 use std::fs;
 use std::io::{BufRead, BufReader};
@@ -40,6 +41,8 @@ pub struct Session {
     pub todo_data: Option<serde_json::Value>,
     /// Unix timestamp when the session file was created
     pub created_at: u64,
+    /// The name you gave it (Claude Code's `custom-title`), if any
+    pub title: Option<String>,
     /// First user message content (if available)
     pub first_message: Option<String>,
     /// Timestamp of the first user message (if available)
@@ -261,6 +264,7 @@ pub fn sessions(project_id: String) -> Result<Vec<Session>, String> {
                     project_path: project_path.clone(),
                     todo_data,
                     created_at,
+                    title: titles::custom_title(&path),
                     first_message,
                     message_timestamp,
                 });
@@ -372,4 +376,15 @@ pub fn session_history(
         }
     }
     Ok(messages)
+}
+
+/// Names a session (see [`titles::rename`]).
+pub fn rename_session(project_id: String, session_id: String, title: String) -> Result<(), String> {
+    let claude_dir = paths::existing_claude_dir()?;
+    let project_dir = safe_join(&claude_dir.join("projects"), &project_id)?;
+    let session_file = safe_join(&project_dir, &format!("{session_id}.jsonl"))?;
+    if !session_file.is_file() {
+        return Err(format!("Session not found: {}", session_id));
+    }
+    titles::rename(&session_file, &session_id, &title)
 }

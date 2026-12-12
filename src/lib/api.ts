@@ -291,70 +291,6 @@ export const api = {
   },
 
   /**
-   * Returns the subset of the given paths that are existing directories
-   * @param paths - Folder paths to check
-   */
-  async existingDirs(paths: string[]): Promise<string[]> {
-    return apiCall<string[]>("existing_dirs", { paths });
-  },
-
-  /**
-   * Lists all projects in the ~/.claude/projects directory
-   * @returns Promise resolving to an array of projects
-   */
-  async listProjects(): Promise<Project[]> {
-    try {
-      return await apiCall<Project[]>("list_projects");
-    } catch (error) {
-      console.error("Failed to list projects:", error);
-      throw error;
-    }
-  },
-
-  /**
-   * Retrieves sessions for a specific project
-   * @param projectId - The ID of the project to retrieve sessions for
-   * @returns Promise resolving to an array of sessions
-   */
-  async getProjectSessions(projectId: string): Promise<Session[]> {
-    try {
-      return await apiCall<Session[]>("get_project_sessions", { projectId });
-    } catch (error) {
-      console.error("Failed to get project sessions:", error);
-      throw error;
-    }
-  },
-
-  /**
-   * Permanently deletes a project's history: the ~/.claude/projects/<id>
-   * directory and all its session transcripts. Irreversible.
-   * @param projectId - The ID of the project to delete
-   */
-  async deleteProject(projectId: string): Promise<void> {
-    try {
-      await apiCall<void>("delete_project", { projectId });
-    } catch (error) {
-      console.error("Failed to delete project:", error);
-      throw error;
-    }
-  },
-
-  /**
-   * Permanently deletes a single session transcript (and its todo file).
-   * Irreversible.
-   * @param projectId - The ID of the project the session belongs to
-   * @param sessionId - The ID of the session to delete
-   */
-  async deleteSession(projectId: string, sessionId: string): Promise<void> {
-    try {
-      await apiCall<void>("delete_session", { projectId, sessionId });
-    } catch (error) {
-      console.error("Failed to delete session:", error);
-      throw error;
-    }
-  },
-
-  /**
    * Reads the Claude settings file
    * @returns Promise resolving to the settings object
    */
@@ -649,13 +585,6 @@ export const api = {
         `Failed to start streaming session output: ${error instanceof Error ? error.message : "Unknown error"}`,
       );
     }
-  },
-
-  /**
-   * Loads the JSONL history for a specific session
-   */
-  async loadSessionHistory(sessionId: string, projectId: string): Promise<any[]> {
-    return apiCall("load_session_history", { sessionId, projectId });
   },
 
   /**

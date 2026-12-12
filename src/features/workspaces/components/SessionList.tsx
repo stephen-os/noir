@@ -1,66 +1,115 @@
-import type { ButtonHTMLAttributes } from "react";
-import { MessageSquare, Trash2 } from "lucide-react";
+import { MessageSquare, Plus } from "lucide-react";
 import type { Project, Session } from "@/platform/ipc";
+import { InlineRename } from "@/shared/components/InlineRename";
 import { cn } from "@/shared/lib/utils";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from "@/shared/ui/context-menu";
 import { useProjectSessions } from "../workspaces.queries";
 
-type SessionButtonProps = Pick<
-  ButtonHTMLAttributes<HTMLButtonElement>,
-  "onClick" | "onDoubleClick" | "title"
->;
+export interface SessionActions {
+  /** Single click (open the thread) and double-click (resume it in a card). */
+  clicks: (session: Session) => { onClick: () => void; onDoubleClick: () => void };
+  onOpen: (session: Session) => void;
+  onResume: (session: Session) => void;
+  onStartRename: (session: Session) => void;
+  onRename: (session: Session, title: string) => void;
+  onDelete: (session: Session) => void;
+}
+
+/** What a session is called in the list: the name you gave it, else its first message. */
+export function sessionLabel(session: Session): string {
+  return session.title || session.first_message || session.id.slice(0, 8);
+}
 
 /**
- * A project's sessions, under its expanded row in the panel or the manager.
- * Shows loading, a failed read and an empty project as such.
+ * A project's sessions under its expanded row, each with a right-click menu,
+ * then a "New thread" row. Shows loading, a failed read and an empty project as such.
  */
 export function SessionList({
   project,
   activeSessionId,
-  sessionProps,
-  onDelete,
-  deletingId,
+  renamingId,
+  onRenameDone,
+  actions,
+  onNewThread,
 }: {
   project: Project;
   activeSessionId?: string;
-  /** What clicking a session does (open it, resume it). */
-  sessionProps?: (session: Session) => SessionButtonProps;
-  /** When set, each session gets a delete button. */
-  onDelete?: (session: Session) => void;
-  /** The session being deleted, whose button is disabled. */
-  deletingId?: string;
+  /** The session whose name is being edited. */
+  renamingId?: string;
+  onRenameDone: () => void;
+  actions: SessionActions;
+  /** Omitted when the folder is gone. */
+  onNewThread?: () => void;
 }) {
   const sessions = useProjectSessions(project);
 
-  if (sessions.isPending) return <Hint>Loading…</Hint>;
-  if (sessions.isError) {
-    return <Hint error>Couldn't read the sessions: {sessions.error.message}</Hint>;
-  }
-  if (sessions.data.length === 0) return <Hint>No sessions.</Hint>;
-
-  return sessions.data.map((s) => (
-    <div key={s.id} className="group/s flex items-center rounded-md hover:bg-accent/50">
-      <button
-        {...sessionProps?.(s)}
-        className={cn(
-          "flex-1 min-w-0 flex items-center gap-1.5 px-2 py-1 rounded-md text-xs text-left",
-          activeSessionId === s.id ? "bg-accent text-foreground" : "text-muted-foreground",
-        )}
-      >
-        <MessageSquare size={11} className="shrink-0" />
-        <span className="truncate">{s.first_message || s.id.slice(0, 8)}</span>
-      </button>
-      {onDelete && (
+  return (
+    <>
+      {sessions.isPending ? (
+        <Hint>Loading…</Hint>
+      ) : sessions.isError ? (
+        <Hint error>Couldn&apos;t read the sessions: {sessions.error.message}</Hint>
+      ) : sessions.data.length === 0 ? (
+        <Hint>No sessions.</Hint>
+      ) : (
+        sessions.data.map((s) => (
+          <ContextMenu key={s.id}>
+            <ContextMenuTrigger asChild>
+              <div
+                className={cn(
+                  "flex items-center gap-1.5 px-2 py-1 rounded-md text-xs hover:bg-accent/50",
+                  activeSessionId === s.id ? "bg-accent text-foreground" : "text-muted-foreground",
+                )}
+              >
+                <MessageSquare size={11} className="shrink-0" />
+                {renamingId === s.id ? (
+                  <InlineRename
+                    value={sessionLabel(s)}
+                    editing
+                    onSave={(title) => actions.onRename(s, title)}
+                    onDone={onRenameDone}
+                  />
+                ) : (
+                  <button
+                    {...actions.clicks(s)}
+                    title={`${s.id}\n(double-click: resume in a card; right-click: more)`}
+                    className="flex-1 min-w-0 truncate text-left"
+                  >
+                    {sessionLabel(s)}
+                  </button>
+                )}
+              </div>
+            </ContextMenuTrigger>
+            <ContextMenuContent>
+              <ContextMenuItem onSelect={() => actions.onOpen(s)}>Open</ContextMenuItem>
+              <ContextMenuItem onSelect={() => actions.onResume(s)}>
+                Resume in a card
+              </ContextMenuItem>
+              <ContextMenuItem onSelect={() => actions.onStartRename(s)}>Rename</ContextMenuItem>
+              <ContextMenuSeparator />
+              <ContextMenuItem destructive onSelect={() => actions.onDelete(s)}>
+                Delete…
+              </ContextMenuItem>
+            </ContextMenuContent>
+          </ContextMenu>
+        ))
+      )}
+      {onNewThread && (
         <button
-          onClick={() => onDelete(s)}
-          disabled={deletingId === s.id}
-          title="Delete conversation (permanent)"
-          className="p-1 rounded opacity-0 group-hover/s:opacity-100 hover:bg-accent text-muted-foreground hover:text-destructive disabled:opacity-50"
+          onClick={onNewThread}
+          className="w-full flex items-center gap-1.5 px-2 py-1 rounded-md text-xs text-left text-muted-foreground hover:bg-accent/50 hover:text-foreground"
         >
-          <Trash2 size={12} />
+          <Plus size={11} className="shrink-0" /> New thread
         </button>
       )}
-    </div>
-  ));
+    </>
+  );
 }
 
 function Hint({ children, error = false }: { children: React.ReactNode; error?: boolean }) {
