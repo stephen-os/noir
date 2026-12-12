@@ -41,9 +41,9 @@ export function DashboardView() {
     >
       {hooksInstalled.data === false && (
         <p className="text-xs text-muted-foreground">
-          Needs-you detection is off, so no session shows as needing you.{" "}
+          noir's status hooks aren't installed, so no session shows as needing you.{" "}
           <button onClick={() => go("hooks")} className="underline hover:text-foreground">
-            Turn it on in Hooks
+            Install them in Hooks
           </button>
         </p>
       )}

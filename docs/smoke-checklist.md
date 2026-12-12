@@ -94,10 +94,13 @@ before you start, so you can diff it afterwards.
 
 ## Hooks
 
-- [ ] Install, then uninstall noir's status hooks.
+- [ ] Install, then uninstall noir's status hooks with the button; the line above it says "Installed"
+      or "Not installed".
   - [ ] `settings.json` gains and then loses only noir's entries: UserPromptSubmit, PermissionRequest,
         PreToolUse (matcher `AskUserQuestion`), Notification and Stop.
   - [ ] A user hook in the same event survives both.
+  - [ ] Uninstall also deletes `~/.noir/hooks/noir-hook.ps1`.
+- [ ] "Your hooks" never lists noir's entries, installed or not.
 - [ ] Add a Stop command to your hooks and save. The existing `UserPromptSubmit` and noir's Stop
       entry are still there, and the new command is written as
       `{"hooks": [{"type": "command", ...}]}`.

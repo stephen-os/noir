@@ -31,7 +31,7 @@ pub fn status_hooks_install() -> Result<(), String> {
     status::install()
 }
 
-/// Removes noir's status hooks, leaving every other hook in place.
+/// Removes noir's status hooks and their helper script, leaving every other hook in place.
 #[tauri::command]
 pub fn status_hooks_uninstall() -> Result<(), String> {
     status::uninstall()

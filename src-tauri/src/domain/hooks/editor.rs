@@ -23,7 +23,8 @@ fn hooks_settings_path(scope: &str, project_path: Option<String>) -> Result<Path
     }
 }
 
-/// Gets hooks configuration from settings at specified scope
+/// The hooks at a scope as the editor shows them: noir's own status hooks are left
+/// out, since the Hooks view's install section owns them (saving keeps them).
 pub fn read(scope: String, project_path: Option<String>) -> Result<serde_json::Value, String> {
     log::info!(
         "Getting hooks config for scope: {}, project: {:?}",
@@ -32,16 +33,33 @@ pub fn read(scope: String, project_path: Option<String>) -> Result<serde_json::V
     );
     let path = hooks_settings_path(&scope, project_path)?;
     let settings = settings_file::read(&path)?;
-    Ok(settings
-        .get("hooks")
-        .cloned()
-        .unwrap_or_else(|| serde_json::json!({})))
+    Ok(without_noir_hooks(settings.get("hooks")))
+}
+
+/// A `hooks` object with noir's status-hook commands taken out; an event left with
+/// no groups is dropped.
+fn without_noir_hooks(hooks: Option<&serde_json::Value>) -> serde_json::Value {
+    let mut out = serde_json::Map::new();
+    for (event, groups) in hooks.and_then(|h| h.as_object()).into_iter().flatten() {
+        match groups.as_array() {
+            Some(groups) => {
+                let (user, _) = split_noir_groups(groups);
+                if !user.is_empty() {
+                    out.insert(event.clone(), serde_json::Value::Array(user));
+                }
+            }
+            None => {
+                out.insert(event.clone(), groups.clone());
+            }
+        }
+    }
+    serde_json::Value::Object(out)
 }
 
 /// Merges the events the hooks editor sends into the existing `hooks` object.
 /// Events it doesn't send are kept, an event left with no groups is removed, and
 /// noir's own status-hook commands stay exactly as they are on disk (the
-/// Dashboard toggle owns them), even inside a group shared with user commands.
+/// Hooks view's install section owns them), even inside a group shared with user commands.
 fn merge_hooks_config(
     existing: Option<&serde_json::Value>,
     incoming: serde_json::Map<String, serde_json::Value>,
@@ -104,6 +122,19 @@ mod tests {
 
     fn user_group(cmd: &str) -> serde_json::Value {
         json!({ "hooks": [{ "type": "command", "command": cmd }] })
+    }
+
+    #[test]
+    fn the_editor_sees_only_the_users_hooks() {
+        let hooks = json!({
+            "UserPromptSubmit": [noir_group("UserPromptSubmit")],
+            "Stop": [user_group("mine"), noir_group("Stop")],
+        });
+        assert_eq!(
+            without_noir_hooks(Some(&hooks)),
+            json!({ "Stop": [user_group("mine")] })
+        );
+        assert_eq!(without_noir_hooks(None), json!({}));
     }
 
     #[test]

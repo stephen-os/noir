@@ -153,12 +153,23 @@ pub fn refresh() -> Result<(), String> {
     Ok(())
 }
 
+/// Removes noir's hook entries (every other hook stays) and its helper script.
 pub fn uninstall() -> Result<(), String> {
+    // The entries go first, so none is ever left pointing at a missing script.
     let settings_path = paths::claude_settings_file()?;
-    if !settings_path.exists() {
-        return Ok(());
+    if settings_path.exists() {
+        remove_noir_entries(&settings_path)?;
     }
-    settings_file::update(&settings_path, |root| {
+    let script = paths::noir_hooks_dir()?.join("noir-hook.ps1");
+    if script.exists() {
+        std::fs::remove_file(&script)
+            .map_err(|e| format!("Couldn't remove {}: {e}", script.display()))?;
+    }
+    Ok(())
+}
+
+fn remove_noir_entries(settings_path: &std::path::Path) -> Result<(), String> {
+    settings_file::update(settings_path, |root| {
         if let Some(hooks) = root.get_mut("hooks").and_then(|h| h.as_object_mut()) {
             let events: Vec<String> = hooks.keys().cloned().collect();
             for event in events {

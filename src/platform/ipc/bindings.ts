@@ -142,7 +142,7 @@ export const commands = {
 	registerAgents: (agents: AgentInfo[], options?: InvokeOptions) => __TAURI_INVOKE<null>("register_agents", { agents }, options),
 	/** Installs noir's status hooks into ~/.claude/settings.json. */
 	statusHooksInstall: (options?: InvokeOptions) => __TAURI_INVOKE<null>("status_hooks_install", undefined, options),
-	/** Removes noir's status hooks, leaving every other hook in place. */
+	/** Removes noir's status hooks and their helper script, leaving every other hook in place. */
 	statusHooksUninstall: (options?: InvokeOptions) => __TAURI_INVOKE<null>("status_hooks_uninstall", undefined, options),
 	/** Whether noir's status hooks are in ~/.claude/settings.json. */
 	statusHooksInstalled: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("status_hooks_installed", undefined, options),
