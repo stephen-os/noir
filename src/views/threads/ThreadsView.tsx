@@ -17,6 +17,9 @@ export function ThreadsView() {
     );
   }
   const ids = { projectId: session.project_id, sessionId: session.id };
+  // The mutations outlive switching sessions: show only this one's failure.
+  const ownError = (m: typeof rename | typeof remove) =>
+    m.variables?.sessionId === session.id ? m.error : null;
   // Keyed by session, so switching starts at the top with nothing left over.
   return (
     <ThreadTranscript
@@ -28,7 +31,7 @@ export function ThreadsView() {
         rename.mutate({ ...ids, title }, { onSuccess: () => retitleSession(session.id, title) })
       }
       onDelete={() => remove.mutate(ids, { onSuccess: () => selectSession(null) })}
-      error={rename.error ?? remove.error}
+      error={ownError(rename) ?? ownError(remove)}
     />
   );
 }
