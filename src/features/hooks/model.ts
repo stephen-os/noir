@@ -18,11 +18,11 @@ export interface HookMatcher {
 }
 
 /** Events whose hooks are grouped by a tool-name matcher. */
-export const TOOL_EVENTS = ["PreToolUse", "PostToolUse"] as const;
+const TOOL_EVENTS = ["PreToolUse", "PostToolUse"] as const;
 /** Events whose hooks are a plain list. */
-export const OTHER_EVENTS = ["Notification", "Stop", "SubagentStop"] as const;
+const OTHER_EVENTS = ["Notification", "Stop", "SubagentStop"] as const;
 export type ToolEvent = (typeof TOOL_EVENTS)[number];
-export type OtherEvent = (typeof OTHER_EVENTS)[number];
+type OtherEvent = (typeof OTHER_EVENTS)[number];
 export type HookEvent = ToolEvent | OtherEvent;
 export const EVENTS: HookEvent[] = [...TOOL_EVENTS, ...OTHER_EVENTS];
 
@@ -76,7 +76,7 @@ export type EditorState = Record<ToolEvent, EditableGroup[]> &
 export const newId = () => crypto.randomUUID();
 
 /** noir's own status hook: managed from Hooks › noir's hooks, and kept by the backend on save. */
-export const isNoirHook = (hook: Partial<HookCommand>) =>
+const isNoirHook = (hook: Partial<HookCommand>) =>
   String(hook?.command ?? "").includes("noir-hook");
 
 const asGroups = (value: unknown): Partial<HookMatcher & HookCommand>[] =>

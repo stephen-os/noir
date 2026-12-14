@@ -5,7 +5,7 @@ import type { Session } from "@/platform/ipc";
 import { go } from "@/shared/navigation";
 
 /** Selects a workspace and shows it in Code. */
-export function showWorkspace(path: string) {
+function showWorkspace(path: string) {
   selectWorkspace(path);
   go("code");
 }

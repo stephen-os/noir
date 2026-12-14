@@ -4,7 +4,7 @@ import { useChange } from "@/shared/hooks/useChange";
 import type { Row } from "./model";
 
 const STORAGE = ["storage"];
-export const PAGE_SIZE = 25;
+const PAGE_SIZE = 25;
 
 /** The tables in noir's database (agents.db). */
 export function useTables() {

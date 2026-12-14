@@ -6,7 +6,7 @@ import type { ITheme } from "@xterm/xterm";
  * defaults so noir doesn't change how programs (e.g. Claude Code) color their
  * output. The old noir palette is kept commented out below.
  */
-export const noirTerminalTheme: ITheme = {
+const noirTerminalTheme: ITheme = {
   background: "#0b0b0e",
   /*
   foreground: "#d4d4d8",

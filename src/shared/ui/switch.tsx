@@ -1,7 +1,7 @@
 import * as React from "react";
 import { cn } from "@/shared/lib/utils";
 
-export interface SwitchProps extends React.InputHTMLAttributes<HTMLInputElement> {
+interface SwitchProps extends React.InputHTMLAttributes<HTMLInputElement> {
   /**
    * Whether the switch is checked
    */

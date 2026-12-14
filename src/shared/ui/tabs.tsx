@@ -9,7 +9,7 @@ const TabsContext = React.createContext<{
   onValueChange: () => {},
 });
 
-export interface TabsProps {
+interface TabsProps {
   /**
    * The controlled value of the tab to activate
    */
@@ -47,7 +47,7 @@ const Tabs: React.FC<TabsProps> = ({ value, onValueChange, children, className }
   );
 };
 
-export interface TabsListProps {
+interface TabsListProps {
   children: React.ReactNode;
   className?: string;
 }
@@ -69,7 +69,7 @@ const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(({ className, .
 
 TabsList.displayName = "TabsList";
 
-export interface TabsTriggerProps {
+interface TabsTriggerProps {
   value: string;
   children: React.ReactNode;
   className?: string;
@@ -110,7 +110,7 @@ const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(
 
 TabsTrigger.displayName = "TabsTrigger";
 
-export interface TabsContentProps {
+interface TabsContentProps {
   value: string;
   children: React.ReactNode;
   className?: string;

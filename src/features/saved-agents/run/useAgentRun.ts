@@ -8,7 +8,7 @@ import {
 } from "@/shared/transcript";
 import { parseOutput } from "../model";
 
-export type RunPhase = "idle" | "starting" | "running" | "completed" | "failed" | "cancelled";
+type RunPhase = "idle" | "starting" | "running" | "completed" | "failed" | "cancelled";
 
 interface RunState {
   phase: RunPhase;

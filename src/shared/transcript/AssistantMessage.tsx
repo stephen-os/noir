@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Bot } from "lucide-react";
 import { Card, CardContent } from "@/shared/ui/card";
-import { cn } from "@/shared/lib/utils";
 import { Markdown } from "./Markdown";
 import type { TranscriptIndex } from "./model";
 import { ToolCall } from "./toolWidgets";
@@ -11,11 +10,9 @@ import { ThinkingWidget } from "./widgets";
 /** An assistant turn: its text, thinking and tool calls. Nothing when it has none of them. */
 export function AssistantMessage({
   message,
-  className,
   transcript,
 }: {
   message: NonNullable<ClaudeStreamMessage["message"]>;
-  className?: string;
   transcript: TranscriptIndex;
 }) {
   const content = Array.isArray(message.content) ? message.content : [];
@@ -25,7 +22,7 @@ export function AssistantMessage({
   if (parts.length === 0) return null;
 
   return (
-    <Card className={cn("border-primary/20 bg-primary/5", className)}>
+    <Card className="border-primary/20 bg-primary/5">
       <CardContent className="p-4">
         <div className="flex items-start gap-3">
           <Bot className="h-5 w-5 text-primary mt-0.5" />

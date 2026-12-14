@@ -9,17 +9,12 @@ import { SummaryWidget, SystemInitializedWidget } from "./widgets";
 
 interface StreamMessageProps {
   message: ClaudeStreamMessage;
-  className?: string;
   /** The whole transcript's tool calls and results ([`indexTranscript`]). */
   transcript: TranscriptIndex;
 }
 
 /** A single Claude Code stream message, drawn by its type. */
-const StreamMessageComponent: React.FC<StreamMessageProps> = ({
-  message,
-  className,
-  transcript,
-}) => {
+const StreamMessageComponent: React.FC<StreamMessageProps> = ({ message, transcript }) => {
   // Skip rendering for meta messages that don't have meaningful content
   if (message.isMeta && !message.leafUuid && !message.summary) {
     return null;
@@ -41,17 +36,15 @@ const StreamMessageComponent: React.FC<StreamMessageProps> = ({
   }
 
   if (message.type === "assistant" && message.message) {
-    return (
-      <AssistantMessage message={message.message} className={className} transcript={transcript} />
-    );
+    return <AssistantMessage message={message.message} transcript={transcript} />;
   }
 
   if (message.type === "user") {
-    return <UserMessage message={message} className={className} transcript={transcript} />;
+    return <UserMessage message={message} transcript={transcript} />;
   }
 
   if (message.type === "result") {
-    return <ResultMessage message={message} className={className} />;
+    return <ResultMessage message={message} />;
   }
 
   // Skip rendering if no meaningful content

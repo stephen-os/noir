@@ -14,7 +14,7 @@ export interface CommandForm {
 }
 
 /** Tools a command can be allowed, offered as toggles in the editor. */
-export const TOOLS = [
+const TOOLS = [
   "Task",
   "Bash",
   "Glob",

@@ -25,7 +25,7 @@ export function keysPatch(loaded: Settings, draft: Settings, keys: string[]): Pa
 }
 
 export type RuleKind = "allow" | "ask" | "deny";
-export const RULE_KINDS: RuleKind[] = ["allow", "ask", "deny"];
+const RULE_KINDS: RuleKind[] = ["allow", "ask", "deny"];
 
 /** One of the permission lists, as strings. */
 export function rulesOf(settings: Settings, kind: RuleKind): string[] {

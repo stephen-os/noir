@@ -1,25 +1,17 @@
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { Card, CardContent } from "@/shared/ui/card";
-import { cn } from "@/shared/lib/utils";
 import { Markdown } from "./Markdown";
 import type { ClaudeStreamMessage } from "./types";
 
 /** The end of a run: whether it worked, its final answer, and its cost, time and tokens. */
-export function ResultMessage({
-  message,
-  className,
-}: {
-  message: ClaudeStreamMessage;
-  className?: string;
-}) {
+export function ResultMessage({ message }: { message: ClaudeStreamMessage }) {
   const isError = message.is_error || message.subtype?.includes("error");
 
   return (
     <Card
-      className={cn(
-        isError ? "border-destructive/20 bg-destructive/5" : "border-success/20 bg-success/5",
-        className,
-      )}
+      className={
+        isError ? "border-destructive/20 bg-destructive/5" : "border-success/20 bg-success/5"
+      }
     >
       <CardContent className="p-4">
         <div className="flex items-start gap-3">

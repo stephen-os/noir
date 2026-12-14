@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { User } from "lucide-react";
 import { Card, CardContent } from "@/shared/ui/card";
-import { cn } from "@/shared/lib/utils";
 import type { TranscriptIndex } from "./model";
 import { widgetShowsResult } from "./toolWidgets";
 import { ToolResult } from "./ToolResult";
@@ -14,11 +13,9 @@ import { CommandOutputWidget, CommandWidget } from "./widgets";
  */
 export function UserMessage({
   message,
-  className,
   transcript,
 }: {
   message: ClaudeStreamMessage;
-  className?: string;
   transcript: TranscriptIndex;
 }) {
   // Don't render meta messages, which are for system use
@@ -29,7 +26,7 @@ export function UserMessage({
   if (parts.length === 0) return null;
 
   return (
-    <Card className={cn("border-muted-foreground/20 bg-muted/20", className)}>
+    <Card className="border-muted-foreground/20 bg-muted/20">
       <CardContent className="p-4">
         <div className="flex items-start gap-3">
           <User className="h-5 w-5 text-muted-foreground mt-0.5" />
