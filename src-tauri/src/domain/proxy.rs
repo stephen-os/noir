@@ -60,6 +60,18 @@ pub fn from_db(conn: &Connection) -> ProxySettings {
     settings
 }
 
+/// Sets `key` to `value`, or removes it when the field is empty, so clearing a
+/// field takes effect for the next agent without a restart.
+fn set_or_clear(key: &str, value: &Option<String>) {
+    match value.as_deref().filter(|v| !v.is_empty()) {
+        Some(v) => {
+            log::info!("Setting {key}={v}");
+            std::env::set_var(key, v);
+        }
+        None => std::env::remove_var(key),
+    }
+}
+
 /// Apply proxy settings as environment variables
 pub fn apply(settings: &ProxySettings) {
     log::info!("Applying proxy settings: enabled={}", settings.enabled);
@@ -89,30 +101,14 @@ pub fn apply(settings: &ProxySettings) {
     let no_proxy_value = no_proxy_list.join(",");
 
     // Set proxy environment variables (uppercase is standard)
-    if let Some(http_proxy) = &settings.http_proxy {
-        if !http_proxy.is_empty() {
-            log::info!("Setting HTTP_PROXY={}", http_proxy);
-            std::env::set_var("HTTP_PROXY", http_proxy);
-        }
-    }
-
-    if let Some(https_proxy) = &settings.https_proxy {
-        if !https_proxy.is_empty() {
-            log::info!("Setting HTTPS_PROXY={}", https_proxy);
-            std::env::set_var("HTTPS_PROXY", https_proxy);
-        }
-    }
+    set_or_clear("HTTP_PROXY", &settings.http_proxy);
+    set_or_clear("HTTPS_PROXY", &settings.https_proxy);
 
     // Always set NO_PROXY to include localhost
     log::info!("Setting NO_PROXY={}", no_proxy_value);
     std::env::set_var("NO_PROXY", &no_proxy_value);
 
-    if let Some(all_proxy) = &settings.all_proxy {
-        if !all_proxy.is_empty() {
-            log::info!("Setting ALL_PROXY={}", all_proxy);
-            std::env::set_var("ALL_PROXY", all_proxy);
-        }
-    }
+    set_or_clear("ALL_PROXY", &settings.all_proxy);
 
     // Log current proxy environment variables for debugging
     log::info!("Current proxy environment variables:");
@@ -120,5 +116,28 @@ pub fn apply(settings: &ProxySettings) {
         if key.contains("PROXY") || key.contains("proxy") {
             log::info!("  {}={}", key, value);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn clearing_a_field_removes_its_variable() {
+        let mut settings = ProxySettings {
+            enabled: true,
+            https_proxy: Some("http://proxy.test:3128".into()),
+            ..ProxySettings::default()
+        };
+        apply(&settings);
+        assert_eq!(
+            std::env::var("HTTPS_PROXY").as_deref(),
+            Ok("http://proxy.test:3128")
+        );
+
+        settings.https_proxy = Some(String::new());
+        apply(&settings);
+        assert!(std::env::var("HTTPS_PROXY").is_err());
     }
 }
