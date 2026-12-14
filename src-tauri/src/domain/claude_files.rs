@@ -287,7 +287,10 @@ mod tests {
             assert!(read_in(&root, path).is_err());
             assert!(write_in(&root, path, "x").is_err());
         }
-        assert_eq!(fs::read_to_string(tmp.path().join("secret.txt")).unwrap(), "outside");
+        assert_eq!(
+            fs::read_to_string(tmp.path().join("secret.txt")).unwrap(),
+            "outside"
+        );
     }
 
     #[test]

@@ -144,7 +144,19 @@ before you start, so you can diff it afterwards.
 - [ ] Delete the last command in a namespace: the empty namespace folder goes, `commands` itself stays.
 - [ ] A long list scrolls.
 
-## MCP, Usage, Saved agents
+## MCP servers
+
+- [ ] With no workspace selected, only user servers show, and Add offers only the user scope.
+- [ ] Select demo-app and add a stdio server with an environment variable and a quoted argument with a space
+      (e.g. `"C:\My Files"`) in local scope: it lists under Local with its real command line.
+- [ ] Add an HTTP server in project scope: demo-app gets a `.mcp.json`, and the server lists under Project as `http`.
+- [ ] A server's environment shows its variable names, never their values.
+- [ ] Test asks Claude Code to connect and shows its status and issue (a bad URL says it failed to connect).
+- [ ] Remove asks first, then the server is gone from its scope.
+- [ ] Import from a JSON file with an `mcpServers` map adds each server, and says which failed and why.
+- [ ] Import from Claude Desktop without it installed says it wasn't found.
+
+## Usage, Saved agents
 
 - [ ] Each lists its items.
 - [ ] Create, edit and delete work where the view offers them.

@@ -277,6 +277,16 @@ accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw
     names (hook matchers like `mcp__.*` aren't valid there) plus any the command already allows. Backend: the
     logic moved to `domain/slash_commands` behind blocking adapters, and cleanup after a delete or rename stops at
     the `commands` folder (it could remove `~/.claude/commands`, or an otherwise empty project's `.claude`).
+  - ✅ Step 7: MCP view. `features/mcp` replaces the four `MCP*` components (1,370 lines): a tested model
+    (argument parsing that keeps quoted parts and Windows paths, JSON-file import, scopes), queries, a list
+    grouped by scope, a row with a connection test, one add form with a transport switch, and an import
+    section. The list reads Claude Code's own config (`~/.claude.json`, the project's `.mcp.json`), so
+    transport, scope, command, args and URL are real (A10); every change still goes through `claude mcp`, run
+    in the selected workspace's folder. Fixed on the way: a stdio server with environment variables could
+    never be added (the name came after `-e`, which takes several values); Test said "successful" for any
+    server (`claude mcp get` exits 0 either way; Test now shows its status and issue); remove asks first and
+    names its scope; results no longer show as error toasts; environment values aren't shown. New
+    `shared/components/KeyValueEditor`. Backend logic in `domain/mcp`, blocking adapters in `commands/mcp`.
 The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded into pass 3.
 
 ### 13. Fix the serious defects the architecture survey found (D11) — ✅ done

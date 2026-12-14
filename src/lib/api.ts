@@ -181,42 +181,6 @@ export interface UsageStats {
 }
 
 /**
- * Represents an MCP server configuration
- */
-export interface MCPServer {
-  /** Server name/identifier */
-  name: string;
-  /** Transport type: "stdio" or "sse" */
-  transport: string;
-  /** Command to execute (for stdio) */
-  command?: string;
-  /** Command arguments (for stdio) */
-  args: string[];
-  /** Environment variables */
-  env: Record<string, string>;
-  /** URL endpoint (for SSE) */
-  url?: string;
-  /** Configuration scope: "local", "project", or "user" */
-  scope: string;
-  /** Whether the server is currently active */
-  is_active: boolean;
-  /** Server status */
-  status: ServerStatus;
-}
-
-/**
- * Server status information
- */
-export interface ServerStatus {
-  /** Whether the server is running */
-  running: boolean;
-  /** Last error message if any */
-  error?: string;
-  /** Last checked timestamp */
-  last_checked?: number;
-}
-
-/**
  * Represents a custom slash command
  */
 export interface SlashCommand {
@@ -244,33 +208,6 @@ export interface SlashCommand {
   has_file_references: boolean;
   /** Whether the command uses $ARGUMENTS placeholder */
   accepts_arguments: boolean;
-}
-
-/**
- * Result of adding a server
- */
-export interface AddServerResult {
-  success: boolean;
-  message: string;
-  server_name?: string;
-}
-
-/**
- * Import result for multiple servers
- */
-export interface ImportResult {
-  imported_count: number;
-  failed_count: number;
-  servers: ImportServerResult[];
-}
-
-/**
- * Result for individual server import
- */
-export interface ImportServerResult {
-  name: string;
-  success: boolean;
-  error?: string;
 }
 
 /**
@@ -635,101 +572,6 @@ export const api = {
       });
     } catch (error) {
       console.error("Failed to get session stats:", error);
-      throw error;
-    }
-  },
-
-  /**
-   * Adds a new MCP server
-   */
-  async mcpAdd(
-    name: string,
-    transport: string,
-    command?: string,
-    args: string[] = [],
-    env: Record<string, string> = {},
-    url?: string,
-    scope: string = "local",
-  ): Promise<AddServerResult> {
-    try {
-      return await apiCall<AddServerResult>("mcp_add", {
-        name,
-        transport,
-        command,
-        args,
-        env,
-        url,
-        scope,
-      });
-    } catch (error) {
-      console.error("Failed to add MCP server:", error);
-      throw error;
-    }
-  },
-
-  /**
-   * Lists all configured MCP servers
-   */
-  async mcpList(): Promise<MCPServer[]> {
-    try {
-      console.log("API: Calling mcp_list...");
-      const result = await apiCall<MCPServer[]>("mcp_list");
-      console.log("API: mcp_list returned:", result);
-      return result;
-    } catch (error) {
-      console.error("API: Failed to list MCP servers:", error);
-      throw error;
-    }
-  },
-
-  /**
-   * Removes an MCP server
-   */
-  async mcpRemove(name: string): Promise<string> {
-    try {
-      return await apiCall<string>("mcp_remove", { name });
-    } catch (error) {
-      console.error("Failed to remove MCP server:", error);
-      throw error;
-    }
-  },
-
-  /**
-   * Adds an MCP server from JSON configuration
-   */
-  async mcpAddJson(
-    name: string,
-    jsonConfig: string,
-    scope: string = "local",
-  ): Promise<AddServerResult> {
-    try {
-      return await apiCall<AddServerResult>("mcp_add_json", { name, jsonConfig, scope });
-    } catch (error) {
-      console.error("Failed to add MCP server from JSON:", error);
-      throw error;
-    }
-  },
-
-  /**
-   * Imports MCP servers from Claude Desktop
-   */
-  async mcpAddFromClaudeDesktop(scope: string = "local"): Promise<ImportResult> {
-    try {
-      return await apiCall<ImportResult>("mcp_add_from_claude_desktop", { scope });
-    } catch (error) {
-      console.error("Failed to import from Claude Desktop:", error);
-      throw error;
-    }
-  },
-
-  /**
-   * Tests connection to an MCP server
-   */
-  async mcpTestConnection(name: string): Promise<string> {
-    try {
-      return await apiCall<string>("mcp_test_connection", { name });
-    } catch (error) {
-      console.error("Failed to test MCP connection:", error);
       throw error;
     }
   },

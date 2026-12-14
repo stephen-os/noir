@@ -28,6 +28,11 @@ pub fn claude_settings_file() -> Result<PathBuf, AppError> {
     Ok(claude_dir()?.join("settings.json"))
 }
 
+/// `~/.claude.json`: Claude Code's own state, including user- and local-scope MCP servers.
+pub fn claude_json_file() -> Result<PathBuf, AppError> {
+    Ok(home()?.join(".claude.json"))
+}
+
 /// `~/.noir`: noir's own files.
 pub fn noir_dir() -> Result<PathBuf, AppError> {
     Ok(home()?.join(".noir"))

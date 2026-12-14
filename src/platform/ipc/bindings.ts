@@ -94,18 +94,18 @@ export const commands = {
 	getUsageByDateRange: (startDate: string, endDate: string, options?: InvokeOptions) => __TAURI_INVOKE<UsageStats>("get_usage_by_date_range", { startDate, endDate }, options),
 	/** Usage per project, optionally limited to a date range and ordered */
 	getSessionStats: (since: string | null, until: string | null, order: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ProjectUsage[]>("get_session_stats", { since, until, order }, options),
-	/** Adds a new MCP server */
-	mcpAdd: (name: string, transport: string, command: string | null, args: string[], env: { [key in string]: string }, url: string | null, scope: string, options?: InvokeOptions) => __TAURI_INVOKE<AddServerResult>("mcp_add", { name, transport, command, args, env, url, scope }, options),
-	/** Lists all configured MCP servers */
-	mcpList: (options?: InvokeOptions) => __TAURI_INVOKE<MCPServer[]>("mcp_list", undefined, options),
-	/** Removes an MCP server */
-	mcpRemove: (name: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("mcp_remove", { name }, options),
-	/** Adds an MCP server from JSON configuration */
-	mcpAddJson: (name: string, jsonConfig: string, scope: string, options?: InvokeOptions) => __TAURI_INVOKE<AddServerResult>("mcp_add_json", { name, jsonConfig, scope }, options),
-	/** Imports MCP servers from Claude Desktop */
-	mcpAddFromClaudeDesktop: (scope: string, options?: InvokeOptions) => __TAURI_INVOKE<ImportResult>("mcp_add_from_claude_desktop", { scope }, options),
-	/** Tests connection to an MCP server */
-	mcpTestConnection: (name: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("mcp_test_connection", { name }, options),
+	/** Adds a server with `claude mcp add`. */
+	mcpAdd: (server: NewServer, projectPath: string | null, options?: InvokeOptions) => __TAURI_INVOKE<string>("mcp_add", { server, projectPath }, options),
+	/** The servers Claude Code uses in `project_path` (or your user servers alone). */
+	mcpList: (projectPath: string | null, options?: InvokeOptions) => __TAURI_INVOKE<McpServer[]>("mcp_list", { projectPath }, options),
+	/** Removes a server from one scope. */
+	mcpRemove: (name: string, scope: string, projectPath: string | null, options?: InvokeOptions) => __TAURI_INVOKE<string>("mcp_remove", { name, scope, projectPath }, options),
+	/** Adds a server from its JSON config with `claude mcp add-json`. */
+	mcpAddJson: (name: string, jsonConfig: string, scope: string, projectPath: string | null, options?: InvokeOptions) => __TAURI_INVOKE<string>("mcp_add_json", { name, jsonConfig, scope, projectPath }, options),
+	/** Imports Claude Desktop's servers (from its config under %APPDATA%). */
+	mcpAddFromClaudeDesktop: (scope: string, projectPath: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ImportResult>("mcp_add_from_claude_desktop", { scope, projectPath }, options),
+	/** Asks Claude Code whether it can connect to a server: its status and any issue. */
+	mcpTestConnection: (name: string, projectPath: string | null, options?: InvokeOptions) => __TAURI_INVOKE<string>("mcp_test_connection", { name, projectPath }, options),
 	/** List all tables in the database */
 	storageListTables: (options?: InvokeOptions) => __TAURI_INVOKE<TableInfo[]>("storage_list_tables", undefined, options),
 	/** Read table data with pagination */
@@ -218,13 +218,6 @@ export type Activity = "working" |
 "needs-you" | 
 /**  Finished its turn; your move. */
 "your-turn";
-
-/**  Result of adding a server */
-export type AddServerResult = {
-	success: boolean,
-	message: string,
-	server_name?: string | null,
-};
 
 /**  Represents a CC Agent stored in the database */
 export type Agent = {
@@ -360,26 +353,19 @@ export type InstallationType =
 /**  Custom path specified by user */
 "Custom";
 
-/**  Represents an MCP server configuration */
-export type MCPServer = {
-	/**  Server name/identifier */
+/**  A configured MCP server, as Claude Code's config describes it. */
+export type McpServer = {
 	name: string,
-	/**  Transport type: "stdio" or "sse" */
+	/**  "stdio", "sse" or "http". */
 	transport: string,
-	/**  Command to execute (for stdio) */
+	/**  The program a stdio server runs. */
 	command?: string | null,
-	/**  Command arguments (for stdio) */
 	args: string[],
-	/**  Environment variables */
 	env: { [key in string]: string },
-	/**  URL endpoint (for SSE) */
+	/**  Where an sse or http server is. */
 	url?: string | null,
-	/**  Configuration scope: "local", "project", or "user" */
+	/**  "local" (you, in this project), "project" (shared via .mcp.json) or "user". */
 	scope: string,
-	/**  Whether the server is currently active */
-	is_active: boolean,
-	/**  Server status */
-	status: ServerStatus,
 };
 
 export type ModelUsage = {
@@ -391,6 +377,18 @@ export type ModelUsage = {
 	cache_creation_tokens: number,
 	cache_read_tokens: number,
 	session_count: number,
+};
+
+/**  A server to add with `claude mcp add`. */
+export type NewServer = {
+	name: string,
+	/**  "stdio", "sse" or "http". */
+	transport: string,
+	command?: string | null,
+	args: string[],
+	env: { [key in string]: string },
+	url?: string | null,
+	scope: string,
 };
 
 /**
@@ -442,16 +440,6 @@ export type QueryResult = {
 	rows: Value[][],
 	rows_affected?: number | null,
 	last_insert_rowid?: number | null,
-};
-
-/**  Server status information */
-export type ServerStatus = {
-	/**  Whether the server is running */
-	running: boolean,
-	/**  Last error message if any */
-	error?: string | null,
-	/**  Last checked timestamp */
-	last_checked?: number | null,
 };
 
 /**  Represents a session with its metadata */
