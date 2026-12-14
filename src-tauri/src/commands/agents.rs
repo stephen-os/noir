@@ -40,14 +40,17 @@ fn run_status(db_path: &std::path::Path, run_id: i64) -> String {
         .unwrap_or_else(|_| "failed".to_string())
 }
 
-/// Finds the full path to the claude binary
-/// This is necessary because macOS apps have a limited PATH environment
-fn find_claude_binary(app_handle: &AppHandle) -> Result<String, String> {
+/// The `claude` executable noir uses (the one picked in Preferences, or found).
+/// Finding it can run `where` and `claude --version`, so it runs off the async runtime.
+async fn find_claude_binary(app_handle: &AppHandle) -> Result<String, String> {
     let stored = app_handle
         .state::<crate::domain::prefs::SharedPrefs>()
         .get()
         .claude_binary_path;
-    crate::domain::claude_binary::find_claude_binary(stored.as_deref())
+    super::blocking("find claude", move || {
+        crate::domain::claude_binary::find_claude_binary(stored.as_deref())
+    })
+    .await
 }
 
 /// Read JSONL content from a session file
@@ -129,7 +132,7 @@ pub async fn execute_agent(
 
     // Find Claude binary
     info!("Running agent '{}'", agent.name);
-    let claude_path = match find_claude_binary(&app) {
+    let claude_path = match find_claude_binary(&app).await {
         Ok(path) => path,
         Err(e) => {
             error!("Failed to find claude binary: {}", e);

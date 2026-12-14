@@ -26,10 +26,14 @@ pub async fn set_claude_binary_path(
     Ok(())
 }
 
-/// List all available Claude installations on the system
+/// List all available Claude installations on the system. Discovery runs `where`
+/// and `claude --version` for each one, so it runs off the async runtime.
 #[tauri::command]
 pub async fn list_claude_installations() -> Result<Vec<ClaudeInstallation>, String> {
-    let installations = claude_binary::discover_claude_installations();
+    let installations = super::blocking("find Claude installations", || {
+        Ok(claude_binary::discover_claude_installations())
+    })
+    .await?;
     if installations.is_empty() {
         return Err("No Claude Code installations found on the system".to_string());
     }
