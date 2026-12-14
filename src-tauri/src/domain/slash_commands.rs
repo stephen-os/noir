@@ -317,9 +317,6 @@ pub fn list(project_path: Option<&str>) -> Result<Vec<SlashCommand>, String> {
     Ok(commands)
 }
 
-/// Create or update a slash command. `previous_id` is the command being edited:
-/// if its file moved (new name, namespace or scope), the old file is removed.
-#[allow(clippy::too_many_arguments)]
 /// The YAML header for a command's description and allowed tools, or nothing when
 /// it has neither. Values are written quoted (a JSON string is valid YAML), so text
 /// like `Usage: foo` or a newline can't break the header.
@@ -342,6 +339,9 @@ fn frontmatter(description: Option<&str>, allowed_tools: &[String]) -> String {
     header
 }
 
+/// Create or update a slash command. `previous_id` is the command being edited:
+/// if its file moved (new name, namespace or scope), the old file is removed.
+#[allow(clippy::too_many_arguments)]
 pub fn save(
     scope: String,
     name: String,
