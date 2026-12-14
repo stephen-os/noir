@@ -46,7 +46,7 @@ describe("agents store", () => {
     openAgent({ cwd: "C:\\dev\\a" });
     openAgent({ cwd: "C:\\dev\\a", kind: "terminal" });
     const [agent, terminal] = state().cards;
-    expect(agent).toMatchObject({ name: "Matthew", cwd: "C:\\dev\\a" });
+    expect(agent).toMatchObject({ name: "Jak", cwd: "C:\\dev\\a" });
     expect(terminal).toMatchObject({ name: "Terminal", kind: "terminal" });
     expect(leaves()).toEqual([agent.key, terminal.key]);
   });
