@@ -137,13 +137,7 @@ pub fn list() -> Result<Vec<Project>, String> {
             let metadata = fs::metadata(&path)
                 .map_err(|e| format!("Failed to read directory metadata: {}", e))?;
 
-            let created_at = metadata
-                .created()
-                .or_else(|_| metadata.modified())
-                .unwrap_or(SystemTime::UNIX_EPOCH)
-                .duration_since(SystemTime::UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_secs();
+            let created_at = epoch_secs(metadata.created().or_else(|_| metadata.modified()));
 
             // Resolve the real project path (session cwd, then filesystem match)
             let project_path = resolve_project_path(&path, dir_name);
@@ -164,12 +158,7 @@ pub fn list() -> Result<Vec<Project>, String> {
 
                             // Track the most recent session timestamp
                             if let Ok(metadata) = fs::metadata(&session_path) {
-                                let modified = metadata
-                                    .modified()
-                                    .unwrap_or(SystemTime::UNIX_EPOCH)
-                                    .duration_since(UNIX_EPOCH)
-                                    .unwrap_or_default()
-                                    .as_secs();
+                                let modified = epoch_secs(metadata.modified());
 
                                 most_recent_session = Some(match most_recent_session {
                                     Some(current) => current.max(modified),
@@ -210,9 +199,8 @@ pub fn list() -> Result<Vec<Project>, String> {
 pub fn sessions(project_id: String) -> Result<Vec<Session>, String> {
     log::info!("Getting sessions for project: {}", project_id);
 
-    let claude_dir = paths::existing_claude_dir()?;
-    let project_dir = safe_join(&claude_dir.join("projects"), &project_id)?;
-    let todos_dir = claude_dir.join("todos");
+    let project_dir = project_dir(&project_id)?;
+    let todos_dir = paths::existing_claude_dir()?.join("todos");
 
     if !project_dir.exists() {
         return Err(format!("Project directory not found: {}", project_id));
@@ -237,13 +225,7 @@ pub fn sessions(project_id: String) -> Result<Vec<Session>, String> {
                 let metadata = fs::metadata(&path)
                     .map_err(|e| format!("Failed to read file metadata: {}", e))?;
 
-                let created_at = metadata
-                    .created()
-                    .or_else(|_| metadata.modified())
-                    .unwrap_or(SystemTime::UNIX_EPOCH)
-                    .duration_since(SystemTime::UNIX_EPOCH)
-                    .unwrap_or_default()
-                    .as_secs();
+                let created_at = epoch_secs(metadata.created().or_else(|_| metadata.modified()));
 
                 // Extract first user message and timestamp
                 let (first_message, message_timestamp) = extract_first_user_message(&path);
@@ -286,6 +268,23 @@ pub fn sessions(project_id: String) -> Result<Vec<Session>, String> {
 /// Joins `name` onto `base`, rejecting anything that could escape `base`:
 /// empty names, `.`/`..`, and path separators. Both delete commands funnel
 /// through this so a crafted id can never reach outside ~/.claude/projects.
+/// Seconds since 1970 of a file time, or 0 when the system can't tell.
+fn epoch_secs(time: std::io::Result<SystemTime>) -> u64 {
+    time.ok()
+        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+        .map_or(0, |d| d.as_secs())
+}
+
+/// A project's folder under `~/.claude/projects`; `project_id` can't escape it.
+fn project_dir(project_id: &str) -> Result<PathBuf, String> {
+    safe_join(&paths::existing_claude_dir()?.join("projects"), project_id)
+}
+
+/// A session's transcript in its project's folder; neither id can escape it.
+fn session_file(project_id: &str, session_id: &str) -> Result<PathBuf, String> {
+    safe_join(&project_dir(project_id)?, &format!("{session_id}.jsonl"))
+}
+
 fn safe_join(base: &PathBuf, name: &str) -> Result<PathBuf, String> {
     if name.is_empty() || name == "." || name == ".." || name.contains('/') || name.contains('\\') {
         return Err(format!("Invalid name: {name}"));
@@ -307,8 +306,7 @@ fn record_usage_first() -> Result<(), String> {
 
 pub fn delete_project(project_id: String) -> Result<(), String> {
     record_usage_first()?;
-    let claude_dir = paths::existing_claude_dir()?;
-    let target = safe_join(&claude_dir.join("projects"), &project_id)?;
+    let target = project_dir(&project_id)?;
 
     if !target.is_dir() {
         return Err(format!("Project directory not found: {}", project_id));
@@ -323,21 +321,19 @@ pub fn delete_project(project_id: String) -> Result<(), String> {
 
 pub fn delete_session(project_id: String, session_id: String) -> Result<(), String> {
     record_usage_first()?;
-    let claude_dir = paths::existing_claude_dir()?;
-    let project_dir = safe_join(&claude_dir.join("projects"), &project_id)?;
-
-    if !project_dir.is_dir() {
+    if !project_dir(&project_id)?.is_dir() {
         return Err(format!("Project directory not found: {}", project_id));
     }
 
-    let session_file = safe_join(&project_dir, &format!("{session_id}.jsonl"))?;
+    let session_file = session_file(&project_id, &session_id)?;
     if !session_file.is_file() {
         return Err(format!("Session not found: {}", session_id));
     }
     fs::remove_file(&session_file).map_err(|e| format!("Failed to delete session file: {}", e))?;
 
     // Best-effort: remove the now-orphaned todo file for this session.
-    if let Ok(todo_file) = safe_join(&claude_dir.join("todos"), &format!("{session_id}.json")) {
+    let todos_dir = paths::existing_claude_dir()?.join("todos");
+    if let Ok(todo_file) = safe_join(&todos_dir, &format!("{session_id}.json")) {
         if todo_file.is_file() {
             let _ = fs::remove_file(&todo_file);
         }
@@ -367,10 +363,7 @@ pub fn session_history(
         project_id
     );
 
-    let claude_dir = paths::existing_claude_dir()?;
-    let project_dir = safe_join(&claude_dir.join("projects"), &project_id)?;
-    let session_path = safe_join(&project_dir, &format!("{}.jsonl", session_id))?;
-
+    let session_path = session_file(&project_id, &session_id)?;
     if !session_path.exists() {
         return Err(format!("Session file not found: {}", session_id));
     }
@@ -389,9 +382,7 @@ pub fn session_history(
 
 /// Names a session (see [`titles::rename`]).
 pub fn rename_session(project_id: String, session_id: String, title: String) -> Result<(), String> {
-    let claude_dir = paths::existing_claude_dir()?;
-    let project_dir = safe_join(&claude_dir.join("projects"), &project_id)?;
-    let session_file = safe_join(&project_dir, &format!("{session_id}.jsonl"))?;
+    let session_file = session_file(&project_id, &session_id)?;
     if !session_file.is_file() {
         return Err(format!("Session not found: {}", session_id));
     }
