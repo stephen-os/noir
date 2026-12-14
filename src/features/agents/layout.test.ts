@@ -43,6 +43,36 @@ describe("removeLeaf", () => {
   it("returns null when the last leaf goes", () => {
     expect(removeLeaf("a", "a")).toBeNull();
   });
+
+  it("keeps the sizes of splits that didn't lose a child", () => {
+    const sized: Tree = {
+      type: "split",
+      direction: "column",
+      children: ["b", "c"],
+      splitPercentages: [70, 30],
+    };
+    const t: Tree = {
+      type: "split",
+      direction: "row",
+      children: ["a", sized, "d"],
+      splitPercentages: [20, 50, 30],
+    };
+    expect(removeLeaf(t, "a")).toEqual({
+      ...t,
+      children: [sized, "d"],
+      splitPercentages: undefined,
+    });
+  });
+
+  it("returns the same tree when the leaf isn't in it", () => {
+    const t: Tree = {
+      type: "split",
+      direction: "row",
+      children: ["a", "b"],
+      splitPercentages: [60, 40],
+    };
+    expect(removeLeaf(t, "x")).toBe(t);
+  });
 });
 
 describe("reconcileTree", () => {

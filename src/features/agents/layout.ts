@@ -13,14 +13,20 @@ export function addLeaf(tree: Tree | null, key: string): Tree {
   return { type: "split", direction: "row", children: [tree, key] };
 }
 
-/** Remove a leaf, collapsing single-child splits and redistributing sizes. */
+/**
+ * Remove a leaf, collapsing single-child splits. Only the split that lost a child
+ * has its sizes redistributed; every other split keeps the sizes you gave it.
+ */
 export function removeLeaf(tree: Tree | null, key: string): Tree | null {
   if (tree == null) return null;
   if (!isSplitNode(tree)) return tree === key ? null : tree;
-  const children = tree.children.map((c) => removeLeaf(c, key)).filter((c): c is Tree => c != null);
+  const next = tree.children.map((c) => removeLeaf(c, key));
+  if (next.every((c, i) => c === tree.children[i])) return tree;
+  const children = next.filter((c): c is Tree => c != null);
   if (children.length === 0) return null;
   if (children.length === 1) return children[0];
-  return { ...tree, children, splitPercentages: undefined };
+  const lostChild = children.length < tree.children.length;
+  return { ...tree, children, splitPercentages: lostChild ? undefined : tree.splitPercentages };
 }
 
 /** Make the tree's leaves exactly the agent keys, preserving existing structure. */
