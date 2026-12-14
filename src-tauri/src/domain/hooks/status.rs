@@ -3,7 +3,7 @@
 //! When enabled (user-triggered), this writes a small PowerShell helper and
 //! merges hook entries into ~/.claude/settings.json for the events in
 //! [`NOIR_HOOKS`]. Each hook appends the event JSON to ~/.noir/hook-events.jsonl,
-//! which `commands::status::spawn_hook_watcher` tails to tell when an agent is
+//! which `app::status_watch::spawn_hook_watcher` tails to tell when an agent is
 //! working, needs you, or has finished its turn (`domain::activity`). Merge/remove is non-destructive to any
 //! existing user hooks (noir only touches entries whose command runs its helper).
 

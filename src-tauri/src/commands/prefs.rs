@@ -6,8 +6,9 @@
 use tauri::{AppHandle, State};
 use tauri_specta::Event;
 
-use crate::commands::status::{refresh_tray, StatusState};
+use crate::app::tray::refresh_tray;
 use crate::domain::prefs::{clean_agent_names, Appearance, NotificationPrefs, SharedPrefs};
+use crate::domain::status::StatusState;
 use crate::events::AppearanceChanged;
 
 /// The theme, custom colours and startup intro.

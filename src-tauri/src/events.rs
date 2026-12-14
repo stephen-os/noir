@@ -6,9 +6,9 @@
 
 use serde::Serialize;
 
-use crate::commands::status::SessionStatus;
 use crate::domain::activity::Activity;
 use crate::domain::prefs::Appearance;
+use crate::domain::status::SessionStatus;
 
 /// The session-status snapshot: sent when it changes and on every periodic scan.
 #[derive(Clone, Serialize, specta::Type, tauri_specta::Event)]

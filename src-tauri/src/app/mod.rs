@@ -1,19 +1,21 @@
 //! App startup: managed state, background watchers, the tray and window behaviour.
 
-mod tray;
+pub mod status_watch;
+pub mod tray;
 pub mod window;
 
 use std::sync::Mutex;
 
 use tauri::{App, Manager};
 
-use crate::commands::status::{spawn_hook_watcher, spawn_status_watcher, StatusState};
 use crate::commands::terminal::TerminalRegistry;
 use crate::domain::prefs::{self, SharedPrefs};
 use crate::domain::proxy;
+use crate::domain::status::StatusState;
 use crate::infra::db;
 use crate::infra::db::Database;
 use crate::process::ProcessRegistryState;
+use status_watch::{spawn_hook_watcher, spawn_status_watcher};
 
 pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     // Open the database once. If it can't be opened, noir still starts: the
