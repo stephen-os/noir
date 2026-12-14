@@ -1,6 +1,5 @@
-import { Loader2, Save } from "lucide-react";
 import { InlineError } from "@/shared/components/InlineError";
-import { Button } from "@/shared/ui/button";
+import { SaveButton } from "@/shared/components/SaveButton";
 import { useSaveClaudeSettings } from "../claudeSettings.queries";
 import type { Patch } from "../model";
 
@@ -14,19 +13,13 @@ export function SaveSection({ patch }: { patch: Patch }) {
   return (
     <div className="flex items-center gap-2 min-w-0">
       <InlineError error={save.error} truncate className="max-w-64" />
-      <Button
+      <SaveButton
         size="sm"
         variant={dirty ? "default" : "outline"}
-        disabled={!dirty || save.isPending}
+        pending={save.isPending}
+        disabled={!dirty}
         onClick={() => save.mutate(patch)}
-      >
-        {save.isPending ? (
-          <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
-        ) : (
-          <Save className="h-3.5 w-3.5 mr-1.5" />
-        )}
-        Save
-      </Button>
+      />
     </div>
   );
 }

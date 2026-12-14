@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Loader2, RotateCcw, Save } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { InlineError } from "@/shared/components/InlineError";
+import { SaveButton } from "@/shared/components/SaveButton";
 import { Section } from "@/shared/components/Section";
 import { Button } from "@/shared/ui/button";
 import { Textarea } from "@/shared/ui/textarea";
@@ -47,19 +48,13 @@ function NamesForm({ current, custom }: { current: string[]; custom: boolean }) 
               <RotateCcw className="h-3.5 w-3.5 mr-1.5" /> Built-in names
             </Button>
           )}
-          <Button
+          <SaveButton
             size="sm"
             variant={dirty ? "default" : "outline"}
-            disabled={!dirty || names.length === 0 || save.isPending}
+            pending={save.isPending}
+            disabled={!dirty || names.length === 0}
             onClick={() => save.mutate(names)}
-          >
-            {save.isPending ? (
-              <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
-            ) : (
-              <Save className="h-3.5 w-3.5 mr-1.5" />
-            )}
-            Save
-          </Button>
+          />
         </>
       }
     >

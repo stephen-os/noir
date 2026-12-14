@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Code, FolderOpen, Globe, Loader2, Save } from "lucide-react";
+import { Code, FolderOpen, Globe } from "lucide-react";
 import type { SlashCommand } from "@/platform/ipc";
 import { InlineError } from "@/shared/components/InlineError";
+import { SaveButton } from "@/shared/components/SaveButton";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
@@ -173,17 +174,13 @@ export function CommandEditor({
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button
+          <SaveButton
             onClick={() => save.mutate({ form, previous: command }, { onSuccess: () => onClose() })}
-            disabled={!form.name.trim() || !form.content || save.isPending}
+            pending={save.isPending}
+            disabled={!form.name.trim() || !form.content}
           >
-            {save.isPending ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-            ) : (
-              <Save className="h-4 w-4 mr-2" />
-            )}
             {save.isPending ? "Saving…" : "Save"}
-          </Button>
+          </SaveButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

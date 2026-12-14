@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Loader2, Save } from "lucide-react";
 import MDEditor from "@uiw/react-md-editor";
 import type { Agent } from "@/platform/ipc";
 import { ConfirmDialog, type Confirmation } from "@/shared/components/ConfirmDialog";
 import { InlineError } from "@/shared/components/InlineError";
+import { SaveButton } from "@/shared/components/SaveButton";
 import { Section } from "@/shared/components/Section";
 import { ViewLayout } from "@/shared/components/ViewLayout";
 import { useThemeMode } from "@/shared/theme";
@@ -55,18 +55,12 @@ export function AgentEditor({ agent, onDone }: { agent: Agent | null; onDone: ()
           <Button size="sm" variant="outline" onClick={leave}>
             Cancel
           </Button>
-          <Button
+          <SaveButton
             size="sm"
-            disabled={!valid || save.isPending}
+            pending={save.isPending}
+            disabled={!valid}
             onClick={() => save.mutate({ draft, existing: agent }, { onSuccess: onDone })}
-          >
-            {save.isPending ? (
-              <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
-            ) : (
-              <Save className="h-3.5 w-3.5 mr-1.5" />
-            )}
-            Save
-          </Button>
+          />
         </>
       }
     >

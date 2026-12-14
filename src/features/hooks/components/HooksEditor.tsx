@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { FileText, Loader2, Plus, Save } from "lucide-react";
+import { FileText, Plus } from "lucide-react";
 import { InlineError } from "@/shared/components/InlineError";
 import { QueryState } from "@/shared/components/QueryState";
+import { SaveButton } from "@/shared/components/SaveButton";
 import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -113,19 +114,13 @@ function HooksForm({
         <Button variant="outline" size="sm" onClick={() => setChoosingTemplate(true)}>
           <FileText className="h-3.5 w-3.5 mr-1.5" /> Templates
         </Button>
-        <Button
+        <SaveButton
           size="sm"
           variant={dirty ? "default" : "outline"}
-          disabled={!dirty || errors.length > 0 || save.isPending}
+          pending={save.isPending}
+          disabled={!dirty || errors.length > 0}
           onClick={() => save.mutate(hooks)}
-        >
-          {save.isPending ? (
-            <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
-          ) : (
-            <Save className="h-3.5 w-3.5 mr-1.5" />
-          )}
-          Save
-        </Button>
+        />
       </div>
       {errors.length > 0 && (
         <ul className="p-3 rounded-md bg-destructive/10 text-xs text-destructive space-y-1">

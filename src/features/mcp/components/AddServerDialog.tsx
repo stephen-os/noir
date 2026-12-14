@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Loader2, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { InlineError } from "@/shared/components/InlineError";
 import { KeyValueEditor, toRecord, type KeyValue } from "@/shared/components/KeyValueEditor";
+import { SaveButton } from "@/shared/components/SaveButton";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
@@ -149,17 +150,14 @@ export function AddServerDialog({
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button
+          <SaveButton
+            icon={Plus}
             onClick={submit}
-            disabled={!name.trim() || !(stdio ? command.trim() : url.trim()) || add.isPending}
+            pending={add.isPending}
+            disabled={!name.trim() || !(stdio ? command.trim() : url.trim())}
           >
-            {add.isPending ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-            ) : (
-              <Plus className="h-4 w-4 mr-2" />
-            )}
             Add server
-          </Button>
+          </SaveButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>
