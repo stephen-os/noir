@@ -535,7 +535,9 @@ pub async fn kill_agent_session(
         .map_err(|e| e.to_string())?
     };
 
-    // First try to kill using the process registry
+    // Only a run this noir started is in the registry, so only it is killed. The pid
+    // stored for an older run (one noir quit or crashed during) may by now belong
+    // to an unrelated program, so that run is just marked cancelled above.
     let killed_via_registry = match registry.0.kill_process(run_id).await {
         Ok(success) => {
             if success {
@@ -551,24 +553,6 @@ pub async fn kill_agent_session(
             false
         }
     };
-
-    // If registry kill didn't work, try fallback with PID from database
-    if !killed_via_registry {
-        let pid_result = {
-            let conn = db.0.lock().map_err(|e| e.to_string())?;
-            conn.query_row(
-                "SELECT pid FROM agent_runs WHERE id = ?1",
-                params![run_id],
-                |row| row.get::<_, Option<i64>>(0),
-            )
-            .map_err(|e| e.to_string())?
-        };
-
-        if let (Some(pid), true) = (pid_result, updated > 0) {
-            info!("Attempting fallback kill for PID {} from database", pid);
-            let _ = registry.0.kill_process_by_pid(run_id, pid as u32)?;
-        }
-    }
 
     Ok(updated > 0 || killed_via_registry)
 }
