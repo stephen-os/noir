@@ -30,7 +30,10 @@ export function ClaudeBinarySection() {
         <ErrorState
           title="Couldn't find Claude Code"
           error={current.error ?? installations.error}
-          onRetry={() => void installations.refetch()}
+          onRetry={() => {
+            void current.refetch();
+            void installations.refetch();
+          }}
         />
       ) : (
         <Select
