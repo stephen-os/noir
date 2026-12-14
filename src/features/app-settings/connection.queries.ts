@@ -9,6 +9,15 @@ export function useClaudeBinaryPath() {
   return useQuery({ queryKey: BINARY_KEY, queryFn: () => ipc.getClaudeBinaryPath() });
 }
 
+/** The `claude` executables found on this machine, the preferred one first. */
+export function useClaudeInstallations() {
+  return useQuery({
+    queryKey: [...BINARY_KEY, "installations"],
+    queryFn: () => ipc.listClaudeInstallations(),
+    staleTime: Infinity,
+  });
+}
+
 export function useSetClaudeBinaryPath() {
   const queryClient = useQueryClient();
   return useMutation({

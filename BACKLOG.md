@@ -140,13 +140,13 @@ padding as a frame around the terminal; the viewport now uses the theme backgrou
 
 ## New ideas (2026-12-09)
 
-### 12. Architecture rewrite — in progress
+### 12. Architecture rewrite — ✅ done
 Re-architect the app so each top-nav view is a short composition of well-abstracted features. The plan and the
 accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw survey behind it is in
 `docs/architecture-survey/`. Three passes:
 - ✅ Pass 1: diagnosis, principles, target structure, decisions, Code view worked example (commit `31d7edc`).
 - ✅ Pass 2: every view and backend module mapped to the target, migration order set; P1–P6 accepted (commits `db51623`, `cc0235b`).
-- Pass 3: line-by-line review of each view against the design, done as part of its migration.
+- ✅ Pass 3: line-by-line review of each view against the design, done as part of its migration (Phase 3).
 - ✅ Phase 0, guardrails: ESLint with the architecture rules, Vitest (first 21 tests), Prettier + rustfmt passes,
   `npm run check` = tsc + lint + tests + cargo check + cargo test, smoke checklist (commits `70b0574`..`b48e2cc`).
 - ✅ Phase 1 (backend), done 2026-12-10 (`docs/architecture.md` §13):
@@ -316,6 +316,16 @@ accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw
     said "Claude 4". The dead run commands (`list_running_sessions`, `stream_session_output`,
     `load_agent_session_history`, `get_agent_run`) are gone. The unwired prompt UI (`FloatingPromptInput` and
     its pickers, about 3,100 lines) is parked in `features/saved-agents/unwired/` with a README (P1).
+  - ✅ Step 11: wrap-up. The last legacy pieces moved and the legacy folders (`components/`, `lib/`, `hooks/`,
+    `types/`) are gone with `lib/api.ts`. The hooks editor (958 lines) is `features/hooks`: one model for loading
+    and saving (its two copies collapsed), validation of the draft (Save waits for valid patterns and no empty
+    command), and components per event, group and command. Its templates are PowerShell (`shell: "powershell"`, so
+    Git Bash never expands their `$`) instead of bash and macOS `osascript`; the auto-continue template is gone
+    (it matched every later stop). The storage tab (889 lines) is `features/app-settings/storage` (table browser,
+    row editor, SQL console, reset), searching once you stop typing, with one error line instead of two toast
+    containers. The Claude-binary picker is a plain select on a query. `ProjectSettings` is parked in
+    `features/hooks/unwired/`. ESLint's architecture rules are errors everywhere except `unwired/` folders.
+    `CLAUDE.md` describes the finished layout.
 The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded into pass 3.
 
 ### 13. Fix the serious defects the architecture survey found (D11) — ✅ done

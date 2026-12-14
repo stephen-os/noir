@@ -3,7 +3,7 @@
  */
 
 import React, { useState, useEffect } from "react";
-import { HooksEditor } from "@/components/HooksEditor";
+import { HooksEditor } from "../components/HooksEditor";
 import { CommandList } from "@/features/slash-commands";
 import { ipc } from "@/platform/ipc";
 import {
@@ -20,7 +20,7 @@ import { Card } from "@/shared/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { cn } from "@/shared/lib/utils";
 import { Toast, ToastContainer } from "@/shared/ui/toast";
-import type { Project } from "@/lib/api";
+import type { Project } from "@/platform/ipc";
 
 interface ProjectSettingsProps {
   project: Project;

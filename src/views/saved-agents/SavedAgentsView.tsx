@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { HooksEditor } from "@/components/HooksEditor";
+import { HooksEditor } from "@/features/hooks";
 import {
   AgentEditor,
   AgentLibrary,

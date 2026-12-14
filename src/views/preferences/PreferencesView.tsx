@@ -1,9 +1,9 @@
-import { StorageTab } from "@/components/StorageTab";
 import {
   AppearanceSection,
   ClaudeBinarySection,
   NotificationsSection,
   ProxySection,
+  StorageSection,
 } from "@/features/app-settings";
 import { ViewLayout } from "@/shared/components/ViewLayout";
 
@@ -15,7 +15,7 @@ export function PreferencesView() {
       <NotificationsSection />
       <ClaudeBinarySection />
       <ProxySection />
-      <StorageTab />
+      <StorageSection />
     </ViewLayout>
   );
 }

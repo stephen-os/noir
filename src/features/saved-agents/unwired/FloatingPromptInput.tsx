@@ -27,9 +27,9 @@ import {
 import { FilePicker } from "./FilePicker";
 import { SlashCommandPicker } from "./SlashCommandPicker";
 import { ImagePreview } from "./ImagePreview";
-import { type FileEntry, type SlashCommand } from "@/lib/api";
+import { type FileEntry, type SlashCommand } from "@/platform/ipc";
 import { isTauri } from "@tauri-apps/api/core";
-import { isAnyElementVisible } from "@/lib/domVisibility";
+import { isAnyElementVisible } from "./domVisibility";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 
 interface FloatingPromptInputProps {

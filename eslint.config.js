@@ -5,20 +5,11 @@ import tseslint from "typescript-eslint";
 import reactHooks from "eslint-plugin-react-hooks";
 
 // Rules from docs/architecture.md: §5.1 dependency direction, D3 state rules,
-// D5 one door to the backend, D8 semantic colours. The new layers get them as
-// errors; legacy folders get everything as warnings until they're migrated (D7).
+// D5 one door to the backend, D8 semantic colours. They're errors everywhere
+// except parked code, which only gets warnings.
 
-const LEGACY = [
-  "src/components/**",
-  "src/lib/**",
-  "src/hooks/**",
-  "src/contexts/**",
-  "src/services/**",
-  "src/stores/**",
-  "src/types/**",
-  // Parked: kept for later but not wired into any view (P1). See each feature's README.
-  "src/features/*/unwired/**",
-];
+// Kept for later but not wired into any view (P1). See each feature's README.
+const PARKED = ["src/features/*/unwired/**"];
 
 // Tailwind palette colours (incl. bg-white/5) and raw hex: use semantic theme tokens.
 const PALETTE =
@@ -195,5 +186,9 @@ export default defineConfig(
       [],
     ),
   },
-  { files: LEGACY, rules: asWarnings([...baseConfigs, projectRules]) },
+  // Parked code isn't held to the layer rules; it's wired properly when it's revived.
+  {
+    files: PARKED,
+    rules: { ...asWarnings([...baseConfigs, projectRules]), "no-restricted-imports": "off" },
+  },
 );

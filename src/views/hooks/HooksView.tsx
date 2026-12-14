@@ -1,5 +1,4 @@
-import { HooksEditor } from "@/components/HooksEditor";
-import { StatusHooksSection } from "@/features/hooks";
+import { HooksEditor, StatusHooksSection } from "@/features/hooks";
 import { Section } from "@/shared/components/Section";
 import { ViewLayout } from "@/shared/components/ViewLayout";
 

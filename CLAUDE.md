@@ -37,16 +37,15 @@ cd src-tauri; cargo test   # Rust unit tests only
 ```
 
 - After changing UI code, re-run `npm run build`. The Rust side rebuilds on `tauri dev`.
-- The frontend is being re-architected (BACKLOG #12, `docs/architecture.md`). New code goes in
-  `src/app`, `src/views`, `src/features`, `src/shared` or `src/platform`, where lint rules are errors;
-  the legacy folders only warn until they're migrated.
+- Code goes in `src/app`, `src/views`, `src/features`, `src/shared` or `src/platform`; ESLint enforces the
+  architecture rules as errors (`docs/architecture.md`). Parked code in a feature's `unwired/` folder only warns.
 - Manual checks in the VM: `docs/smoke-checklist.md`.
 - Version bump: `scripts/bump-version.sh <version>` (bash). Version lives in `package.json`, `src-tauri/tauri.conf.json`, and `Cargo.toml`.
 
 ## Architecture map
 
-The rewrite (BACKLOG #12, `docs/architecture.md`) is under way: the app and platform layers are done, and the views
-still wrap legacy components from `components/` until Phase 3 moves each one into its features.
+The layout comes from the architecture rewrite (BACKLOG #12, `docs/architecture.md`): every view is a short
+composition of features, and nothing of opcode's old `components/` / `lib/api.ts` layer is left.
 
 **Frontend** (`src/`, React 18 + TS + Vite, Tailwind v4 + shadcn/ui, zustand, TanStack Query)
 - `app/main.tsx`: entry. The `"floating"` window gets `FloatingApp` (the status widget), the main window gets `App`
@@ -57,7 +56,8 @@ still wrap legacy components from `components/` until Phase 3 moves each one int
 - `views/<view>/`: one short file per view that wires stores and actions into its components. Code is keep-alive, so
   `AgentGrid` stays mounted and agents keep running while you navigate.
 - `features/<domain>/`: a domain's state, queries and logic. Import a feature only through its `index.ts`; features
-  don't import each other, the views wire them together.
+  don't import each other, the views wire them together. Code kept for later but not wired in sits in a feature's
+  `unwired/` folder, described in its README.
 - `shared/`: `ui/` (shadcn primitives), `components/` (app patterns: `ViewLayout`, `StatusDot`, `ErrorState`, …),
   `transcript/` (the one renderer for Claude transcripts, one file per tool widget), `navigation.ts`
   (`useNav`, `go(view)`), `theme/`, `lib/`, `hooks/`.
@@ -67,7 +67,6 @@ still wrap legacy components from `components/` until Phase 3 moves each one int
   activity (persisted under `noir:agents` / `noir:mosaic`); `components/AgentGrid` tiles them with react-mosaic;
   `TerminalLayer` keeps each xterm.js terminal mounted once and moves it between tile and fullscreen, so PTYs
   survive retiling.
-- `lib/api.ts`: legacy string-based `invoke` wrappers, replaced by `platform/ipc` domain by domain.
 - UI state persists in **localStorage under `noir:*` keys** (`noir:agents`, `noir:mosaic`, `noir:workspace`, …);
   migrated keys go through `platform/storage`. noir's preferences live in `~/.noir/prefs.json`, owned by the backend.
 - Cross-view actions: `go(view)`, and `openAgent` / `focusAgent` from `features/agents`. No window events remain;
@@ -87,8 +86,9 @@ also generates the TS bindings.
   highlights, the dashboard, notifications, and the tray badge. It also emits
   `agent:session` so cards can relaunch with `claude --resume <id>`.
 - `commands/screenshot.rs`: Windows snip → PNG in `~/.noir/snips/`, path inserted into the focused terminal.
-- Inherited from opcode: saved agents (`domain/saved_agents`, SQLite `agents.db`), MCP, usage, slash commands,
-  storage.
+- Inherited from opcode, reworked: saved agents (`domain/saved_agents`, SQLite `agents.db`; a run's output streams
+  over a Channel), MCP (`domain/mcp`: reads Claude Code's config, changes it through `claude mcp`), usage
+  (`domain/usage`, with a price table), slash commands (`domain/slash_commands`), storage.
 
 **Where state lives:** `~/.claude` (Claude's config and history), `~/.noir` (`prefs.json`, hook events, hook helper,
 snips), and `%APPDATA%\com.noir.app\agents.db`.

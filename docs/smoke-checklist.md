@@ -115,6 +115,20 @@ before you start, so you can diff it afterwards.
 - [ ] Add a Stop command to your hooks and save. The existing `UserPromptSubmit` and noir's Stop
       entry are still there, and the new command is written as
       `{"hooks": [{"type": "command", ...}]}`.
+- [ ] Save lights up only after a change, and stays off while a command is empty or a tool pattern is
+      invalid (the errors are listed).
+- [ ] Templates › Protect the main branch, then Save: `settings.json` gets a PreToolUse `Bash` hook with
+      `"shell": "powershell"`. In a card on `main`, asking Claude to commit is blocked with "Commit on a
+      feature branch, not main."
+- [ ] A command like `Remove-Item C:\x -Recurse` shows a warning under it.
+
+## Preferences › Saved-agents database
+
+- [ ] Tables list with row counts; search filters a table once you stop typing.
+- [ ] Edit a row, add a row, delete a row (asks first); a failed save shows its error in the dialog.
+- [ ] SQL runs a SELECT (shows rows) and an UPDATE (says how many rows changed).
+- [ ] Reset asks first, then the tables are back, empty.
+- [ ] Claude Code executable lists what was found; picking one saves it.
 
 ## Claude settings
 

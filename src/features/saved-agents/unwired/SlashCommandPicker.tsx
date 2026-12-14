@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/shared/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/shared/ui/tabs";
-import { api } from "@/lib/api";
+import { ipc } from "@/platform/ipc";
 import {
   X,
   Command,
@@ -16,7 +16,7 @@ import {
   User,
   Building2,
 } from "lucide-react";
-import type { SlashCommand } from "@/lib/api";
+import type { SlashCommand } from "@/platform/ipc";
 import { cn } from "@/shared/lib/utils";
 interface SlashCommandPickerProps {
   /**
@@ -209,7 +209,7 @@ export const SlashCommandPicker: React.FC<SlashCommandPickerProps> = ({
       setError(null);
 
       // Always load fresh commands from filesystem
-      const loadedCommands = await api.slashCommandsList(projectPath);
+      const loadedCommands = await ipc.slashCommandsList(projectPath ?? null);
       setCommands(loadedCommands);
     } catch (err) {
       console.error("Failed to load slash commands:", err);

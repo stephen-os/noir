@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/shared/ui/button";
-import { api } from "@/lib/api";
+import { ipc } from "@/platform/ipc";
 import {
   X,
   Folder,
@@ -13,7 +13,7 @@ import {
   Search,
   ChevronRight,
 } from "lucide-react";
-import type { FileEntry } from "@/lib/api";
+import type { FileEntry } from "@/platform/ipc";
 import { cn } from "@/shared/lib/utils";
 
 // Global caches that persist across component instances
@@ -262,7 +262,7 @@ export const FilePicker: React.FC<FilePickerProps> = ({
       }
 
       // Always fetch fresh data in background
-      const contents = await api.listDirectoryContents(path);
+      const contents = await ipc.listDirectoryContents(path);
       console.log("[FilePicker] Loaded fresh contents:", contents.length, "items");
 
       // Cache the results
@@ -303,7 +303,7 @@ export const FilePicker: React.FC<FilePickerProps> = ({
       }
 
       // Always fetch fresh results in background
-      const results = await api.searchFiles(basePath, query);
+      const results = await ipc.searchFiles(basePath, query);
       console.log("[FilePicker] Fresh search results:", results.length, "items");
 
       // Cache the results

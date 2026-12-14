@@ -11,3 +11,4 @@ export { NotificationsSection } from "./components/NotificationsSection";
 export { ClaudeBinarySection } from "./components/ClaudeBinarySection";
 export { ProxySection } from "./components/ProxySection";
 export type { FullAppearance } from "./model";
+export { StorageSection } from "./storage/StorageSection";

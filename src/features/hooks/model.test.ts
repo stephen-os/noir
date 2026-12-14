@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { toEditableCommands, toHookGroups } from "./model";
+import {
+  commandWarnings,
+  fromEditor,
+  toEditableCommands,
+  toEditor,
+  toHookGroups,
+  validate,
+} from "./model";
 
 const noir = {
   type: "command" as const,
@@ -48,5 +55,39 @@ describe("toHookGroups", () => {
   it("round-trips user commands", () => {
     const disk = [{ matcher: "m", hooks: [cmd("a")] }, { hooks: [cmd("b")] }];
     expect(toHookGroups(toEditableCommands(disk))).toEqual(disk);
+  });
+});
+
+describe("the editor state", () => {
+  const disk = {
+    PreToolUse: [{ matcher: "Bash", hooks: [cmd("a"), { ...cmd("b"), timeout: 30 }] }],
+    Stop: [{ hooks: [cmd("c")] }, { hooks: [noir] }],
+  };
+
+  it("round-trips a scope's hooks, sending every event so deletions save", () => {
+    expect(fromEditor(toEditor(disk))).toEqual({
+      PreToolUse: disk.PreToolUse,
+      PostToolUse: [],
+      Notification: [],
+      Stop: [{ hooks: [cmd("c")] }],
+      SubagentStop: [],
+    });
+  });
+
+  it("reads missing or malformed hooks as empty", () => {
+    expect(fromEditor(toEditor(null)).PreToolUse).toEqual([]);
+    expect(fromEditor(toEditor({ Stop: "nope" })).Stop).toEqual([]);
+  });
+
+  it("reports invalid patterns and empty commands", () => {
+    const state = toEditor({ PreToolUse: [{ matcher: "Bash(", hooks: [cmd(" ")] }] });
+    expect(validate(state)).toHaveLength(2);
+    expect(validate(toEditor(disk))).toEqual([]);
+  });
+
+  it("warns about destructive commands, PowerShell ones included", () => {
+    expect(commandWarnings("rm -rf ~/x")).toHaveLength(1);
+    expect(commandWarnings("Remove-Item C:/work -Recurse -Force")).toHaveLength(1);
+    expect(commandWarnings("npx prettier --write $f")).toEqual([]);
   });
 });
