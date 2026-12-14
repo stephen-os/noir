@@ -71,7 +71,10 @@ export const commands = {
 	getClaudeBinaryPath: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("get_claude_binary_path", undefined, options),
 	/** Set the Claude binary path in settings */
 	setClaudeBinaryPath: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_claude_binary_path", { path }, options),
-	/** List all available Claude installations on the system */
+	/**
+	 * List all available Claude installations on the system. Discovery runs `where`
+	 * and `claude --version` for each one, so it runs off the async runtime.
+	 */
 	listClaudeInstallations: (options?: InvokeOptions) => __TAURI_INVOKE<ClaudeInstallation[]>("list_claude_installations", undefined, options),
 	/** Export agent to file with native dialog */
 	exportAgentToFile: (id: number, filePath: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("export_agent_to_file", { id, filePath }, options),
@@ -125,7 +128,10 @@ export const commands = {
 	terminalClose: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("terminal_close", { id }, options),
 	/** Every Claude session's status, newest first. */
 	statusList: (options?: InvokeOptions) => __TAURI_INVOKE<SessionStatus[]>("status_list", undefined, options),
-	/** Frontend registers the current agent cards so notifications can use their names. */
+	/**
+	 * Frontend registers the current agent cards so notifications can use their names.
+	 * Cards that are gone leave the activity map, so the tray stops counting them.
+	 */
 	registerAgents: (agents: AgentInfo[], options?: InvokeOptions) => __TAURI_INVOKE<null>("register_agents", { agents }, options),
 	/** Installs noir's status hooks into ~/.claude/settings.json. */
 	statusHooksInstall: (options?: InvokeOptions) => __TAURI_INVOKE<null>("status_hooks_install", undefined, options),
@@ -147,7 +153,10 @@ export const commands = {
 	appearanceSet: (appearance: Appearance, options?: InvokeOptions) => __TAURI_INVOKE<null>("appearance_set", { appearance }, options),
 	/** When noir gets your attention: notifications, the tray badge, the card highlight. */
 	notificationsGet: (options?: InvokeOptions) => __TAURI_INVOKE<NotificationPrefs>("notifications_get", undefined, options),
-	/** Saves the notification settings; the status watcher uses them from its next event. */
+	/**
+	 * Saves the notification settings; the status watcher uses them from its next
+	 * event, and the tray badge is repainted now (turning it off clears it).
+	 */
 	notificationsSet: (notifications: NotificationPrefs, options?: InvokeOptions) => __TAURI_INVOKE<null>("notifications_set", { notifications }, options),
 	/** The names new agent cards get; empty means the built-in names. */
 	agentNamesGet: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("agent_names_get", undefined, options),
