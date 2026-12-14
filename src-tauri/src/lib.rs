@@ -25,7 +25,10 @@ use commands::hooks::{
 use commands::mcp::{
     mcp_add, mcp_add_from_claude_desktop, mcp_add_json, mcp_list, mcp_remove, mcp_test_connection,
 };
-use commands::prefs::{appearance_get, appearance_set, notifications_get, notifications_set};
+use commands::prefs::{
+    agent_names_get, agent_names_set, appearance_get, appearance_set, notifications_get,
+    notifications_set,
+};
 use commands::projects::{
     folders_existing, get_home_directory, projects_delete, projects_list, sessions_delete,
     sessions_history, sessions_list, sessions_rename,
@@ -141,6 +144,8 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             appearance_set,
             notifications_get,
             notifications_set,
+            agent_names_get,
+            agent_names_set,
             // Screenshot snip
             capture_snip,
         ])

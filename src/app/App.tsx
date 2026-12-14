@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { setAgentNames } from "@/features/agents";
 import {
   migrateLegacyNotificationPrefs,
+  useAgentNames,
   useAppearance,
   useApplyAppearance,
 } from "@/features/app-settings";
@@ -20,6 +22,10 @@ export function App() {
   useEffect(() => {
     migrateLegacyNotificationPrefs(queryClient).catch(logError("migrate notification prefs"));
   }, []);
+
+  // New agent cards take their names from Preferences.
+  const agentNames = useAgentNames();
+  useEffect(() => setAgentNames(agentNames), [agentNames]);
 
   const { startupIntro, theme } = useAppearance();
   const [introOver, setIntroOver] = useState(false);

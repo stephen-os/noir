@@ -14,6 +14,10 @@ describe("nextAgentName", () => {
     expect(nextAgentName([card("Jak"), card("Keira")])).toBe("Daxter");
   });
 
+  it("uses your own names when you set them", () => {
+    expect(nextAgentName([card("Ratchet")], ["Ratchet", "Clank"])).toBe("Clank");
+  });
+
   it("repeats once every name is taken", () => {
     const all = AGENT_NAMES.map((n) => card(n));
     expect(AGENT_NAMES).toContain(nextAgentName(all));

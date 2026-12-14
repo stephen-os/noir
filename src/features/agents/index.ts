@@ -1,4 +1,4 @@
 export { AgentGrid } from "./components/AgentGrid";
-export { focusAgent, openAgent } from "./agents.store";
+export { focusAgent, openAgent, setAgentNames } from "./agents.store";
 export { startAgentSubscriptions } from "./agents.subscriptions";
-export { resumeCommand } from "./model";
+export { AGENT_NAMES, resumeCommand } from "./model";

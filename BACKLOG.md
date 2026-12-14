@@ -345,11 +345,12 @@ The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded int
   - The Files editor ignores a finished save after you've switched files. (commit `c5e9ea3`)
 - ✅ A23: the 5 failing Rust tests had a test-helper bug (`/` vs `\`); `cargo test` is green. (commit `e4c4500`)
 
-### 14. Editable agent names — planned
-- A Preferences setting for the names new agent cards get, edited as a list. Today they're the fixed
+### 14. Editable agent names — ✅ done
+- ✅ Preferences › Agent names: the names new agent cards get, one per line. The built-in list is
   `AGENT_NAMES` in `features/agents/model.ts`: Jak and Daxter characters (Jak, Daxter, Keira, Samos, …).
-- Lives in `~/.noir/prefs.json` with the other preferences, falling back to the built-in list when empty.
-  `nextAgentName` keeps its rule (the first free name, repeating once all are taken).
+- ✅ Kept as `agentNames` in `~/.noir/prefs.json` (trimmed, no blanks or repeats); empty means the built-in
+  list, and "Built-in names" goes back to it. `nextAgentName` keeps its rule (the first free name, repeating
+  once all are taken). Cards already open keep their names.
 
 ---
 

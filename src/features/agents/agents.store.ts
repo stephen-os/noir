@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Activity } from "@/platform/ipc";
 import { storedValue } from "@/platform/storage";
 import { reconcileTree, type Tree } from "./layout";
-import { nextAgentName, resumeCommand, type Card } from "./model";
+import { AGENT_NAMES, nextAgentName, resumeCommand, type Card } from "./model";
 
 const cardSchema = z.object({
   key: z.string(),
@@ -47,6 +47,8 @@ interface AgentsState {
   fullscreenKey: string | null;
   /** What each card's agent is doing, by card id, from the hooks. */
   activity: Record<string, Activity>;
+  /** The names new agent cards get (Preferences), in order. */
+  names: string[];
 }
 
 const keys = (cards: Card[]) => cards.map((c) => c.key);
@@ -58,8 +60,14 @@ export const useAgents = create<AgentsState>(() => {
     layout: reconcileTree(savedLayout.load(), keys(cards)),
     fullscreenKey: null,
     activity: {},
+    names: AGENT_NAMES,
   };
 });
+
+/** Sets the names new agent cards get; an empty list means the built-in names. */
+export function setAgentNames(names: string[]) {
+  useAgents.setState({ names: names.length > 0 ? names : AGENT_NAMES });
+}
 
 useAgents.subscribe((now, before) => {
   if (now.cards !== before.cards) savedCards.save(now.cards);
@@ -86,7 +94,8 @@ export function openAgent(options: { cwd?: string; initCommand?: string; kind?: 
     {
       key: crypto.randomUUID(),
       id: crypto.randomUUID(),
-      name: options.kind === "terminal" ? "Terminal" : nextAgentName(cards),
+      name:
+        options.kind === "terminal" ? "Terminal" : nextAgentName(cards, useAgents.getState().names),
       cwd: options.cwd,
       initCommand: options.initCommand,
       kind: options.kind,

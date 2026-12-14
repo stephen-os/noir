@@ -149,6 +149,10 @@ export const commands = {
 	notificationsGet: (options?: InvokeOptions) => __TAURI_INVOKE<NotificationPrefs>("notifications_get", undefined, options),
 	/** Saves the notification settings; the status watcher uses them from its next event. */
 	notificationsSet: (notifications: NotificationPrefs, options?: InvokeOptions) => __TAURI_INVOKE<null>("notifications_set", { notifications }, options),
+	/** The names new agent cards get; empty means the built-in names. */
+	agentNamesGet: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("agent_names_get", undefined, options),
+	/** Saves the agent names (trimmed, without blanks or repeats) and returns them as saved. */
+	agentNamesSet: (names: string[], options?: InvokeOptions) => __TAURI_INVOKE<string[]>("agent_names_set", { names }, options),
 	captureSnip: (options?: InvokeOptions) => __TAURI_INVOKE<string>("capture_snip", undefined, options),
 };
 

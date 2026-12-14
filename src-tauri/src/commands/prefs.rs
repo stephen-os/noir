@@ -1,11 +1,12 @@
 //! Commands for noir's preferences in prefs.json (Preferences view): the
-//! appearance and the notification settings. These run synchronously, so
-//! changes made in quick succession (typing a colour) are saved in order.
+//! appearance, the notification settings and the agent names. These run
+//! synchronously, so changes made in quick succession (typing a colour) are
+//! saved in order.
 
 use tauri::{AppHandle, State};
 use tauri_specta::Event;
 
-use crate::domain::prefs::{Appearance, NotificationPrefs, SharedPrefs};
+use crate::domain::prefs::{clean_agent_names, Appearance, NotificationPrefs, SharedPrefs};
 use crate::events::AppearanceChanged;
 
 /// The theme, custom colours and startup intro.
@@ -30,6 +31,23 @@ pub fn appearance_set(
 #[tauri::command]
 pub fn notifications_get(prefs: State<'_, SharedPrefs>) -> Result<NotificationPrefs, String> {
     Ok(prefs.get().notifications)
+}
+
+/// The names new agent cards get; empty means the built-in names.
+#[tauri::command]
+pub fn agent_names_get(prefs: State<'_, SharedPrefs>) -> Result<Vec<String>, String> {
+    Ok(prefs.get().agent_names)
+}
+
+/// Saves the agent names (trimmed, without blanks or repeats) and returns them as saved.
+#[tauri::command]
+pub fn agent_names_set(
+    prefs: State<'_, SharedPrefs>,
+    names: Vec<String>,
+) -> Result<Vec<String>, String> {
+    Ok(prefs
+        .update(|p| p.agent_names = clean_agent_names(names))?
+        .agent_names)
 }
 
 /// Saves the notification settings; the status watcher uses them from its next event.

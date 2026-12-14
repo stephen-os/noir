@@ -79,6 +79,18 @@ pub struct Prefs {
     /// The `claude` executable chosen in Settings; `None` means auto-detect.
     pub claude_binary_path: Option<String>,
     pub appearance: Appearance,
+    /// The names new agent cards get, in order; empty means the built-in names.
+    pub agent_names: Vec<String>,
+}
+
+/// Agent names as saved: trimmed, without blanks or repeats (case-insensitive).
+pub fn clean_agent_names(names: Vec<String>) -> Vec<String> {
+    let mut seen = std::collections::HashSet::new();
+    names
+        .into_iter()
+        .map(|n| n.trim().to_string())
+        .filter(|n| !n.is_empty() && seen.insert(n.to_lowercase()))
+        .collect()
 }
 
 /// The loaded preferences, shared as managed state.
@@ -176,6 +188,20 @@ fn save_to(path: &Path, prefs: &Prefs) -> Result<(), AppError> {
 mod tests {
     use super::*;
     use tempfile::TempDir;
+
+    #[test]
+    fn agent_names_are_trimmed_without_blanks_or_repeats() {
+        let names = ["  Jak ", "", "Daxter", "jak", " ", "Keira"]
+            .map(String::from)
+            .to_vec();
+        assert_eq!(clean_agent_names(names), ["Jak", "Daxter", "Keira"]);
+    }
+
+    #[test]
+    fn older_prefs_files_load_without_agent_names() {
+        let prefs: Prefs = serde_json::from_str(r#"{"claudeBinaryPath": null}"#).unwrap();
+        assert!(prefs.agent_names.is_empty());
+    }
 
     fn db_with(rows: &[(&str, &str)]) -> Connection {
         let conn = Connection::open_in_memory().unwrap();

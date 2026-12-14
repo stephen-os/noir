@@ -1,4 +1,6 @@
+import { AGENT_NAMES } from "@/features/agents";
 import {
+  AgentNamesSection,
   AppearanceSection,
   ClaudeBinarySection,
   NotificationsSection,
@@ -13,6 +15,7 @@ export function PreferencesView() {
     <ViewLayout title="Preferences" description="noir's own settings, in ~/.noir/prefs.json">
       <AppearanceSection />
       <NotificationsSection />
+      <AgentNamesSection defaults={AGENT_NAMES} />
       <ClaudeBinarySection />
       <ProxySection />
       <StorageSection />

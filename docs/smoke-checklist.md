@@ -145,6 +145,9 @@ before you start, so you can diff it afterwards.
 
 ## Preferences
 
+- [ ] Agent names shows the built-in names (Jak, Daxter, …). Replace them with your own and Save: the next
+      new agent card takes the first name no open card uses. It survives a restart.
+- [ ] "Built-in names" goes back to Jak and Daxter; cards already open keep their names.
 - [ ] The theme applies at once, also in the floating widget's window, and persists across a
       restart.
 - [ ] The startup intro switch takes effect on the next start.

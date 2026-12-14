@@ -32,10 +32,10 @@ export const AGENT_NAMES = [
   "Krew",
 ];
 
-/** The first agent name no open card uses; once all are taken they repeat. */
-export function nextAgentName(cards: Card[]): string {
+/** The first of `names` no open card uses; once all are taken they repeat. */
+export function nextAgentName(cards: Card[], names: string[] = AGENT_NAMES): string {
   const used = new Set(cards.map((c) => c.name));
-  return AGENT_NAMES.find((n) => !used.has(n)) ?? AGENT_NAMES[cards.length % AGENT_NAMES.length];
+  return names.find((n) => !used.has(n)) ?? names[cards.length % names.length];
 }
 
 /** The command that resumes a Claude session in a card. */
