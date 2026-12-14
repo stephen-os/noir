@@ -114,11 +114,21 @@ fn first_message_title(path: &Path) -> String {
     "(session)".to_string()
 }
 
-fn count_lines(path: &Path) -> usize {
-    use std::io::{BufRead, BufReader};
-    std::fs::File::open(path)
-        .map(|f| BufReader::new(f).lines().count())
-        .unwrap_or(0)
+/// The number of complete lines between byte `from` and byte `to` of `path`.
+fn count_lines(path: &Path, from: u64, to: u64) -> usize {
+    let Ok(mut file) = std::fs::File::open(path) else {
+        return 0;
+    };
+    if file.seek(SeekFrom::Start(from)).is_err() {
+        return 0;
+    }
+    let mut part = file.take(to.saturating_sub(from));
+    let mut buf = vec![0u8; 64 * 1024];
+    let mut lines = 0;
+    while let Ok(n @ 1..) = part.read(&mut buf) {
+        lines += buf[..n].iter().filter(|&&b| b == b'\n').count();
+    }
+    lines
 }
 
 /// Every session under ~/.claude/projects, newest first. Reads the files, so call
@@ -175,14 +185,16 @@ fn scan_projects(projects: &Path, cache: &Mutex<ScanCache>) -> Vec<SessionStatus
             } else {
                 AgentState::Idle
             };
+            let title_of = |p: &Path| custom_title(p).unwrap_or_else(|| first_message_title(p));
             let (title, message_count) = match cache.get(&p) {
                 Some((m, l, title, count)) if *m == modified_ms && *l == len => {
                     (title.clone(), *count)
                 }
-                _ => (
-                    custom_title(&p).unwrap_or_else(|| first_message_title(&p)),
-                    count_lines(&p),
-                ),
+                // Transcripts only grow, so count just the lines added since the last scan.
+                Some((_, l, _, count)) if *l < len => {
+                    (title_of(&p), count + count_lines(&p, *l, len))
+                }
+                _ => (title_of(&p), count_lines(&p, 0, len)),
             };
             seen.insert(p.clone(), (modified_ms, len, title.clone(), message_count));
             out.push(SessionStatus {
@@ -637,6 +649,26 @@ mod tests {
         // A truncated file is read again from the top.
         std::fs::write(&path, "{}\n").unwrap();
         assert_eq!(read_new_lines(&path, &mut offset).as_deref(), Some("{}\n"));
+    }
+
+    #[test]
+    fn a_growing_transcript_is_counted_from_where_the_last_scan_stopped() {
+        let tmp = tempfile::TempDir::new().unwrap();
+        let proj = tmp.path().join("p");
+        std::fs::create_dir_all(&proj).unwrap();
+        let path = proj.join("s1.jsonl");
+        // The second line is still being written.
+        std::fs::write(&path, "{}\n{\"a\":").unwrap();
+        let cache = Mutex::new(ScanCache::new());
+        assert_eq!(scan_projects(tmp.path(), &cache)[0].message_count, 1);
+
+        let mut f = std::fs::OpenOptions::new()
+            .append(true)
+            .open(&path)
+            .unwrap();
+        f.write_all(b"1}\n{}\n").unwrap();
+        drop(f);
+        assert_eq!(scan_projects(tmp.path(), &cache)[0].message_count, 3);
     }
 
     #[test]
