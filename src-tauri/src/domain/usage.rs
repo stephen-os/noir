@@ -313,15 +313,21 @@ fn to_usage(e: &LedgerEntry) -> Option<UsageEntry> {
 /// One reader or writer of the ledger at a time, so a response is never added twice.
 static LEDGER_LOCK: Mutex<()> = Mutex::new(());
 
-/// The ledger's entries; lines that can't be read are skipped.
-fn read_ledger(path: &Path) -> Vec<LedgerEntry> {
-    fs::read_to_string(path)
-        .map(|text| {
-            text.lines()
-                .filter_map(|line| serde_json::from_str(line).ok())
-                .collect()
-        })
-        .unwrap_or_default()
+/// The ledger's entries, each response once; lines that can't be read are skipped.
+/// A missing ledger is empty, but any other read error is returned: treating it as
+/// empty would add every transcript's usage to the ledger a second time.
+fn read_ledger(path: &Path) -> std::io::Result<Vec<LedgerEntry>> {
+    let bytes = match fs::read(path) {
+        Ok(bytes) => bytes,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(e),
+    };
+    let mut seen = HashSet::new();
+    Ok(String::from_utf8_lossy(&bytes)
+        .lines()
+        .filter_map(|line| serde_json::from_str::<LedgerEntry>(line).ok())
+        .filter(|e| seen.insert(e.key.clone()))
+        .collect())
 }
 
 fn append_to_ledger(path: &Path, entries: &[LedgerEntry]) -> std::io::Result<()> {
@@ -344,30 +350,27 @@ fn append_to_ledger(path: &Path, entries: &[LedgerEntry]) -> std::io::Result<()>
 }
 
 /// Adds what the transcripts in `claude_dir` have that the ledger doesn't, and
-/// returns the whole ledger. If the ledger can't be written, what was read still
-/// counts this time.
-fn record_in(ledger: &Path, claude_dir: &Path) -> Vec<LedgerEntry> {
+/// returns the whole ledger. Fails when the ledger can't be read or added to.
+fn record_in(ledger: &Path, claude_dir: &Path) -> Result<Vec<LedgerEntry>, String> {
     let _lock = LEDGER_LOCK
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
-    let mut entries = read_ledger(ledger);
+    let failed = |e: std::io::Error| format!("Usage ledger {}: {e}", ledger.display());
+    let mut entries = read_ledger(ledger).map_err(failed)?;
     let known: HashSet<String> = entries.iter().map(|e| e.key.clone()).collect();
     let new: Vec<LedgerEntry> = get_all_usage_entries(claude_dir)
         .into_iter()
         .filter(|e| !known.contains(&e.key))
         .collect();
-    if let Err(e) = append_to_ledger(ledger, &new) {
-        log::warn!("Couldn't add to the usage ledger {}: {e}", ledger.display());
-    }
+    append_to_ledger(ledger, &new).map_err(failed)?;
     entries.extend(new);
-    entries
+    Ok(entries)
 }
 
 /// Records the usage in Claude Code's transcripts that the ledger doesn't have yet.
 /// Done before a transcript is deleted, and at startup, so its usage still counts.
 pub fn record() -> Result<(), String> {
-    record_in(&paths::noir_usage_ledger()?, &paths::claude_dir()?);
-    Ok(())
+    record_in(&paths::noir_usage_ledger()?, &paths::claude_dir()?).map(|_| ())
 }
 
 fn get_earliest_timestamp(path: &Path) -> Option<String> {
@@ -421,7 +424,7 @@ pub fn stats(from: Option<String>, to: Option<String>) -> Result<UsageStats, Str
         .transpose()
     };
     let (from, to) = (day(from)?, day(to)?);
-    let recorded: Vec<UsageEntry> = record_in(&paths::noir_usage_ledger()?, &paths::claude_dir()?)
+    let recorded: Vec<UsageEntry> = record_in(&paths::noir_usage_ledger()?, &paths::claude_dir()?)?
         .iter()
         .filter_map(to_usage)
         .collect();
@@ -711,16 +714,17 @@ mod tests {
         let ledger = tmp.path().join("usage.jsonl");
         write_transcript(&claude, "s1", &[("m1", "r1"), ("m2", "r2")]);
         write_transcript(&claude, "s2", &[("m3", "r3")]);
-        assert_eq!(record_in(&ledger, &claude).len(), 3);
+        assert_eq!(record_in(&ledger, &claude).unwrap().len(), 3);
 
         // Reading again adds nothing; a response repeated in a resumed session counts once.
         write_transcript(&claude, "s3", &[("m1", "r1")]);
-        assert_eq!(record_in(&ledger, &claude).len(), 3);
-        assert_eq!(read_ledger(&ledger).len(), 3);
+        assert_eq!(record_in(&ledger, &claude).unwrap().len(), 3);
+        assert_eq!(read_ledger(&ledger).unwrap().len(), 3);
 
         // The transcript goes; its usage stays.
         fs::remove_file(claude.join("projects").join("C--dev-app").join("s1.jsonl")).unwrap();
         let entries: Vec<UsageEntry> = record_in(&ledger, &claude)
+            .unwrap()
             .iter()
             .filter_map(to_usage)
             .collect();
@@ -742,7 +746,30 @@ mod tests {
             "cache_read_tokens": 0, "session_id": "s", "project_path": "p"
         });
         fs::write(&ledger, format!("not json\n{good}\n{{\"half\": ")).unwrap();
-        assert_eq!(read_ledger(&ledger).len(), 1);
+        assert_eq!(read_ledger(&ledger).unwrap().len(), 1);
+
+        // Bytes that aren't UTF-8 don't hide the other lines, and a response written
+        // twice counts once.
+        let mut bytes = b"{\"key\": \"\xff\"}\n".to_vec();
+        bytes.extend(format!("{good}\n{good}\n").as_bytes());
+        fs::write(&ledger, bytes).unwrap();
+        assert_eq!(read_ledger(&ledger).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_ledger_that_cannot_be_read_is_not_written_again() {
+        let tmp = tempfile::TempDir::new().unwrap();
+        let claude = tmp.path().join(".claude");
+        write_transcript(&claude, "s1", &[("m1", "r1")]);
+
+        // Missing is fine: it's a new ledger.
+        let ledger = tmp.path().join("usage.jsonl");
+        assert_eq!(record_in(&ledger, &claude).unwrap().len(), 1);
+
+        // Unreadable (here: a folder) is an error, and nothing is appended.
+        let unreadable = tmp.path().join("folder.jsonl");
+        fs::create_dir(&unreadable).unwrap();
+        assert!(record_in(&unreadable, &claude).is_err());
     }
 
     #[test]
