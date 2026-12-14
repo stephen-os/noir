@@ -298,7 +298,15 @@ fn safe_join(base: &PathBuf, name: &str) -> Result<PathBuf, String> {
     Ok(joined)
 }
 
+/// Records the transcripts' usage before they're deleted, so Usage still counts it.
+fn record_usage_first() {
+    if let Err(e) = crate::domain::usage::record() {
+        log::warn!("Couldn't record usage before deleting: {e}");
+    }
+}
+
 pub fn delete_project(project_id: String) -> Result<(), String> {
+    record_usage_first();
     let claude_dir = paths::existing_claude_dir()?;
     let target = safe_join(&claude_dir.join("projects"), &project_id)?;
 
@@ -314,6 +322,7 @@ pub fn delete_project(project_id: String) -> Result<(), String> {
 }
 
 pub fn delete_session(project_id: String, session_id: String) -> Result<(), String> {
+    record_usage_first();
     let claude_dir = paths::existing_claude_dir()?;
     let project_dir = safe_join(&claude_dir.join("projects"), &project_id)?;
 

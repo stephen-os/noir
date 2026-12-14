@@ -352,14 +352,18 @@ The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded int
   list, and "Built-in names" goes back to it. `nextAgentName` keeps its rule (the first free name, repeating
   once all are taken). Cards already open keep their names.
 
-### 16. Usage that survives deleted transcripts — planned
-- Today Usage & cost is built from the transcripts in `~/.claude/projects`, so deleting a thread's or a
-  project's history removes its tokens and cost from every range. Claude Code also deletes transcripts
-  older than `cleanupPeriodDays` (30 by default), so "All time" is really about the last month.
-- Plan: noir keeps its own ledger (`~/.noir/usage.jsonl` or a table in `agents.db`), one entry per API
-  response it has counted (message id + request id, model, tokens, cost, session, project, time). Each
-  read of the transcripts adds what's new; Usage reports from the ledger, so deleted transcripts still
-  count. History from before the ledger exists is picked up on its first read.
+### 16. Usage that survives deleted transcripts — ✅ done
+- Usage & cost used to be built from the transcripts in `~/.claude/projects` alone, so deleting a thread's
+  or a project's history removed its tokens and cost from every range. Claude Code also deletes transcripts
+  older than `cleanupPeriodDays` (30 by default), so "All time" was really about the last month.
+- ✅ noir keeps its own ledger, `~/.noir/usage.jsonl`: one line per API response (message id + request id,
+  model, tokens, the transcript's own cost if it has one, session, project, time). It stores tokens, not
+  cost, so price-table updates apply to old entries too. It's topped up from the transcripts on every Usage
+  read, before a thread or a project's history is deleted, and at startup; Usage reports from it, so
+  deleted transcripts still count. History from before the ledger existed was picked up on its first read.
+- ✅ The page says what it covers: local usage only, Claude Code on this computer as noir has recorded it
+  since the first day in the ledger. Use on other computers, in claude.ai or through the API isn't
+  included.
 - Not from Anthropic: subscription accounts have no per-project usage API, the Admin API's usage and cost
   reports need an admin key and break down by model and API key rather than project folder, and noir
   makes no network calls of its own.

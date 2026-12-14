@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { DailyUsage } from "@/platform/ipc";
-import { chartBars, formatTokens, localDay, modelLabel, perSession, rangeStart } from "./model";
+import {
+  chartBars,
+  formatTokens,
+  localDay,
+  modelLabel,
+  perSession,
+  rangeStart,
+  scopeNote,
+} from "./model";
 
 describe("dates", () => {
   it("uses the local calendar day, not UTC", () => {
@@ -48,5 +56,15 @@ describe("numbers", () => {
       ["2026-12-02", 100],
     ]);
     expect(chartBars([day("2026-12-01", 0)])[0].heightPercent).toBe(0);
+  });
+});
+
+describe("scopeNote", () => {
+  it("says the usage is local, and since when", () => {
+    const note = scopeNote("2026-12-09");
+    expect(note).toContain("Local usage only");
+    expect(note).toContain("since Dec 9, 2026");
+    expect(note).toContain("Conversations you delete still count");
+    expect(scopeNote(null)).not.toContain("since");
   });
 });

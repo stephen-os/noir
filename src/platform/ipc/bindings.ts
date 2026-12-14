@@ -554,6 +554,8 @@ export type UsageStats = {
 	total_cache_read_tokens: number,
 	/**  Distinct sessions with usage in the range. */
 	total_sessions: number,
+	/**  The local day of the earliest usage noir has recorded (`YYYY-MM-DD`). */
+	tracked_since?: string | null,
 	/**  Most expensive first. */
 	by_model: ModelUsage[],
 	/**  Newest day first. */

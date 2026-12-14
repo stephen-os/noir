@@ -4,7 +4,7 @@ Manual checks for the running app, done in the dev VM (`docs/dev-vm.md`). Sectio
 (Work, Monitor, Claude Code, Preferences). After a change, run the sections it touched plus **Shell**.
 Checks that passed and whose code hasn't changed since are removed, so everything listed still needs
 a run. Passed in full on 2026-12-14: Threads and the left panel, Dashboard and floating widget, Usage &
-cost, Hooks, Files.
+cost (before the usage ledger), Hooks, Files.
 
 **Setup:** seed a throwaway `~/.claude` with `scripts/seed-claude-fixture.ps1` (or revert to a
 snapshot), then `npm run build` and `npm run tauri dev`. Keep a copy of `~/.claude/settings.json`
@@ -30,6 +30,15 @@ before you start, so you can diff it afterwards.
       with a desktop notification and the tray badge (an amber dot with the number waiting, 1–9 or 9+).
       Approve it: the amber and the badge clear within seconds (green while it works, blue once it
       finishes).
+
+## Usage & cost
+
+- [ ] The top of the page says it's local usage only (Claude Code on this computer, since a date), and
+      that deleted conversations still count.
+- [ ] `~/.noir/usage.jsonl` exists after noir starts, one line per API response.
+- [ ] Deleted history still counts: give a card in demo-app a short task, then restart noir and note
+      All time's cost and sessions. Delete that thread from the left panel, restart noir again (Usage
+      keeps its numbers for a minute), open All time: the cost and sessions haven't dropped.
 
 ## Claude settings
 

@@ -88,10 +88,11 @@ also generates the TS bindings.
 - `commands/screenshot.rs`: Windows snip → PNG in `~/.noir/snips/`, path inserted into the focused terminal.
 - Inherited from opcode, reworked: saved agents (`domain/saved_agents`, SQLite `agents.db`; a run's output streams
   over a Channel), MCP (`domain/mcp`: reads Claude Code's config, changes it through `claude mcp`), usage
-  (`domain/usage`, with a price table), slash commands (`domain/slash_commands`), storage.
+  (`domain/usage`, with a price table; it reports from noir's own ledger, `~/.noir/usage.jsonl`, topped up from
+  the transcripts, so deleted ones still count), slash commands (`domain/slash_commands`), storage.
 
 **Where state lives:** `~/.claude` (Claude's config and history), `~/.noir` (`prefs.json`, hook events, hook helper,
-snips), and `%APPDATA%\com.noir.app\agents.db`.
+snips, `usage.jsonl`), and `%APPDATA%\com.noir.app\agents.db`.
 
 ## Conventions
 

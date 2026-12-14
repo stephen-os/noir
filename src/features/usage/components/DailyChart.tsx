@@ -1,12 +1,6 @@
 import type { DailyUsage } from "@/platform/ipc";
 import { Section } from "@/shared/components/Section";
-import { chartBars, formatCost, formatTokens } from "../model";
-
-/** Parses `YYYY-MM-DD` as a local day (`new Date("2026-12-01")` would be UTC midnight). */
-const dayOf = (date: string) => {
-  const [y, m, d] = date.split("-").map(Number);
-  return new Date(y, m - 1, d);
-};
+import { chartBars, formatCost, formatTokens, parseDay } from "../model";
 
 /** Cost per day as bars; hover a bar for its numbers. */
 export function DailyChart({ days }: { days: DailyUsage[] }) {
@@ -22,7 +16,7 @@ export function DailyChart({ days }: { days: DailyUsage[] }) {
         </div>
         <div className="flex items-end gap-1 h-48 border-l border-b border-border pl-2">
           {bars.map((day) => {
-            const date = dayOf(day.date);
+            const date = parseDay(day.date);
             return (
               <div
                 key={day.date}
@@ -48,7 +42,7 @@ export function DailyChart({ days }: { days: DailyUsage[] }) {
         <div className="flex gap-1 pl-2 pt-1 text-[10px] text-muted-foreground">
           {bars.map((day) => (
             <span key={day.date} className="flex-1 text-center truncate">
-              {dayOf(day.date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+              {parseDay(day.date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
             </span>
           ))}
         </div>

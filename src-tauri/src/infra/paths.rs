@@ -53,6 +53,12 @@ pub fn noir_snips_dir() -> Result<PathBuf, AppError> {
     Ok(noir_dir()?.join("snips"))
 }
 
+/// `~/.noir/usage.jsonl`: noir's record of Claude Code's token usage, which outlives
+/// the transcripts it was read from.
+pub fn noir_usage_ledger() -> Result<PathBuf, AppError> {
+    Ok(noir_dir()?.join("usage.jsonl"))
+}
+
 /// `~/.noir/prefs.json`: noir's own preferences.
 pub fn noir_prefs_file() -> Result<PathBuf, AppError> {
     Ok(noir_dir()?.join("prefs.json"))

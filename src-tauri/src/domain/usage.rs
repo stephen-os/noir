@@ -1,15 +1,39 @@
-//! Token and cost usage, aggregated from the transcripts under ~/.claude/projects.
-//! Costs are estimates at API list prices; a transcript's own `costUSD` wins when present.
+//! Token and cost usage of Claude Code on this computer. Usage is recorded from the
+//! transcripts under ~/.claude/projects into noir's own ledger (`~/.noir/usage.jsonl`),
+//! so it still counts after a transcript is deleted (by you, or by Claude Code's
+//! `cleanupPeriodDays`). Costs are estimates at API list prices, worked out when
+//! reported; a transcript's own `costUSD` wins when present.
 
 use chrono::{DateTime, Local, NaiveDate};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 use crate::infra::paths;
 
-/// One API response's usage, from a transcript line.
+/// One API response's usage as the ledger keeps it: tokens, not cost, so a price
+/// added or changed later applies to it too.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+struct LedgerEntry {
+    /// `message id:request id`, the same in every transcript the response appears in.
+    key: String,
+    timestamp: String,
+    model: String,
+    input_tokens: u64,
+    output_tokens: u64,
+    cache_creation_tokens: u64,
+    cache_read_tokens: u64,
+    /// The cost the transcript gave, if it gave one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    cost_usd: Option<f64>,
+    session_id: String,
+    project_path: String,
+}
+
+/// One API response's usage, ready to report.
 #[derive(Debug, Clone)]
 struct UsageEntry {
     timestamp: String,
@@ -37,6 +61,8 @@ pub struct UsageStats {
     total_cache_read_tokens: u64,
     /// Distinct sessions with usage in the range.
     total_sessions: u64,
+    /// The local day of the earliest usage noir has recorded (`YYYY-MM-DD`).
+    tracked_since: Option<String>,
     /// Most expensive first.
     by_model: Vec<ModelUsage>,
     /// Newest day first.
@@ -186,7 +212,7 @@ fn parse_jsonl_file(
     path: &Path,
     encoded_project_name: &str,
     processed_hashes: &mut HashSet<String>,
-) -> Vec<UsageEntry> {
+) -> Vec<LedgerEntry> {
     let mut entries = Vec::new();
     let mut actual_project_path: Option<String> = None;
     let Ok(content) = fs::read_to_string(path) else {
@@ -214,12 +240,6 @@ fn parse_jsonl_file(
         let Some(message) = &entry.message else {
             continue;
         };
-        // The same response can appear in more than one transcript (resumed sessions).
-        if let (Some(msg_id), Some(req_id)) = (&message.id, &entry.request_id) {
-            if !processed_hashes.insert(format!("{msg_id}:{req_id}")) {
-                continue;
-            }
-        }
         let Some(usage) = &message.usage else {
             continue;
         };
@@ -230,33 +250,124 @@ fn parse_jsonl_file(
         if input + output + cache_write + cache_read == 0 {
             continue;
         }
-        let Ok(when) = DateTime::parse_from_rfc3339(&entry.timestamp) else {
+        if DateTime::parse_from_rfc3339(&entry.timestamp).is_err() {
             continue;
+        }
+        let session_id = entry.session_id.unwrap_or_else(|| file_session.clone());
+        let key = match (&message.id, &entry.request_id) {
+            (Some(msg_id), Some(req_id)) => format!("{msg_id}:{req_id}"),
+            _ => format!("{session_id}:{}", entry.timestamp),
         };
-        let model = message
-            .model
-            .clone()
-            .unwrap_or_else(|| "unknown".to_string());
-        let cost = entry
-            .cost_usd
-            .or_else(|| cost_of(&model, input, output, cache_write, cache_read));
-        entries.push(UsageEntry {
+        // The same response can appear in more than one transcript (resumed sessions).
+        if !processed_hashes.insert(key.clone()) {
+            continue;
+        }
+        entries.push(LedgerEntry {
+            key,
             timestamp: entry.timestamp,
-            date: when.with_timezone(&Local).date_naive(),
-            model,
+            model: message
+                .model
+                .clone()
+                .unwrap_or_else(|| "unknown".to_string()),
             input_tokens: input,
             output_tokens: output,
             cache_creation_tokens: cache_write,
             cache_read_tokens: cache_read,
-            cost: cost.unwrap_or(0.0),
-            priced: cost.is_some(),
-            session_id: entry.session_id.unwrap_or_else(|| file_session.clone()),
+            cost_usd: entry.cost_usd,
+            session_id,
             project_path: actual_project_path
                 .clone()
                 .unwrap_or_else(|| encoded_project_name.to_string()),
         });
     }
     entries
+}
+
+/// A ledger entry priced and dated for reporting; None if its timestamp can't be read.
+fn to_usage(e: &LedgerEntry) -> Option<UsageEntry> {
+    let when = DateTime::parse_from_rfc3339(&e.timestamp).ok()?;
+    let cost = e.cost_usd.or_else(|| {
+        cost_of(
+            &e.model,
+            e.input_tokens,
+            e.output_tokens,
+            e.cache_creation_tokens,
+            e.cache_read_tokens,
+        )
+    });
+    Some(UsageEntry {
+        timestamp: e.timestamp.clone(),
+        date: when.with_timezone(&Local).date_naive(),
+        model: e.model.clone(),
+        input_tokens: e.input_tokens,
+        output_tokens: e.output_tokens,
+        cache_creation_tokens: e.cache_creation_tokens,
+        cache_read_tokens: e.cache_read_tokens,
+        cost: cost.unwrap_or(0.0),
+        priced: cost.is_some(),
+        session_id: e.session_id.clone(),
+        project_path: e.project_path.clone(),
+    })
+}
+
+/// One reader or writer of the ledger at a time, so a response is never added twice.
+static LEDGER_LOCK: Mutex<()> = Mutex::new(());
+
+/// The ledger's entries; lines that can't be read are skipped.
+fn read_ledger(path: &Path) -> Vec<LedgerEntry> {
+    fs::read_to_string(path)
+        .map(|text| {
+            text.lines()
+                .filter_map(|line| serde_json::from_str(line).ok())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn append_to_ledger(path: &Path, entries: &[LedgerEntry]) -> std::io::Result<()> {
+    if entries.is_empty() {
+        return Ok(());
+    }
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir)?;
+    }
+    let mut text = String::new();
+    for entry in entries {
+        text.push_str(&serde_json::to_string(entry).map_err(std::io::Error::other)?);
+        text.push('\n');
+    }
+    fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)?
+        .write_all(text.as_bytes())
+}
+
+/// Adds what the transcripts in `claude_dir` have that the ledger doesn't, and
+/// returns the whole ledger. If the ledger can't be written, what was read still
+/// counts this time.
+fn record_in(ledger: &Path, claude_dir: &Path) -> Vec<LedgerEntry> {
+    let _lock = LEDGER_LOCK
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let mut entries = read_ledger(ledger);
+    let known: HashSet<String> = entries.iter().map(|e| e.key.clone()).collect();
+    let new: Vec<LedgerEntry> = get_all_usage_entries(claude_dir)
+        .into_iter()
+        .filter(|e| !known.contains(&e.key))
+        .collect();
+    if let Err(e) = append_to_ledger(ledger, &new) {
+        log::warn!("Couldn't add to the usage ledger {}: {e}", ledger.display());
+    }
+    entries.extend(new);
+    entries
+}
+
+/// Records the usage in Claude Code's transcripts that the ledger doesn't have yet.
+/// Done before a transcript is deleted, and at startup, so its usage still counts.
+pub fn record() -> Result<(), String> {
+    record_in(&paths::noir_usage_ledger()?, &paths::claude_dir()?);
+    Ok(())
 }
 
 fn get_earliest_timestamp(path: &Path) -> Option<String> {
@@ -268,7 +379,7 @@ fn get_earliest_timestamp(path: &Path) -> Option<String> {
         .min()
 }
 
-fn get_all_usage_entries(claude_path: &Path) -> Vec<UsageEntry> {
+fn get_all_usage_entries(claude_path: &Path) -> Vec<LedgerEntry> {
     let mut all_entries = Vec::new();
     let mut processed_hashes = HashSet::new();
     let projects_dir = claude_path.join("projects");
@@ -310,11 +421,18 @@ pub fn stats(from: Option<String>, to: Option<String>) -> Result<UsageStats, Str
         .transpose()
     };
     let (from, to) = (day(from)?, day(to)?);
-    let entries: Vec<UsageEntry> = get_all_usage_entries(&paths::claude_dir()?)
+    let recorded: Vec<UsageEntry> = record_in(&paths::noir_usage_ledger()?, &paths::claude_dir()?)
+        .iter()
+        .filter_map(to_usage)
+        .collect();
+    let tracked_since = recorded.iter().map(|e| e.date).min();
+    let in_range: Vec<UsageEntry> = recorded
         .into_iter()
         .filter(|e| from.is_none_or(|f| e.date >= f) && to.is_none_or(|t| e.date <= t))
         .collect();
-    Ok(aggregate(&entries))
+    let mut stats = aggregate(&in_range);
+    stats.tracked_since = tracked_since.map(|d| d.format("%Y-%m-%d").to_string());
+    Ok(stats)
 }
 
 /// The last segment of a Windows or POSIX path.
@@ -433,6 +551,7 @@ fn aggregate(entries: &[UsageEntry]) -> UsageStats {
         total_cache_creation_tokens: total.cache_write,
         total_cache_read_tokens: total.cache_read,
         total_sessions: total.sessions.len() as u64,
+        tracked_since: None,
         by_model,
         by_date,
         by_project,
@@ -558,5 +677,96 @@ mod tests {
             .map(|d| (d.date.as_str(), d.total_cost))
             .collect();
         assert_eq!(days, [("2026-12-02", 4.0), ("2026-12-01", 3.0)]);
+    }
+
+    /// A transcript with one API response per `(message id, request id)`.
+    fn write_transcript(claude: &Path, session: &str, responses: &[(&str, &str)]) {
+        let dir = claude.join("projects").join("C--dev-app");
+        fs::create_dir_all(&dir).unwrap();
+        let lines: Vec<String> = responses
+            .iter()
+            .map(|(msg, req)| {
+                serde_json::json!({
+                    "type": "assistant",
+                    "timestamp": "2026-12-10T10:00:00Z",
+                    "sessionId": session,
+                    "requestId": req,
+                    "cwd": "C:\\dev\\app",
+                    "message": {
+                        "id": msg,
+                        "model": "claude-opus-5-5",
+                        "usage": { "input_tokens": 1_000_000, "output_tokens": 0 }
+                    }
+                })
+                .to_string()
+            })
+            .collect();
+        fs::write(dir.join(format!("{session}.jsonl")), lines.join("\n")).unwrap();
+    }
+
+    #[test]
+    fn the_ledger_keeps_usage_after_its_transcript_is_deleted() {
+        let tmp = tempfile::TempDir::new().unwrap();
+        let claude = tmp.path().join(".claude");
+        let ledger = tmp.path().join("usage.jsonl");
+        write_transcript(&claude, "s1", &[("m1", "r1"), ("m2", "r2")]);
+        write_transcript(&claude, "s2", &[("m3", "r3")]);
+        assert_eq!(record_in(&ledger, &claude).len(), 3);
+
+        // Reading again adds nothing; a response repeated in a resumed session counts once.
+        write_transcript(&claude, "s3", &[("m1", "r1")]);
+        assert_eq!(record_in(&ledger, &claude).len(), 3);
+        assert_eq!(read_ledger(&ledger).len(), 3);
+
+        // The transcript goes; its usage stays.
+        fs::remove_file(claude.join("projects").join("C--dev-app").join("s1.jsonl")).unwrap();
+        let entries: Vec<UsageEntry> = record_in(&ledger, &claude)
+            .iter()
+            .filter_map(to_usage)
+            .collect();
+        let stats = aggregate(&entries);
+        assert_eq!(stats.total_sessions, 2);
+        assert!(
+            close(stats.total_cost, 12.0),
+            "3 responses of 1M input at $4/M"
+        );
+    }
+
+    #[test]
+    fn the_ledger_skips_lines_it_cannot_read() {
+        let tmp = tempfile::TempDir::new().unwrap();
+        let ledger = tmp.path().join("usage.jsonl");
+        let good = serde_json::json!({
+            "key": "m:r", "timestamp": "2026-12-10T10:00:00Z", "model": "claude-opus-5-5",
+            "input_tokens": 1, "output_tokens": 0, "cache_creation_tokens": 0,
+            "cache_read_tokens": 0, "session_id": "s", "project_path": "p"
+        });
+        fs::write(&ledger, format!("not json\n{good}\n{{\"half\": ")).unwrap();
+        assert_eq!(read_ledger(&ledger).len(), 1);
+    }
+
+    #[test]
+    fn costs_are_worked_out_when_reported() {
+        let mut e = LedgerEntry {
+            key: "m:r".into(),
+            timestamp: "2026-12-10T10:00:00Z".into(),
+            model: "claude-opus-5-5".into(),
+            input_tokens: 1_000_000,
+            output_tokens: 0,
+            cache_creation_tokens: 0,
+            cache_read_tokens: 0,
+            cost_usd: None,
+            session_id: "s".into(),
+            project_path: "p".into(),
+        };
+        assert!(
+            close(to_usage(&e).unwrap().cost, 4.0),
+            "at today's list price"
+        );
+        e.cost_usd = Some(1.5);
+        assert!(
+            close(to_usage(&e).unwrap().cost, 1.5),
+            "the transcript's own cost wins"
+        );
     }
 }

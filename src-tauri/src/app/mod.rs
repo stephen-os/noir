@@ -41,6 +41,13 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         log::warn!("Couldn't update noir's status hooks: {e}");
     }
 
+    // Record new usage now, before Claude Code's own cleanup can delete old transcripts.
+    tauri::async_runtime::spawn_blocking(|| {
+        if let Err(e) = crate::domain::usage::record() {
+            log::warn!("Couldn't record usage at startup: {e}");
+        }
+    });
+
     // Initialize agent status store + background watcher (read-only JSONL)
     app.manage(StatusState::default());
     spawn_status_watcher(app.handle().clone());

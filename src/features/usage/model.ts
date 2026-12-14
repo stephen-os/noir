@@ -14,6 +14,28 @@ export function localDay(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+/** `YYYY-MM-DD` as that local day (`new Date("2026-12-01")` would be UTC midnight). */
+export function parseDay(date: string): Date {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/** What the Usage page covers, and since when. */
+export function scopeNote(trackedSince: string | null | undefined): string {
+  const since = trackedSince
+    ? ` since ${parseDay(trackedSince).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      })}`
+    : "";
+  return (
+    `Local usage only: Claude Code on this computer, as noir has recorded it${since}. ` +
+    "Conversations you delete still count. Use on other computers, in claude.ai or through the " +
+    "API isn't included."
+  );
+}
+
 /** The first local day a range covers: "Last 7 days" is today and the 6 before it. */
 export function rangeStart(range: Range, today = new Date()): string | null {
   if (range === "all") return null;
