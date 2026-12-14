@@ -1,0 +1,5 @@
+{
+  "permissions": {
+    "ask": ["Bash(echo noir-needs-you:*)", "PowerShell(echo noir-needs-you:*)"]
+  }
+}

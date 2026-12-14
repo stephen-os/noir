@@ -114,9 +114,11 @@ if (-not (Test-Path $readme) -or $Force) {
     )
 }
 
-# Project settings with an "ask" rule, so `echo noir-needs-you` always stops for
-# permission: a repeatable way to test noir's "needs you" state.
-Copy-IfAbsent (Join-Path $repoRoot 'fixtures\demo-app\.claude\settings.json') (Join-Path $demo '.claude\settings.json')
+# Project settings with "ask" rules (Bash and PowerShell), so `echo noir-needs-you`
+# always stops for permission: a repeatable way to test noir's "needs you" state.
+# The fixture folder is `claude`, not `.claude`, so .gitignore's `.claude/` keeps out
+# of the way (like fixtures/claude for ~/.claude).
+Copy-IfAbsent (Join-Path $repoRoot 'fixtures\demo-app\claude\settings.json') (Join-Path $demo '.claude\settings.json')
 
 $projDir = Join-Path (Join-Path $claude 'projects') (ConvertTo-EncodedProjectName $demo)
 if (-not (Test-Path $projDir)) { New-Item -ItemType Directory -Force -Path $projDir | Out-Null }
