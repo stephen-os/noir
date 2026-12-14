@@ -352,6 +352,18 @@ The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded int
   list, and "Built-in names" goes back to it. `nextAgentName` keeps its rule (the first free name, repeating
   once all are taken). Cards already open keep their names.
 
+### 16. Usage that survives deleted transcripts — planned
+- Today Usage & cost is built from the transcripts in `~/.claude/projects`, so deleting a thread's or a
+  project's history removes its tokens and cost from every range. Claude Code also deletes transcripts
+  older than `cleanupPeriodDays` (30 by default), so "All time" is really about the last month.
+- Plan: noir keeps its own ledger (`~/.noir/usage.jsonl` or a table in `agents.db`), one entry per API
+  response it has counted (message id + request id, model, tokens, cost, session, project, time). Each
+  read of the transcripts adds what's new; Usage reports from the ledger, so deleted transcripts still
+  count. History from before the ledger exists is picked up on its first read.
+- Not from Anthropic: subscription accounts have no per-project usage API, the Admin API's usage and cost
+  reports need an admin key and break down by model and API key rather than project folder, and noir
+  makes no network calls of its own.
+
 ### 15. Tray badge shows how many agents need you — ✅ done
 - ✅ The tray icon's amber dot now carries the count: 1–9, then "9+", drawn with a 3×5 pixel font scaled to
   the dot (`paint_badge` in `commands/status.rs`, tested). The tooltip still spells it out.
