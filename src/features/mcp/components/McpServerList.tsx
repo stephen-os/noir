@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import type { McpServer } from "@/platform/ipc";
-import { ConfirmDialog, type Confirmation } from "@/shared/components/ConfirmDialog";
 import { InlineError } from "@/shared/components/InlineError";
 import { QueryState } from "@/shared/components/QueryState";
+import { useConfirm } from "@/shared/hooks/useConfirm";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { useMcpServers, useRemoveServer } from "../mcp.queries";
@@ -20,10 +20,10 @@ export function McpServerList({ projectPath }: { projectPath: string | null }) {
   const servers = useMcpServers(projectPath);
   const remove = useRemoveServer(projectPath);
   const [adding, setAdding] = useState(false);
-  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
 
   const askRemove = (server: McpServer) =>
-    setConfirmation({
+    confirm({
       title: `Remove ${server.name}?`,
       description: `It's removed from Claude Code's ${server.scope} config.`,
       confirmLabel: "Remove",
@@ -71,7 +71,7 @@ export function McpServerList({ projectPath }: { projectPath: string | null }) {
       <ImportServers projectPath={projectPath} />
 
       {adding && <AddServerDialog projectPath={projectPath} onClose={() => setAdding(false)} />}
-      <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
+      {confirmDialog}
     </>
   );
 }

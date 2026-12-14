@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 import { Eye, Plus, Search, Star, X } from "lucide-react";
 import type { Project, Session } from "@/platform/ipc";
-import { ConfirmDialog, type Confirmation } from "@/shared/components/ConfirmDialog";
 import { InlineError } from "@/shared/components/InlineError";
 import { PanelLayout } from "@/shared/components/PanelLayout";
 import { useClickOrDoubleClick } from "@/shared/hooks/useClickOrDoubleClick";
+import { useConfirm } from "@/shared/hooks/useConfirm";
 import { logError } from "@/shared/lib/logError";
 import { baseName } from "@/shared/lib/paths";
 import { cn } from "@/shared/lib/utils";
@@ -71,7 +71,7 @@ export function WorkspacePanel({
   const [pinnedOnly, setPinnedOnly] = useState(false);
   const [showHidden, setShowHidden] = useState(false);
   const [renamingId, setRenamingId] = useState<string>();
-  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
   const clicks = useClickOrDoubleClick();
   const deleteProject = useDeleteProject();
   const deleteSession = useDeleteSession();
@@ -103,7 +103,7 @@ export function WorkspacePanel({
 
   const confirmDeleteHistory = (project: Project) => {
     const count = project.sessions.length;
-    setConfirmation({
+    confirm({
       title: `Delete “${baseName(project.path)}” history?`,
       description: `This permanently removes ${count} session${count === 1 ? "" : "s"} from ~/.claude. This can’t be undone.`,
       confirmLabel: "Delete history",
@@ -128,7 +128,7 @@ export function WorkspacePanel({
         { onSuccess: () => onSessionRenamed?.(s, title) },
       ),
     onDelete: (s) =>
-      setConfirmation({
+      confirm({
         title: "Delete conversation?",
         description: `“${sessionLabel(s)}” will be permanently removed. This can’t be undone.`,
         confirmLabel: "Delete conversation",
@@ -275,7 +275,7 @@ export function WorkspacePanel({
         );
       })}
 
-      <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
+      {confirmDialog}
     </PanelLayout>
   );
 }

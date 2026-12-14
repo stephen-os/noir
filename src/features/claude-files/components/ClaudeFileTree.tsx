@@ -1,7 +1,6 @@
-import { useState } from "react";
-import { ConfirmDialog, type Confirmation } from "@/shared/components/ConfirmDialog";
 import { ErrorState } from "@/shared/components/ErrorState";
 import { PanelLayout } from "@/shared/components/PanelLayout";
+import { useConfirm } from "@/shared/hooks/useConfirm";
 import { baseName } from "@/shared/lib/paths";
 import { useClaudeDir } from "../files.queries";
 import { selectFile, useClaudeFiles } from "../files.store";
@@ -10,7 +9,7 @@ import { FolderContents } from "./TreeNode";
 /** The ~/.claude tree. Opening another file asks first if the open one has unsaved edits. */
 export function ClaudeFileTree() {
   const root = useClaudeDir();
-  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
 
   const openFile = (path: string) => {
     const { draft } = useClaudeFiles.getState();
@@ -18,7 +17,7 @@ export function ClaudeFileTree() {
       selectFile(path);
       return;
     }
-    setConfirmation({
+    confirm({
       title: "Discard your changes?",
       description: `Your edits to ${baseName(draft.path)} aren't saved.`,
       confirmLabel: "Discard",
@@ -37,7 +36,7 @@ export function ClaudeFileTree() {
           </div>
         )
       )}
-      <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
+      {confirmDialog}
     </PanelLayout>
   );
 }

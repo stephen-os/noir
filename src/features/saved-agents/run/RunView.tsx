@@ -2,10 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, FolderOpen, Loader2, Play, Settings2, Square } from "lucide-react";
 import type { Agent } from "@/platform/ipc";
 import { pickFolder } from "@/platform/window";
-import { ConfirmDialog, type Confirmation } from "@/shared/components/ConfirmDialog";
 import { Field } from "@/shared/components/Field";
 import { Section } from "@/shared/components/Section";
 import { ViewLayout } from "@/shared/components/ViewLayout";
+import { useConfirm } from "@/shared/hooks/useConfirm";
 import { TranscriptRows } from "@/shared/transcript";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
@@ -50,7 +50,7 @@ export function RunView({
   const [model, setModel] = useState(agent.model || "sonnet");
   const [folder, setFolder] = useState(defaultFolder ?? "");
   const [editingHooks, setEditingHooks] = useState(false);
-  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
   const scrollRef = useRef<HTMLDivElement>(null);
   const canRun = !!folder && !!task.trim() && !run.running;
 
@@ -59,7 +59,7 @@ export function RunView({
   };
   const back = () =>
     run.running
-      ? setConfirmation({
+      ? confirm({
           title: "Leave this run?",
           description: "It keeps running. You'll find it under Recent runs.",
           confirmLabel: "Leave",
@@ -205,7 +205,7 @@ export function RunView({
           </DialogContent>
         </Dialog>
       )}
-      <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
+      {confirmDialog}
     </ViewLayout>
   );
 }

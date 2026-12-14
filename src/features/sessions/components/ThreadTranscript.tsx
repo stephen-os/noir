@@ -1,11 +1,11 @@
 import { useMemo, useRef, useState } from "react";
 import { SquareTerminal, Trash2, X } from "lucide-react";
 import type { Session } from "@/platform/ipc";
-import { ConfirmDialog, type Confirmation } from "@/shared/components/ConfirmDialog";
 import { InlineError } from "@/shared/components/InlineError";
 import { InlineRename } from "@/shared/components/InlineRename";
 import { QueryState } from "@/shared/components/QueryState";
 import { ViewLayout } from "@/shared/components/ViewLayout";
+import { useConfirm } from "@/shared/hooks/useConfirm";
 import { TranscriptRows, indexTranscript, visibleMessages } from "@/shared/transcript";
 import { Button } from "@/shared/ui/button";
 import { sessionTitle, toTranscript } from "../model";
@@ -35,7 +35,7 @@ export function ThreadTranscript({
   error?: Error | null;
 }) {
   const [renaming, setRenaming] = useState(false);
-  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
   const history = useSessionHistory(session);
   const messages = useMemo(() => toTranscript(history.data ?? []), [history.data]);
   const transcript = useMemo(() => indexTranscript(messages), [messages]);
@@ -72,7 +72,7 @@ export function ThreadTranscript({
             className="h-7 w-7 hover:text-destructive"
             title="Delete this conversation"
             onClick={() =>
-              setConfirmation({
+              confirm({
                 title: "Delete conversation?",
                 description: `“${sessionTitle(session)}” will be permanently removed. This can’t be undone.`,
                 confirmLabel: "Delete conversation",
@@ -103,7 +103,7 @@ export function ThreadTranscript({
       >
         {() => <TranscriptRows messages={visible} index={transcript} scrollRef={scrollRef} />}
       </QueryState>
-      <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
+      {confirmDialog}
     </ViewLayout>
   );
 }

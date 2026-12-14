@@ -1,12 +1,12 @@
 import { useState } from "react";
 import MDEditor from "@uiw/react-md-editor";
 import type { Agent } from "@/platform/ipc";
-import { ConfirmDialog, type Confirmation } from "@/shared/components/ConfirmDialog";
 import { Field } from "@/shared/components/Field";
 import { InlineError } from "@/shared/components/InlineError";
 import { SaveButton } from "@/shared/components/SaveButton";
 import { Section } from "@/shared/components/Section";
 import { ViewLayout } from "@/shared/components/ViewLayout";
+import { useConfirm } from "@/shared/hooks/useConfirm";
 import { useThemeMode } from "@/shared/theme";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -28,7 +28,7 @@ const draftOf = (agent: Agent | null): AgentDraft => ({
 export function AgentEditor({ agent, onDone }: { agent: Agent | null; onDone: () => void }) {
   const [draft, setDraft] = useState(() => draftOf(agent));
   const [picking, setPicking] = useState(false);
-  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
   const save = useSaveAgent();
   const colorMode = useThemeMode() === "light" ? "light" : "dark";
   const set = (patch: Partial<AgentDraft>) => setDraft((d) => ({ ...d, ...patch }));
@@ -37,7 +37,7 @@ export function AgentEditor({ agent, onDone }: { agent: Agent | null; onDone: ()
 
   const leave = () =>
     dirty
-      ? setConfirmation({
+      ? confirm({
           title: "Discard your changes?",
           description: "This agent's edits aren't saved.",
           confirmLabel: "Discard",
@@ -130,7 +130,7 @@ export function AgentEditor({ agent, onDone }: { agent: Agent | null; onDone: ()
           onClose={() => setPicking(false)}
         />
       )}
-      <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
+      {confirmDialog}
     </ViewLayout>
   );
 }

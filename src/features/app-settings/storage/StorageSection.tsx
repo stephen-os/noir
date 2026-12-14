@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Plus, RefreshCw, Search, Terminal } from "lucide-react";
-import { ConfirmDialog, type Confirmation } from "@/shared/components/ConfirmDialog";
 import { InlineError } from "@/shared/components/InlineError";
 import { QueryState } from "@/shared/components/QueryState";
 import { Section } from "@/shared/components/Section";
+import { useConfirm } from "@/shared/hooks/useConfirm";
 import { useDebounce } from "@/shared/hooks/useDebounce";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -32,7 +32,7 @@ export function StorageSection() {
   const rows = useTableRows(table, page, search);
   const [editing, setEditing] = useState<{ row: Row | null } | null>(null);
   const [sqlOpen, setSqlOpen] = useState(false);
-  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
   const update = useUpdateRow(table);
   const insert = useInsertRow(table);
   const remove = useDeleteRow(table);
@@ -41,14 +41,14 @@ export function StorageSection() {
   const failure = remove.error ?? reset.error;
 
   const askDelete = (row: Row) =>
-    setConfirmation({
+    confirm({
       title: "Delete this row?",
       description: `From ${table}. This can't be undone.`,
       confirmLabel: "Delete",
       onConfirm: () => remove.mutate(primaryKey(columns, row)),
     });
   const askReset = () =>
-    setConfirmation({
+    confirm({
       title: "Reset the database?",
       description:
         "Every saved agent and run is deleted and the tables are recreated empty. This can't be undone.",
@@ -164,7 +164,7 @@ export function StorageSection() {
         />
       )}
       {sqlOpen && <SqlConsole onClose={() => setSqlOpen(false)} />}
-      <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
+      {confirmDialog}
     </Section>
   );
 }

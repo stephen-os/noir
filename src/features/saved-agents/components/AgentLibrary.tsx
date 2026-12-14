@@ -1,11 +1,10 @@
-import { useState } from "react";
 import { Download, Pencil, Play, Plus, Trash2, Upload } from "lucide-react";
 import type { Agent } from "@/platform/ipc";
-import { ConfirmDialog, type Confirmation } from "@/shared/components/ConfirmDialog";
 import { InlineError } from "@/shared/components/InlineError";
 import { QueryState } from "@/shared/components/QueryState";
 import { Section } from "@/shared/components/Section";
 import { ViewLayout } from "@/shared/components/ViewLayout";
+import { useConfirm } from "@/shared/hooks/useConfirm";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { modelName } from "../model";
@@ -27,11 +26,11 @@ export function AgentLibrary() {
   const remove = useDeleteAgent();
   const exportAgent = useExportAgent();
   const importAgent = useImportAgent();
-  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
   const failure = remove.error ?? exportAgent.error ?? importAgent.error;
 
   const askDelete = (agent: Agent) =>
-    setConfirmation({
+    confirm({
       title: `Delete ${agent.name}?`,
       description: "This can't be undone.",
       confirmLabel: "Delete",
@@ -125,7 +124,7 @@ export function AgentLibrary() {
           />
         </Section>
       )}
-      <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
+      {confirmDialog}
     </ViewLayout>
   );
 }

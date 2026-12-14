@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Plus, Search } from "lucide-react";
 import type { SlashCommand } from "@/platform/ipc";
-import { ConfirmDialog, type Confirmation } from "@/shared/components/ConfirmDialog";
 import { InlineError } from "@/shared/components/InlineError";
 import { QueryState } from "@/shared/components/QueryState";
+import { useConfirm } from "@/shared/hooks/useConfirm";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Input } from "@/shared/ui/input";
@@ -24,10 +24,10 @@ export function CommandList({ projectPath }: { projectPath: string | null }) {
   const [scope, setScope] = useState<ScopeFilter>("all");
   /** The command in the editor: null while it's closed, "new" for a new one. */
   const [editing, setEditing] = useState<SlashCommand | "new" | null>(null);
-  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
 
   const askDelete = (command: SlashCommand) =>
-    setConfirmation({
+    confirm({
       title: `Delete ${command.full_command}?`,
       description: "Its file is deleted. This can't be undone.",
       confirmLabel: "Delete",
@@ -105,7 +105,7 @@ export function CommandList({ projectPath }: { projectPath: string | null }) {
           onClose={() => setEditing(null)}
         />
       )}
-      <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
+      {confirmDialog}
     </>
   );
 }
