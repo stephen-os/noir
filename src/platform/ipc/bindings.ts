@@ -37,10 +37,10 @@ export const commands = {
 	 * loaded it (by Claude Code or noir's hooks) are kept.
 	 */
 	saveClaudeSettings: (patch: { [key in string]: Value }, options?: InvokeOptions) => __TAURI_INVOKE<Value>("save_claude_settings", { patch }, options),
-	/** Reads a specific CLAUDE.md file by its absolute path */
-	readClaudeMdFile: (filePath: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("read_claude_md_file", { filePath }, options),
-	/** Saves a specific CLAUDE.md file by its absolute path */
-	saveClaudeMdFile: (filePath: string, content: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("save_claude_md_file", { filePath, content }, options),
+	/** Reads a text file inside `~/.claude`. */
+	filesRead: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("files_read", { path }, options),
+	/** Overwrites an existing file inside `~/.claude`. */
+	filesWrite: (path: string, content: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("files_write", { path, content }, options),
 	/** Loads the JSONL history for a specific session */
 	sessionsHistory: (sessionId: string, projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<Value[]>("sessions_history", { sessionId, projectId }, options),
 	/** Lists files and directories in a given path */

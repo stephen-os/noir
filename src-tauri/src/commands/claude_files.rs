@@ -3,19 +3,16 @@
 use super::blocking;
 use crate::domain::claude_files::{self, FileEntry};
 
-/// Reads a specific CLAUDE.md file by its absolute path
+/// Reads a text file inside `~/.claude`.
 #[tauri::command]
-pub async fn read_claude_md_file(file_path: String) -> Result<String, String> {
-    blocking("read file", move || claude_files::read_file(file_path)).await
+pub async fn files_read(path: String) -> Result<String, String> {
+    blocking("read file", move || claude_files::read(&path)).await
 }
 
-/// Saves a specific CLAUDE.md file by its absolute path
+/// Overwrites an existing file inside `~/.claude`.
 #[tauri::command]
-pub async fn save_claude_md_file(file_path: String, content: String) -> Result<String, String> {
-    blocking("save file", move || {
-        claude_files::write_file(file_path, content)
-    })
-    .await
+pub async fn files_write(path: String, content: String) -> Result<(), String> {
+    blocking("save file", move || claude_files::write(&path, &content)).await
 }
 
 /// Lists files and directories in a given path

@@ -5,7 +5,7 @@
 import React, { useState, useEffect } from "react";
 import { HooksEditor } from "@/components/HooksEditor";
 import { SlashCommandsManager } from "@/components/SlashCommandsManager";
-import { api } from "@/lib/api";
+import { ipc } from "@/platform/ipc";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -43,7 +43,7 @@ export const ProjectSettings: React.FC<ProjectSettingsProps> = ({ project, onBac
     try {
       // Check if .claude/settings.local.json is in .gitignore
       const gitignorePath = `${project.path}/.gitignore`;
-      const gitignoreContent = await api.readClaudeMdFile(gitignorePath);
+      const gitignoreContent = await ipc.filesRead(gitignorePath);
       setGitIgnoreLocal(gitignoreContent.includes(".claude/settings.local.json"));
     } catch {
       // .gitignore might not exist
@@ -57,14 +57,14 @@ export const ProjectSettings: React.FC<ProjectSettingsProps> = ({ project, onBac
       let content = "";
 
       try {
-        content = await api.readClaudeMdFile(gitignorePath);
+        content = await ipc.filesRead(gitignorePath);
       } catch {
         // File doesn't exist, create it
       }
 
       if (!content.includes(".claude/settings.local.json")) {
         content += "\n# Claude local settings (machine-specific)\n.claude/settings.local.json\n";
-        await api.saveClaudeMdFile(gitignorePath, content);
+        await ipc.filesWrite(gitignorePath, content);
         setGitIgnoreLocal(true);
         setToast({ message: "Added to .gitignore", type: "success" });
       }

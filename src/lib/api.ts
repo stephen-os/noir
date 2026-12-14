@@ -327,35 +327,6 @@ export const api = {
     }
   },
 
-  /**
-   * Reads a specific CLAUDE.md file
-   * @param filePath - The absolute path to the file
-   * @returns Promise resolving to the file content
-   */
-  async readClaudeMdFile(filePath: string): Promise<string> {
-    try {
-      return await apiCall<string>("read_claude_md_file", { filePath });
-    } catch (error) {
-      console.error("Failed to read CLAUDE.md file:", error);
-      throw error;
-    }
-  },
-
-  /**
-   * Saves a specific CLAUDE.md file
-   * @param filePath - The absolute path to the file
-   * @param content - The new content for the file
-   * @returns Promise resolving when the file is saved
-   */
-  async saveClaudeMdFile(filePath: string, content: string): Promise<string> {
-    try {
-      return await apiCall<string>("save_claude_md_file", { filePath, content });
-    } catch (error) {
-      console.error("Failed to save CLAUDE.md file:", error);
-      throw error;
-    }
-  },
-
   // Agent API methods
 
   /**

@@ -1,1 +1,2 @@
-export { useClaudeFiles, selectFile } from "./files.store";
+export { ClaudeFileTree } from "./components/ClaudeFileTree";
+export { ClaudeFileEditor } from "./components/ClaudeFileEditor";

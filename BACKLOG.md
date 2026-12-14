@@ -265,6 +265,12 @@ accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw
     Fixed on the way: closed cards no longer leave their container, tile body and activity entry behind; a card
     opens in its folder (or home) when created, not later; one agent-name rule (the first free name). The
     clipboard shortcuts are a tested function; the toolbar uses theme-aware buttons.
+  - ✅ Step 5: Files view. `features/claude-files` replaces `FileTreePanel` and `FileEditorMain`: queries for the
+    folders and files, a store for the open file, open folders and unsaved draft, and a tree and editor. Unsaved
+    edits survive leaving the view, and opening another file asks before dropping them. Nested folders stay open
+    when their parent collapses, the editor follows the light theme, and the language setup is made once per
+    file. Backend: `files_read` / `files_write` only touch existing files inside `~/.claude` (A21), and a file
+    that isn't UTF-8 says so.
 The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded into pass 3.
 
 ### 13. Fix the serious defects the architecture survey found (D11) — ✅ done

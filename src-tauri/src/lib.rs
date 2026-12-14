@@ -18,7 +18,7 @@ use commands::claude_binary::{
     get_claude_binary_path, list_claude_installations, set_claude_binary_path,
 };
 use commands::claude_files::{
-    list_directory_contents, read_claude_md_file, save_claude_md_file, search_files,
+    files_read, files_write, list_directory_contents, search_files,
 };
 use commands::claude_settings::{get_claude_settings, save_claude_settings};
 use commands::hooks::{
@@ -78,8 +78,8 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             get_home_directory,
             get_claude_settings,
             save_claude_settings,
-            read_claude_md_file,
-            save_claude_md_file,
+            files_read,
+            files_write,
             sessions_history,
             list_directory_contents,
             search_files,

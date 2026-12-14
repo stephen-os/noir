@@ -2,9 +2,11 @@
 //! write a file, and search by name.
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
+
+use crate::infra::paths;
 
 /// Represents a file or directory entry
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
@@ -21,33 +23,38 @@ pub struct FileEntry {
     pub extension: Option<String>,
 }
 
-/// Reads a specific CLAUDE.md file by its absolute path
-pub fn read_file(file_path: String) -> Result<String, String> {
-    log::info!("Reading CLAUDE.md file: {}", file_path);
-
-    let path = PathBuf::from(&file_path);
-    if !path.exists() {
-        return Err(format!("File does not exist: {}", file_path));
-    }
-
-    fs::read_to_string(&path).map_err(|e| format!("Failed to read file: {}", e))
+/// Reads a text file inside `~/.claude`.
+pub fn read(path: &str) -> Result<String, String> {
+    read_in(&paths::existing_claude_dir()?, path)
 }
 
-/// Saves a specific CLAUDE.md file by its absolute path
-pub fn write_file(file_path: String, content: String) -> Result<String, String> {
-    log::info!("Saving CLAUDE.md file: {}", file_path);
+/// Overwrites an existing file inside `~/.claude`.
+pub fn write(path: &str, content: &str) -> Result<(), String> {
+    write_in(&paths::existing_claude_dir()?, path, content)
+}
 
-    let path = PathBuf::from(&file_path);
+fn read_in(root: &Path, path: &str) -> Result<String, String> {
+    let file = file_inside(root, path)?;
+    let bytes = fs::read(&file).map_err(|e| format!("Could not read {path}: {e}"))?;
+    String::from_utf8(bytes)
+        .map_err(|_| "This file isn't UTF-8 text, so it can't be edited here.".to_string())
+}
 
-    // Ensure the parent directory exists
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)
-            .map_err(|e| format!("Failed to create parent directory: {}", e))?;
+fn write_in(root: &Path, path: &str, content: &str) -> Result<(), String> {
+    let file = file_inside(root, path)?;
+    fs::write(&file, content).map_err(|e| format!("Could not save {path}: {e}"))
+}
+
+/// `path` resolved (`..` and links followed) if it's an existing file under
+/// `root`, which must itself be canonical.
+fn file_inside(root: &Path, path: &str) -> Result<PathBuf, String> {
+    let file = Path::new(path)
+        .canonicalize()
+        .map_err(|e| format!("Could not open {path}: {e}"))?;
+    if !file.starts_with(root) || !file.is_file() {
+        return Err(format!("{path} isn't a file inside ~/.claude."));
     }
-
-    fs::write(&path, content).map_err(|e| format!("Failed to write file: {}", e))?;
-
-    Ok("File saved successfully".to_string())
+    Ok(file)
 }
 
 /// Lists files and directories in a given path
@@ -240,4 +247,64 @@ fn search_files_recursive(
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::TempDir;
+
+    /// A canonical `.claude` root holding `CLAUDE.md`, plus a file beside it.
+    fn setup() -> (TempDir, PathBuf) {
+        let tmp = TempDir::new().unwrap();
+        let root = tmp.path().join(".claude");
+        fs::create_dir(&root).unwrap();
+        fs::write(root.join("CLAUDE.md"), "# rules").unwrap();
+        fs::write(tmp.path().join("secret.txt"), "outside").unwrap();
+        let root = root.canonicalize().unwrap();
+        (tmp, root)
+    }
+
+    fn s(p: &Path) -> String {
+        p.to_string_lossy().into_owned()
+    }
+
+    #[test]
+    fn reads_and_writes_inside_the_root() {
+        let (_tmp, root) = setup();
+        let file = s(&root.join("CLAUDE.md"));
+        assert_eq!(read_in(&root, &file).unwrap(), "# rules");
+        write_in(&root, &file, "# new").unwrap();
+        assert_eq!(read_in(&root, &file).unwrap(), "# new");
+    }
+
+    #[test]
+    fn refuses_files_outside_the_root() {
+        let (tmp, root) = setup();
+        let outside = s(&tmp.path().join("secret.txt"));
+        let escape = s(&root.join("..").join("secret.txt"));
+        for path in [&outside, &escape] {
+            assert!(read_in(&root, path).is_err());
+            assert!(write_in(&root, path, "x").is_err());
+        }
+        assert_eq!(fs::read_to_string(tmp.path().join("secret.txt")).unwrap(), "outside");
+    }
+
+    #[test]
+    fn refuses_folders_and_missing_files() {
+        let (_tmp, root) = setup();
+        assert!(read_in(&root, &s(&root)).is_err());
+        let missing = s(&root.join("new.md"));
+        assert!(write_in(&root, &missing, "x").is_err());
+        assert!(!root.join("new.md").exists());
+    }
+
+    #[test]
+    fn explains_files_that_are_not_text() {
+        let (_tmp, root) = setup();
+        let file = root.join("image.bin");
+        fs::write(&file, [0xff, 0xfe, 0x00, 0x80]).unwrap();
+        let err = read_in(&root, &s(&file)).unwrap_err();
+        assert!(err.contains("isn't UTF-8"), "{err}");
+    }
 }

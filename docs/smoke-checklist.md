@@ -87,9 +87,13 @@ before you start, so you can diff it afterwards.
 
 ## Files
 
-- [ ] Open, edit and save a file under `~/.claude`.
+- [ ] Open, edit and save a file under `~/.claude` (Save button or Ctrl+S). "Save *" means unsaved edits.
 - [ ] Switch files while one is still loading: nothing is saved across files.
-- [ ] A non-UTF-8 file shows "Couldn't open this file" and can't be saved.
+- [ ] Edit a file, then click another one: noir asks before discarding your edits. Cancel keeps them.
+- [ ] Edit a file, go to another view and come back: the edits are still there.
+- [ ] Open a folder, open a folder inside it, collapse the outer one and open it again: the inner one is still open.
+- [ ] The editor is light in the light theme and dark otherwise.
+- [ ] A non-UTF-8 file shows "Couldn't open this file" and says it isn't UTF-8 text.
 
 ## Dashboard and floating widget
 
