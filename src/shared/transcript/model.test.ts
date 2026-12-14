@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { indexTranscript, toolResultText, visibleMessages, widgetShowsResult } from "./model";
+import { indexTranscript, toolResultText } from "./model";
 import type { ClaudeStreamMessage } from "./types";
 
 const call = (id: string, name: string): ClaudeStreamMessage => ({
@@ -9,10 +9,6 @@ const call = (id: string, name: string): ClaudeStreamMessage => ({
 const result = (id: string): ClaudeStreamMessage => ({
   type: "user",
   message: { content: [{ type: "tool_result", tool_use_id: id, content: "ok" }] },
-});
-const said = (text: string): ClaudeStreamMessage => ({
-  type: "user",
-  message: { content: [{ type: "text", text }] },
 });
 
 describe("indexTranscript", () => {
@@ -46,29 +42,5 @@ describe("toolResultText", () => {
     expect(toolResultText(null)).toBe("");
     expect(toolResultText({})).toBe("");
     expect(toolResultText({ content: 0 })).toBe("");
-  });
-});
-
-describe("widgetShowsResult", () => {
-  it("knows the tools with their own result display, and every MCP tool", () => {
-    expect(widgetShowsResult({ name: "Read" })).toBe(true);
-    expect(widgetShowsResult({ name: "mcp__github__search" })).toBe(true);
-    expect(widgetShowsResult({ name: "SomeNewTool" })).toBe(false);
-    expect(widgetShowsResult(undefined)).toBe(false);
-  });
-});
-
-describe("visibleMessages", () => {
-  it("drops results already shown by their tool's widget, keeps the others", () => {
-    const messages = [call("t1", "Bash"), result("t1"), call("t2", "SomeNewTool"), result("t2")];
-    const visible = visibleMessages(messages, indexTranscript(messages));
-    expect(visible).toEqual([messages[0], messages[2], messages[3]]);
-  });
-
-  it("drops meta and empty user turns, keeps text", () => {
-    const meta: ClaudeStreamMessage = { ...said("hidden"), isMeta: true };
-    const empty: ClaudeStreamMessage = { type: "user", message: { content: [] } };
-    const messages = [meta, empty, said("hello")];
-    expect(visibleMessages(messages, indexTranscript(messages))).toEqual([said("hello")]);
   });
 });

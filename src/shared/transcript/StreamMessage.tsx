@@ -1,5 +1,5 @@
 import React from "react";
-import { Terminal, User, Bot, AlertCircle, CheckCircle2 } from "lucide-react";
+import { User, Bot, AlertCircle, CheckCircle2 } from "lucide-react";
 import { ErrorBoundary } from "@/shared/components/ErrorBoundary";
 import { Card, CardContent } from "@/shared/ui/card";
 import { cn } from "@/shared/lib/utils";
@@ -8,32 +8,19 @@ import remarkGfm from "remark-gfm";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { useSyntaxTheme } from "@/shared/theme";
 import type { ClaudeStreamMessage } from "./types";
-import { toolResultText, widgetShowsResult, type TranscriptIndex } from "./model";
+import { toolResultText, type TranscriptIndex } from "./model";
+import { ToolCall, widgetShowsResult } from "./toolWidgets";
 import {
-  TodoWidget,
-  TodoReadWidget,
-  LSWidget,
-  ReadWidget,
   ReadResultWidget,
-  GlobWidget,
-  BashWidget,
-  WriteWidget,
-  GrepWidget,
-  EditWidget,
   EditResultWidget,
-  MCPWidget,
   CommandWidget,
   CommandOutputWidget,
   SummaryWidget,
-  MultiEditWidget,
   MultiEditResultWidget,
   SystemReminderWidget,
   SystemInitializedWidget,
-  TaskWidget,
   LSResultWidget,
   ThinkingWidget,
-  WebSearchWidget,
-  WebFetchWidget,
 } from "./widgets";
 
 interface StreamMessageProps {
@@ -52,12 +39,6 @@ const StreamMessageComponent: React.FC<StreamMessageProps> = ({
   transcript,
 }) => {
   const syntaxTheme = useSyntaxTheme();
-
-  // Helper to get tool result for a specific tool call ID
-  const getToolResult = (toolId: string | undefined): any => {
-    if (!toolId) return null;
-    return transcript.results.get(toolId) || null;
-  };
 
   // Skip rendering for meta messages that don't have meaningful content
   if (message.isMeta && !message.leafUuid && !message.summary) {
@@ -148,164 +129,15 @@ const StreamMessageComponent: React.FC<StreamMessageProps> = ({
                     );
                   }
 
-                  // Tool use - render custom widgets based on tool name
+                  // Tool use - its tool's widget, or the raw call
                   if (content.type === "tool_use") {
-                    const toolName = content.name?.toLowerCase();
-                    const input = content.input;
-                    const toolId = content.id;
-
-                    // Get the tool result if available
-                    const toolResult = getToolResult(toolId);
-
-                    // Function to render the appropriate tool widget
-                    const renderToolWidget = () => {
-                      // Task tool - for sub-agent tasks
-                      if (toolName === "task" && input) {
-                        renderedSomething = true;
-                        return (
-                          <TaskWidget
-                            description={input.description}
-                            prompt={input.prompt}
-                            result={toolResult}
-                          />
-                        );
-                      }
-
-                      // Edit tool
-                      if (toolName === "edit" && input?.file_path) {
-                        renderedSomething = true;
-                        return <EditWidget {...input} result={toolResult} />;
-                      }
-
-                      // MultiEdit tool
-                      if (toolName === "multiedit" && input?.file_path && input?.edits) {
-                        renderedSomething = true;
-                        return <MultiEditWidget {...input} result={toolResult} />;
-                      }
-
-                      // MCP tools (starting with mcp__)
-                      if (content.name?.startsWith("mcp__")) {
-                        renderedSomething = true;
-                        return (
-                          <MCPWidget toolName={content.name} input={input} result={toolResult} />
-                        );
-                      }
-
-                      // TodoWrite tool
-                      if (toolName === "todowrite" && input?.todos) {
-                        renderedSomething = true;
-                        return <TodoWidget todos={input.todos} result={toolResult} />;
-                      }
-
-                      // TodoRead tool
-                      if (toolName === "todoread") {
-                        renderedSomething = true;
-                        return <TodoReadWidget todos={input?.todos} result={toolResult} />;
-                      }
-
-                      // LS tool
-                      if (toolName === "ls" && input?.path) {
-                        renderedSomething = true;
-                        return <LSWidget path={input.path} result={toolResult} />;
-                      }
-
-                      // Read tool
-                      if (toolName === "read" && input?.file_path) {
-                        renderedSomething = true;
-                        return <ReadWidget filePath={input.file_path} result={toolResult} />;
-                      }
-
-                      // Glob tool
-                      if (toolName === "glob" && input?.pattern) {
-                        renderedSomething = true;
-                        return <GlobWidget pattern={input.pattern} result={toolResult} />;
-                      }
-
-                      // Bash tool
-                      if (toolName === "bash" && input?.command) {
-                        renderedSomething = true;
-                        return (
-                          <BashWidget
-                            command={input.command}
-                            description={input.description}
-                            result={toolResult}
-                          />
-                        );
-                      }
-
-                      // Write tool
-                      if (toolName === "write" && input?.file_path && input?.content) {
-                        renderedSomething = true;
-                        return (
-                          <WriteWidget
-                            filePath={input.file_path}
-                            content={input.content}
-                            result={toolResult}
-                          />
-                        );
-                      }
-
-                      // Grep tool
-                      if (toolName === "grep" && input?.pattern) {
-                        renderedSomething = true;
-                        return (
-                          <GrepWidget
-                            pattern={input.pattern}
-                            include={input.include}
-                            path={input.path}
-                            exclude={input.exclude}
-                            result={toolResult}
-                          />
-                        );
-                      }
-
-                      // WebSearch tool
-                      if (toolName === "websearch" && input?.query) {
-                        renderedSomething = true;
-                        return <WebSearchWidget query={input.query} result={toolResult} />;
-                      }
-
-                      // WebFetch tool
-                      if (toolName === "webfetch" && input?.url) {
-                        renderedSomething = true;
-                        return (
-                          <WebFetchWidget
-                            url={input.url}
-                            prompt={input.prompt}
-                            result={toolResult}
-                          />
-                        );
-                      }
-
-                      // Default - return null
-                      return null;
-                    };
-
-                    // Render the tool widget
-                    const widget = renderToolWidget();
-                    if (widget) {
-                      renderedSomething = true;
-                      return <div key={idx}>{widget}</div>;
-                    }
-
-                    // Fallback to basic tool display
                     renderedSomething = true;
                     return (
-                      <div key={idx} className="space-y-2">
-                        <div className="flex items-center gap-2">
-                          <Terminal className="h-4 w-4 text-muted-foreground" />
-                          <span className="text-sm font-medium">
-                            Using tool: <code className="font-mono">{content.name}</code>
-                          </span>
-                        </div>
-                        {content.input && (
-                          <div className="ml-6 p-2 bg-background rounded-md border">
-                            <pre className="text-xs font-mono overflow-x-auto">
-                              {JSON.stringify(content.input, null, 2)}
-                            </pre>
-                          </div>
-                        )}
-                      </div>
+                      <ToolCall
+                        key={idx}
+                        call={content}
+                        result={transcript.results.get(content.id)}
+                      />
                     );
                   }
 
