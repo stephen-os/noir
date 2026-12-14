@@ -1,23 +1,28 @@
 //! Token and cost usage, aggregated from the transcripts under ~/.claude/projects.
+//! Costs are estimates at API list prices; a transcript's own `costUSD` wins when present.
 
 use chrono::{DateTime, Local, NaiveDate};
 use serde::{Deserialize, Serialize};
-use serde_json;
 use std::collections::{HashMap, HashSet};
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::infra::paths;
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
-pub struct UsageEntry {
+/// One API response's usage, from a transcript line.
+#[derive(Debug, Clone)]
+struct UsageEntry {
     timestamp: String,
+    /// The local calendar day it happened on.
+    date: NaiveDate,
     model: String,
     input_tokens: u64,
     output_tokens: u64,
     cache_creation_tokens: u64,
     cache_read_tokens: u64,
     cost: f64,
+    /// Whether `cost` is known: the transcript gave it, or the model has a price.
+    priced: bool,
     session_id: String,
     project_path: String,
 }
@@ -30,9 +35,13 @@ pub struct UsageStats {
     total_output_tokens: u64,
     total_cache_creation_tokens: u64,
     total_cache_read_tokens: u64,
+    /// Distinct sessions with usage in the range.
     total_sessions: u64,
+    /// Most expensive first.
     by_model: Vec<ModelUsage>,
+    /// Newest day first.
     by_date: Vec<DailyUsage>,
+    /// Most expensive first.
     by_project: Vec<ProjectUsage>,
 }
 
@@ -40,6 +49,8 @@ pub struct UsageStats {
 pub struct ModelUsage {
     model: String,
     total_cost: f64,
+    /// False when noir has no price for the model, so its cost isn't known.
+    priced: bool,
     total_tokens: u64,
     input_tokens: u64,
     output_tokens: u64,
@@ -50,6 +61,7 @@ pub struct ModelUsage {
 
 #[derive(Debug, Serialize, Deserialize, specta::Type)]
 pub struct DailyUsage {
+    /// The local day, `YYYY-MM-DD`.
     date: String,
     total_cost: f64,
     total_tokens: u64,
@@ -66,16 +78,82 @@ pub struct ProjectUsage {
     last_used: String,
 }
 
-// Claude 4 pricing constants (per million tokens)
-const OPUS_4_INPUT_PRICE: f64 = 15.0;
-const OPUS_4_OUTPUT_PRICE: f64 = 75.0;
-const OPUS_4_CACHE_WRITE_PRICE: f64 = 18.75;
-const OPUS_4_CACHE_READ_PRICE: f64 = 1.50;
+/// US dollars per million tokens. Cache writes are priced at the 5-minute rate:
+/// transcripts don't say which cache a write went to, and 5 minutes is the default.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Price {
+    input: f64,
+    cache_write: f64,
+    cache_read: f64,
+    output: f64,
+}
 
-const SONNET_4_INPUT_PRICE: f64 = 3.0;
-const SONNET_4_OUTPUT_PRICE: f64 = 15.0;
-const SONNET_4_CACHE_WRITE_PRICE: f64 = 3.75;
-const SONNET_4_CACHE_READ_PRICE: f64 = 0.30;
+const fn price(input: f64, cache_write: f64, cache_read: f64, output: f64) -> Price {
+    Price {
+        input,
+        cache_write,
+        cache_read,
+        output,
+    }
+}
+
+/// List prices from https://platform.claude.com/docs/en/about-claude/pricing
+/// (checked 2026-12-13), matched against the model id's segments. More specific
+/// ids come first: `opus-4-5` before `opus-4`.
+const PRICES: &[(&str, Price)] = &[
+    ("fable-5-2", price(8.0, 10.0, 0.20, 40.0)),
+    ("mythos-5-2", price(8.0, 10.0, 0.20, 40.0)),
+    ("fable-5-1", price(10.0, 12.5, 0.25, 50.0)),
+    ("mythos-5-1", price(10.0, 12.5, 0.25, 50.0)),
+    ("fable-5", price(10.0, 12.5, 1.0, 50.0)),
+    ("mythos-5", price(10.0, 12.5, 1.0, 50.0)),
+    ("opus-5-5", price(4.0, 5.0, 0.20, 20.0)),
+    ("opus-5", price(5.0, 6.25, 0.50, 25.0)),
+    ("opus-4-8", price(5.0, 6.25, 0.50, 25.0)),
+    ("opus-4-7", price(5.0, 6.25, 0.50, 25.0)),
+    ("opus-4-6", price(5.0, 6.25, 0.50, 25.0)),
+    ("opus-4-5", price(5.0, 6.25, 0.50, 25.0)),
+    ("opus-4-1", price(15.0, 18.75, 1.50, 75.0)),
+    ("opus-4", price(15.0, 18.75, 1.50, 75.0)),
+    ("sonnet-5-5", price(2.0, 2.5, 0.10, 10.0)),
+    ("sonnet-5", price(2.0, 2.5, 0.20, 10.0)),
+    ("sonnet-4", price(3.0, 3.75, 0.30, 15.0)),
+    ("haiku-5-5", price(0.10, 0.125, 0.01, 0.50)),
+    ("haiku-4-5", price(1.0, 1.25, 0.10, 5.0)),
+];
+
+/// Claude Haiku 5.5 for prompts over 100,000 tokens.
+const HAIKU_5_5_LONG: Price = price(0.50, 0.625, 0.05, 2.50);
+
+/// Whether `pattern`'s segments appear whole in the model id, so `fable-5-2`
+/// doesn't match a dated `claude-fable-5-20260101`.
+fn id_has(model: &str, pattern: &str) -> bool {
+    let segments: Vec<&str> = model.split(['-', '[']).collect();
+    let wanted: Vec<&str> = pattern.split('-').collect();
+    segments.windows(wanted.len()).any(|w| w == wanted)
+}
+
+/// The price for a model and prompt size, if noir knows it.
+fn price_for(model: &str, prompt_tokens: u64) -> Option<Price> {
+    let (pattern, price) = PRICES.iter().find(|(pattern, _)| id_has(model, pattern))?;
+    Some(if *pattern == "haiku-5-5" && prompt_tokens > 100_000 {
+        HAIKU_5_5_LONG
+    } else {
+        *price
+    })
+}
+
+/// What one response cost, or None for a model without a known price.
+fn cost_of(model: &str, input: u64, output: u64, cache_write: u64, cache_read: u64) -> Option<f64> {
+    let p = price_for(model, input + cache_write + cache_read)?;
+    let dollars = |tokens: u64, per_million: f64| tokens as f64 * per_million / 1_000_000.0;
+    Some(
+        dollars(input, p.input)
+            + dollars(output, p.output)
+            + dollars(cache_write, p.cache_write)
+            + dollars(cache_read, p.cache_read),
+    )
+}
 
 #[derive(Debug, Deserialize)]
 struct JsonlEntry {
@@ -104,168 +182,103 @@ struct UsageData {
     cache_read_input_tokens: Option<u64>,
 }
 
-fn calculate_cost(model: &str, usage: &UsageData) -> f64 {
-    let input_tokens = usage.input_tokens.unwrap_or(0) as f64;
-    let output_tokens = usage.output_tokens.unwrap_or(0) as f64;
-    let cache_creation_tokens = usage.cache_creation_input_tokens.unwrap_or(0) as f64;
-    let cache_read_tokens = usage.cache_read_input_tokens.unwrap_or(0) as f64;
-
-    // Calculate cost based on model
-    let (input_price, output_price, cache_write_price, cache_read_price) =
-        if model.contains("opus-4") || model.contains("claude-opus-4") {
-            (
-                OPUS_4_INPUT_PRICE,
-                OPUS_4_OUTPUT_PRICE,
-                OPUS_4_CACHE_WRITE_PRICE,
-                OPUS_4_CACHE_READ_PRICE,
-            )
-        } else if model.contains("sonnet-4") || model.contains("claude-sonnet-4") {
-            (
-                SONNET_4_INPUT_PRICE,
-                SONNET_4_OUTPUT_PRICE,
-                SONNET_4_CACHE_WRITE_PRICE,
-                SONNET_4_CACHE_READ_PRICE,
-            )
-        } else {
-            // Return 0 for unknown models to avoid incorrect cost estimations.
-            (0.0, 0.0, 0.0, 0.0)
-        };
-
-    // Calculate cost (prices are per million tokens)
-    let cost = (input_tokens * input_price / 1_000_000.0)
-        + (output_tokens * output_price / 1_000_000.0)
-        + (cache_creation_tokens * cache_write_price / 1_000_000.0)
-        + (cache_read_tokens * cache_read_price / 1_000_000.0);
-
-    cost
-}
-
 fn parse_jsonl_file(
-    path: &PathBuf,
+    path: &Path,
     encoded_project_name: &str,
     processed_hashes: &mut HashSet<String>,
 ) -> Vec<UsageEntry> {
     let mut entries = Vec::new();
     let mut actual_project_path: Option<String> = None;
+    let Ok(content) = fs::read_to_string(path) else {
+        return entries;
+    };
+    // A transcript is named after its session.
+    let file_session = path
+        .file_stem()
+        .and_then(|n| n.to_str())
+        .unwrap_or("unknown")
+        .to_string();
 
-    if let Ok(content) = fs::read_to_string(path) {
-        // Extract session ID from the file path
-        let session_id = path
-            .parent()
-            .and_then(|p| p.file_name())
-            .and_then(|n| n.to_str())
-            .unwrap_or("unknown")
-            .to_string();
-
-        for line in content.lines() {
-            if line.trim().is_empty() {
-                continue;
-            }
-
-            if let Ok(json_value) = serde_json::from_str::<serde_json::Value>(line) {
-                // Extract the actual project path from cwd if we haven't already
-                if actual_project_path.is_none() {
-                    if let Some(cwd) = json_value.get("cwd").and_then(|v| v.as_str()) {
-                        actual_project_path = Some(cwd.to_string());
-                    }
-                }
-
-                // Try to parse as JsonlEntry for usage data
-                if let Ok(entry) = serde_json::from_value::<JsonlEntry>(json_value) {
-                    if let Some(message) = &entry.message {
-                        // Deduplication based on message ID and request ID
-                        if let (Some(msg_id), Some(req_id)) = (&message.id, &entry.request_id) {
-                            let unique_hash = format!("{}:{}", msg_id, req_id);
-                            if processed_hashes.contains(&unique_hash) {
-                                continue; // Skip duplicate entry
-                            }
-                            processed_hashes.insert(unique_hash);
-                        }
-
-                        if let Some(usage) = &message.usage {
-                            // Skip entries without meaningful token usage
-                            if usage.input_tokens.unwrap_or(0) == 0
-                                && usage.output_tokens.unwrap_or(0) == 0
-                                && usage.cache_creation_input_tokens.unwrap_or(0) == 0
-                                && usage.cache_read_input_tokens.unwrap_or(0) == 0
-                            {
-                                continue;
-                            }
-
-                            let cost = entry.cost_usd.unwrap_or_else(|| {
-                                if let Some(model_str) = &message.model {
-                                    calculate_cost(model_str, usage)
-                                } else {
-                                    0.0
-                                }
-                            });
-
-                            // Use actual project path if found, otherwise use encoded name
-                            let project_path = actual_project_path
-                                .clone()
-                                .unwrap_or_else(|| encoded_project_name.to_string());
-
-                            entries.push(UsageEntry {
-                                timestamp: entry.timestamp,
-                                model: message
-                                    .model
-                                    .clone()
-                                    .unwrap_or_else(|| "unknown".to_string()),
-                                input_tokens: usage.input_tokens.unwrap_or(0),
-                                output_tokens: usage.output_tokens.unwrap_or(0),
-                                cache_creation_tokens: usage
-                                    .cache_creation_input_tokens
-                                    .unwrap_or(0),
-                                cache_read_tokens: usage.cache_read_input_tokens.unwrap_or(0),
-                                cost,
-                                session_id: entry.session_id.unwrap_or_else(|| session_id.clone()),
-                                project_path,
-                            });
-                        }
-                    }
-                }
+    for line in content.lines().filter(|l| !l.trim().is_empty()) {
+        let Ok(json_value) = serde_json::from_str::<serde_json::Value>(line) else {
+            continue;
+        };
+        if actual_project_path.is_none() {
+            if let Some(cwd) = json_value.get("cwd").and_then(|v| v.as_str()) {
+                actual_project_path = Some(cwd.to_string());
             }
         }
+        let Ok(entry) = serde_json::from_value::<JsonlEntry>(json_value) else {
+            continue;
+        };
+        let Some(message) = &entry.message else {
+            continue;
+        };
+        // The same response can appear in more than one transcript (resumed sessions).
+        if let (Some(msg_id), Some(req_id)) = (&message.id, &entry.request_id) {
+            if !processed_hashes.insert(format!("{msg_id}:{req_id}")) {
+                continue;
+            }
+        }
+        let Some(usage) = &message.usage else {
+            continue;
+        };
+        let input = usage.input_tokens.unwrap_or(0);
+        let output = usage.output_tokens.unwrap_or(0);
+        let cache_write = usage.cache_creation_input_tokens.unwrap_or(0);
+        let cache_read = usage.cache_read_input_tokens.unwrap_or(0);
+        if input + output + cache_write + cache_read == 0 {
+            continue;
+        }
+        let Ok(when) = DateTime::parse_from_rfc3339(&entry.timestamp) else {
+            continue;
+        };
+        let model = message
+            .model
+            .clone()
+            .unwrap_or_else(|| "unknown".to_string());
+        let cost = entry
+            .cost_usd
+            .or_else(|| cost_of(&model, input, output, cache_write, cache_read));
+        entries.push(UsageEntry {
+            timestamp: entry.timestamp,
+            date: when.with_timezone(&Local).date_naive(),
+            model,
+            input_tokens: input,
+            output_tokens: output,
+            cache_creation_tokens: cache_write,
+            cache_read_tokens: cache_read,
+            cost: cost.unwrap_or(0.0),
+            priced: cost.is_some(),
+            session_id: entry.session_id.unwrap_or_else(|| file_session.clone()),
+            project_path: actual_project_path
+                .clone()
+                .unwrap_or_else(|| encoded_project_name.to_string()),
+        });
     }
-
     entries
 }
 
-fn get_earliest_timestamp(path: &PathBuf) -> Option<String> {
-    if let Ok(content) = fs::read_to_string(path) {
-        let mut earliest_timestamp: Option<String> = None;
-        for line in content.lines() {
-            if let Ok(json_value) = serde_json::from_str::<serde_json::Value>(line) {
-                if let Some(timestamp_str) = json_value.get("timestamp").and_then(|v| v.as_str()) {
-                    if let Some(current_earliest) = &earliest_timestamp {
-                        if timestamp_str < current_earliest.as_str() {
-                            earliest_timestamp = Some(timestamp_str.to_string());
-                        }
-                    } else {
-                        earliest_timestamp = Some(timestamp_str.to_string());
-                    }
-                }
-            }
-        }
-        return earliest_timestamp;
-    }
-    None
+fn get_earliest_timestamp(path: &Path) -> Option<String> {
+    let content = fs::read_to_string(path).ok()?;
+    content
+        .lines()
+        .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+        .filter_map(|v| v.get("timestamp")?.as_str().map(str::to_string))
+        .min()
 }
 
-fn get_all_usage_entries(claude_path: &PathBuf) -> Vec<UsageEntry> {
+fn get_all_usage_entries(claude_path: &Path) -> Vec<UsageEntry> {
     let mut all_entries = Vec::new();
     let mut processed_hashes = HashSet::new();
     let projects_dir = claude_path.join("projects");
 
     let mut files_to_process: Vec<(PathBuf, String)> = Vec::new();
-
     if let Ok(projects) = fs::read_dir(&projects_dir) {
         for project in projects.flatten() {
             if project.file_type().map(|t| t.is_dir()).unwrap_or(false) {
                 let project_name = project.file_name().to_string_lossy().to_string();
-                let project_path = project.path();
-
-                walkdir::WalkDir::new(&project_path)
+                walkdir::WalkDir::new(project.path())
                     .into_iter()
                     .filter_map(Result::ok)
                     .filter(|e| e.path().extension().and_then(|s| s.to_str()) == Some("jsonl"))
@@ -276,409 +289,274 @@ fn get_all_usage_entries(claude_path: &PathBuf) -> Vec<UsageEntry> {
         }
     }
 
-    // Sort files by their earliest timestamp to ensure chronological processing
-    // and deterministic deduplication.
+    // Oldest transcript first, so deduplication keeps each response's first appearance.
     files_to_process.sort_by_cached_key(|(path, _)| get_earliest_timestamp(path));
-
     for (path, project_name) in files_to_process {
-        let entries = parse_jsonl_file(&path, &project_name, &mut processed_hashes);
-        all_entries.extend(entries);
+        all_entries.extend(parse_jsonl_file(
+            &path,
+            &project_name,
+            &mut processed_hashes,
+        ));
     }
-
-    // Sort by timestamp
-    all_entries.sort_by(|a, b| a.timestamp.cmp(&b.timestamp));
-
     all_entries
 }
 
-pub fn stats(days: Option<u32>) -> Result<UsageStats, String> {
-    let claude_path = paths::claude_dir()?;
-
-    let all_entries = get_all_usage_entries(&claude_path);
-
-    if all_entries.is_empty() {
-        return Ok(UsageStats {
-            total_cost: 0.0,
-            total_tokens: 0,
-            total_input_tokens: 0,
-            total_output_tokens: 0,
-            total_cache_creation_tokens: 0,
-            total_cache_read_tokens: 0,
-            total_sessions: 0,
-            by_model: vec![],
-            by_date: vec![],
-            by_project: vec![],
-        });
-    }
-
-    // Filter by days if specified
-    let filtered_entries = if let Some(days) = days {
-        let cutoff = Local::now().naive_local().date() - chrono::Duration::days(days as i64);
-        all_entries
-            .into_iter()
-            .filter(|e| {
-                if let Ok(dt) = DateTime::parse_from_rfc3339(&e.timestamp) {
-                    dt.naive_local().date() >= cutoff
-                } else {
-                    false
-                }
-            })
-            .collect()
-    } else {
-        all_entries
+/// Usage between two local days (inclusive, `YYYY-MM-DD`); open-ended when omitted.
+pub fn stats(from: Option<String>, to: Option<String>) -> Result<UsageStats, String> {
+    let day = |s: Option<String>| -> Result<Option<NaiveDate>, String> {
+        s.map(|s| {
+            NaiveDate::parse_from_str(&s, "%Y-%m-%d").map_err(|e| format!("Invalid date {s}: {e}"))
+        })
+        .transpose()
     };
+    let (from, to) = (day(from)?, day(to)?);
+    let entries: Vec<UsageEntry> = get_all_usage_entries(&paths::claude_dir()?)
+        .into_iter()
+        .filter(|e| from.is_none_or(|f| e.date >= f) && to.is_none_or(|t| e.date <= t))
+        .collect();
+    Ok(aggregate(&entries))
+}
 
-    // Calculate aggregated stats
-    let mut total_cost = 0.0;
-    let mut total_input_tokens = 0u64;
-    let mut total_output_tokens = 0u64;
-    let mut total_cache_creation_tokens = 0u64;
-    let mut total_cache_read_tokens = 0u64;
+/// The last segment of a Windows or POSIX path.
+fn folder_name(path: &str) -> String {
+    path.trim_end_matches(['/', '\\'])
+        .rsplit(['/', '\\'])
+        .next()
+        .unwrap_or(path)
+        .to_string()
+}
 
-    let mut model_stats: HashMap<String, ModelUsage> = HashMap::new();
-    let mut daily_stats: HashMap<String, DailyUsage> = HashMap::new();
-    let mut project_stats: HashMap<String, ProjectUsage> = HashMap::new();
-
-    for entry in &filtered_entries {
-        // Update totals
-        total_cost += entry.cost;
-        total_input_tokens += entry.input_tokens;
-        total_output_tokens += entry.output_tokens;
-        total_cache_creation_tokens += entry.cache_creation_tokens;
-        total_cache_read_tokens += entry.cache_read_tokens;
-
-        // Update model stats
-        let model_stat = model_stats
-            .entry(entry.model.clone())
-            .or_insert(ModelUsage {
-                model: entry.model.clone(),
-                total_cost: 0.0,
-                total_tokens: 0,
-                input_tokens: 0,
-                output_tokens: 0,
-                cache_creation_tokens: 0,
-                cache_read_tokens: 0,
-                session_count: 0,
-            });
-        model_stat.total_cost += entry.cost;
-        model_stat.input_tokens += entry.input_tokens;
-        model_stat.output_tokens += entry.output_tokens;
-        model_stat.cache_creation_tokens += entry.cache_creation_tokens;
-        model_stat.cache_read_tokens += entry.cache_read_tokens;
-        model_stat.total_tokens = model_stat.input_tokens + model_stat.output_tokens;
-        model_stat.session_count += 1;
-
-        // Update daily stats
-        let date = entry
-            .timestamp
-            .split('T')
-            .next()
-            .unwrap_or(&entry.timestamp)
-            .to_string();
-        let daily_stat = daily_stats.entry(date.clone()).or_insert(DailyUsage {
-            date,
-            total_cost: 0.0,
-            total_tokens: 0,
-            models_used: vec![],
-        });
-        daily_stat.total_cost += entry.cost;
-        daily_stat.total_tokens += entry.input_tokens
-            + entry.output_tokens
-            + entry.cache_creation_tokens
-            + entry.cache_read_tokens;
-        if !daily_stat.models_used.contains(&entry.model) {
-            daily_stat.models_used.push(entry.model.clone());
+fn aggregate(entries: &[UsageEntry]) -> UsageStats {
+    struct Group<'a> {
+        cost: f64,
+        priced: bool,
+        input: u64,
+        output: u64,
+        cache_write: u64,
+        cache_read: u64,
+        sessions: HashSet<&'a str>,
+        models: Vec<String>,
+        last_used: &'a str,
+    }
+    impl<'a> Group<'a> {
+        fn new() -> Self {
+            Group {
+                cost: 0.0,
+                priced: true,
+                input: 0,
+                output: 0,
+                cache_write: 0,
+                cache_read: 0,
+                sessions: HashSet::new(),
+                models: Vec::new(),
+                last_used: "",
+            }
         }
-
-        // Update project stats
-        let project_stat =
-            project_stats
-                .entry(entry.project_path.clone())
-                .or_insert(ProjectUsage {
-                    project_path: entry.project_path.clone(),
-                    project_name: entry
-                        .project_path
-                        .split('/')
-                        .last()
-                        .unwrap_or(&entry.project_path)
-                        .to_string(),
-                    total_cost: 0.0,
-                    total_tokens: 0,
-                    session_count: 0,
-                    last_used: entry.timestamp.clone(),
-                });
-        project_stat.total_cost += entry.cost;
-        project_stat.total_tokens += entry.input_tokens
-            + entry.output_tokens
-            + entry.cache_creation_tokens
-            + entry.cache_read_tokens;
-        project_stat.session_count += 1;
-        if entry.timestamp > project_stat.last_used {
-            project_stat.last_used = entry.timestamp.clone();
+        fn add(&mut self, e: &'a UsageEntry) {
+            self.cost += e.cost;
+            self.priced &= e.priced;
+            self.input += e.input_tokens;
+            self.output += e.output_tokens;
+            self.cache_write += e.cache_creation_tokens;
+            self.cache_read += e.cache_read_tokens;
+            self.sessions.insert(&e.session_id);
+            if !self.models.contains(&e.model) {
+                self.models.push(e.model.clone());
+            }
+            self.last_used = self.last_used.max(&e.timestamp);
+        }
+        fn tokens(&self) -> u64 {
+            self.input + self.output + self.cache_write + self.cache_read
         }
     }
 
-    let total_tokens = total_input_tokens
-        + total_output_tokens
-        + total_cache_creation_tokens
-        + total_cache_read_tokens;
-    let total_sessions = filtered_entries.len() as u64;
+    let mut total = Group::new();
+    let mut models: HashMap<&str, Group> = HashMap::new();
+    let mut days: HashMap<NaiveDate, Group> = HashMap::new();
+    let mut projects: HashMap<&str, Group> = HashMap::new();
+    for e in entries {
+        total.add(e);
+        models.entry(&e.model).or_insert_with(Group::new).add(e);
+        days.entry(e.date).or_insert_with(Group::new).add(e);
+        projects
+            .entry(&e.project_path)
+            .or_insert_with(Group::new)
+            .add(e);
+    }
 
-    // Convert hashmaps to sorted vectors
-    let mut by_model: Vec<ModelUsage> = model_stats.into_values().collect();
-    by_model.sort_by(|a, b| b.total_cost.partial_cmp(&a.total_cost).unwrap());
+    let by_cost = |a: f64, b: f64| b.total_cmp(&a);
+    let mut by_model: Vec<ModelUsage> = models
+        .into_iter()
+        .map(|(model, g)| ModelUsage {
+            model: model.to_string(),
+            total_cost: g.cost,
+            priced: g.priced,
+            total_tokens: g.tokens(),
+            input_tokens: g.input,
+            output_tokens: g.output,
+            cache_creation_tokens: g.cache_write,
+            cache_read_tokens: g.cache_read,
+            session_count: g.sessions.len() as u64,
+        })
+        .collect();
+    by_model.sort_by(|a, b| by_cost(a.total_cost, b.total_cost));
 
-    let mut by_date: Vec<DailyUsage> = daily_stats.into_values().collect();
+    let mut by_date: Vec<DailyUsage> = days
+        .into_iter()
+        .map(|(date, g)| DailyUsage {
+            date: date.format("%Y-%m-%d").to_string(),
+            total_cost: g.cost,
+            total_tokens: g.tokens(),
+            models_used: g.models,
+        })
+        .collect();
     by_date.sort_by(|a, b| b.date.cmp(&a.date));
 
-    let mut by_project: Vec<ProjectUsage> = project_stats.into_values().collect();
-    by_project.sort_by(|a, b| b.total_cost.partial_cmp(&a.total_cost).unwrap());
+    let mut by_project: Vec<ProjectUsage> = projects
+        .into_iter()
+        .map(|(path, g)| ProjectUsage {
+            project_path: path.to_string(),
+            project_name: folder_name(path),
+            total_cost: g.cost,
+            total_tokens: g.tokens(),
+            session_count: g.sessions.len() as u64,
+            last_used: g.last_used.to_string(),
+        })
+        .collect();
+    by_project.sort_by(|a, b| by_cost(a.total_cost, b.total_cost));
 
-    Ok(UsageStats {
-        total_cost,
-        total_tokens,
-        total_input_tokens,
-        total_output_tokens,
-        total_cache_creation_tokens,
-        total_cache_read_tokens,
-        total_sessions,
+    UsageStats {
+        total_cost: total.cost,
+        total_tokens: total.tokens(),
+        total_input_tokens: total.input,
+        total_output_tokens: total.output,
+        total_cache_creation_tokens: total.cache_write,
+        total_cache_read_tokens: total.cache_read,
+        total_sessions: total.sessions.len() as u64,
         by_model,
         by_date,
         by_project,
-    })
+    }
 }
 
-pub fn stats_between(start_date: String, end_date: String) -> Result<UsageStats, String> {
-    let claude_path = paths::claude_dir()?;
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-    let all_entries = get_all_usage_entries(&claude_path);
-
-    // Parse dates
-    let start = NaiveDate::parse_from_str(&start_date, "%Y-%m-%d").or_else(|_| {
-        // Try parsing ISO datetime format
-        DateTime::parse_from_rfc3339(&start_date)
-            .map(|dt| dt.naive_local().date())
-            .map_err(|e| format!("Invalid start date: {}", e))
-    })?;
-    let end = NaiveDate::parse_from_str(&end_date, "%Y-%m-%d").or_else(|_| {
-        // Try parsing ISO datetime format
-        DateTime::parse_from_rfc3339(&end_date)
-            .map(|dt| dt.naive_local().date())
-            .map_err(|e| format!("Invalid end date: {}", e))
-    })?;
-
-    // Filter entries by date range
-    let filtered_entries: Vec<_> = all_entries
-        .into_iter()
-        .filter(|e| {
-            if let Ok(dt) = DateTime::parse_from_rfc3339(&e.timestamp) {
-                let date = dt.naive_local().date();
-                date >= start && date <= end
-            } else {
-                false
-            }
-        })
-        .collect();
-
-    if filtered_entries.is_empty() {
-        return Ok(UsageStats {
-            total_cost: 0.0,
-            total_tokens: 0,
-            total_input_tokens: 0,
-            total_output_tokens: 0,
-            total_cache_creation_tokens: 0,
-            total_cache_read_tokens: 0,
-            total_sessions: 0,
-            by_model: vec![],
-            by_date: vec![],
-            by_project: vec![],
-        });
+    fn close(a: f64, b: f64) -> bool {
+        (a - b).abs() < 1e-9
     }
 
-    // Calculate aggregated stats (same logic as get_usage_stats)
-    let mut total_cost = 0.0;
-    let mut total_input_tokens = 0u64;
-    let mut total_output_tokens = 0u64;
-    let mut total_cache_creation_tokens = 0u64;
-    let mut total_cache_read_tokens = 0u64;
+    #[test]
+    fn prices_current_and_older_models() {
+        let million = 1_000_000;
+        // Opus 5.5: $4 in, $20 out.
+        assert!(close(
+            cost_of("claude-opus-5-5", million, million, 0, 0).unwrap(),
+            24.0
+        ));
+        // Dated ids of older models.
+        assert!(close(
+            cost_of("claude-opus-4-1-20250805", million, 0, 0, 0).unwrap(),
+            15.0
+        ));
+        assert!(close(
+            cost_of("claude-opus-4-5-20251101", million, 0, 0, 0).unwrap(),
+            5.0
+        ));
+        assert!(close(
+            cost_of("claude-opus-4-20250514", million, 0, 0, 0).unwrap(),
+            15.0
+        ));
+        assert!(close(
+            cost_of("claude-sonnet-4-5-20250929", 0, million, 0, 0).unwrap(),
+            15.0
+        ));
+        // Cache writes and reads at their own rates (Sonnet 5.5: $2.50 and $0.10).
+        assert!(close(
+            cost_of("claude-sonnet-5-5", 0, 0, million, million).unwrap(),
+            2.6
+        ));
+        // A context-window suffix doesn't hide the model.
+        assert!(close(
+            cost_of("claude-opus-5-5[1m]", million, 0, 0, 0).unwrap(),
+            4.0
+        ));
+    }
 
-    let mut model_stats: HashMap<String, ModelUsage> = HashMap::new();
-    let mut daily_stats: HashMap<String, DailyUsage> = HashMap::new();
-    let mut project_stats: HashMap<String, ProjectUsage> = HashMap::new();
+    #[test]
+    fn haiku_5_5_costs_more_past_100k_prompt_tokens() {
+        assert!(close(
+            cost_of("claude-haiku-5-5", 100_000, 0, 0, 0).unwrap(),
+            0.01
+        ));
+        assert!(close(
+            cost_of("claude-haiku-5-5", 50_000, 0, 0, 60_000).unwrap(),
+            0.025 + 0.003
+        ));
+    }
 
-    for entry in &filtered_entries {
-        // Update totals
-        total_cost += entry.cost;
-        total_input_tokens += entry.input_tokens;
-        total_output_tokens += entry.output_tokens;
-        total_cache_creation_tokens += entry.cache_creation_tokens;
-        total_cache_read_tokens += entry.cache_read_tokens;
+    #[test]
+    fn matches_whole_segments_only() {
+        assert_eq!(
+            price_for("claude-fable-5-20260101", 0),
+            price_for("claude-fable-5", 0)
+        );
+        assert_ne!(
+            price_for("claude-fable-5-2", 0),
+            price_for("claude-fable-5", 0)
+        );
+        assert!(price_for("claude-3-5-sonnet-20241022", 0).is_none());
+        assert!(price_for("<synthetic>", 0).is_none());
+    }
 
-        // Update model stats
-        let model_stat = model_stats
-            .entry(entry.model.clone())
-            .or_insert(ModelUsage {
-                model: entry.model.clone(),
-                total_cost: 0.0,
-                total_tokens: 0,
-                input_tokens: 0,
-                output_tokens: 0,
-                cache_creation_tokens: 0,
-                cache_read_tokens: 0,
-                session_count: 0,
-            });
-        model_stat.total_cost += entry.cost;
-        model_stat.input_tokens += entry.input_tokens;
-        model_stat.output_tokens += entry.output_tokens;
-        model_stat.cache_creation_tokens += entry.cache_creation_tokens;
-        model_stat.cache_read_tokens += entry.cache_read_tokens;
-        model_stat.total_tokens = model_stat.input_tokens + model_stat.output_tokens;
-        model_stat.session_count += 1;
-
-        // Update daily stats
-        let date = entry
-            .timestamp
-            .split('T')
-            .next()
-            .unwrap_or(&entry.timestamp)
-            .to_string();
-        let daily_stat = daily_stats.entry(date.clone()).or_insert(DailyUsage {
-            date,
-            total_cost: 0.0,
-            total_tokens: 0,
-            models_used: vec![],
-        });
-        daily_stat.total_cost += entry.cost;
-        daily_stat.total_tokens += entry.input_tokens
-            + entry.output_tokens
-            + entry.cache_creation_tokens
-            + entry.cache_read_tokens;
-        if !daily_stat.models_used.contains(&entry.model) {
-            daily_stat.models_used.push(entry.model.clone());
-        }
-
-        // Update project stats
-        let project_stat =
-            project_stats
-                .entry(entry.project_path.clone())
-                .or_insert(ProjectUsage {
-                    project_path: entry.project_path.clone(),
-                    project_name: entry
-                        .project_path
-                        .split('/')
-                        .last()
-                        .unwrap_or(&entry.project_path)
-                        .to_string(),
-                    total_cost: 0.0,
-                    total_tokens: 0,
-                    session_count: 0,
-                    last_used: entry.timestamp.clone(),
-                });
-        project_stat.total_cost += entry.cost;
-        project_stat.total_tokens += entry.input_tokens
-            + entry.output_tokens
-            + entry.cache_creation_tokens
-            + entry.cache_read_tokens;
-        project_stat.session_count += 1;
-        if entry.timestamp > project_stat.last_used {
-            project_stat.last_used = entry.timestamp.clone();
+    fn entry(session: &str, project: &str, model: &str, day: u32, cost: Option<f64>) -> UsageEntry {
+        UsageEntry {
+            timestamp: format!("2026-12-{day:02}T10:00:00Z"),
+            date: NaiveDate::from_ymd_opt(2026, 12, day).unwrap(),
+            model: model.into(),
+            input_tokens: 10,
+            output_tokens: 5,
+            cache_creation_tokens: 2,
+            cache_read_tokens: 3,
+            cost: cost.unwrap_or(0.0),
+            priced: cost.is_some(),
+            session_id: session.into(),
+            project_path: project.into(),
         }
     }
 
-    let total_tokens = total_input_tokens
-        + total_output_tokens
-        + total_cache_creation_tokens
-        + total_cache_read_tokens;
-    let total_sessions = filtered_entries.len() as u64;
+    #[test]
+    fn counts_sessions_not_responses() {
+        let entries = [
+            entry("s1", r"C:\dev\app", "claude-opus-5-5", 1, Some(1.0)),
+            entry("s1", r"C:\dev\app", "claude-opus-5-5", 1, Some(2.0)),
+            entry("s2", r"C:\dev\app", "claude-opus-5-5", 2, Some(4.0)),
+            entry("s3", "/home/me/other", "mystery-model", 2, None),
+        ];
+        let stats = aggregate(&entries);
+        assert_eq!(stats.total_sessions, 3);
+        assert!(close(stats.total_cost, 7.0));
+        assert_eq!(stats.total_tokens, 80);
 
-    // Convert hashmaps to sorted vectors
-    let mut by_model: Vec<ModelUsage> = model_stats.into_values().collect();
-    by_model.sort_by(|a, b| b.total_cost.partial_cmp(&a.total_cost).unwrap());
+        let opus = &stats.by_model[0];
+        assert_eq!(
+            (opus.model.as_str(), opus.session_count, opus.priced),
+            ("claude-opus-5-5", 2, true)
+        );
+        assert_eq!(opus.total_tokens, 60, "model tokens include the cache");
+        assert!(!stats.by_model[1].priced);
 
-    let mut by_date: Vec<DailyUsage> = daily_stats.into_values().collect();
-    by_date.sort_by(|a, b| b.date.cmp(&a.date));
+        let app = &stats.by_project[0];
+        assert_eq!((app.project_name.as_str(), app.session_count), ("app", 2));
+        assert_eq!(app.last_used, "2026-12-02T10:00:00Z");
+        assert_eq!(stats.by_project[1].project_name, "other");
 
-    let mut by_project: Vec<ProjectUsage> = project_stats.into_values().collect();
-    by_project.sort_by(|a, b| b.total_cost.partial_cmp(&a.total_cost).unwrap());
-
-    Ok(UsageStats {
-        total_cost,
-        total_tokens,
-        total_input_tokens,
-        total_output_tokens,
-        total_cache_creation_tokens,
-        total_cache_read_tokens,
-        total_sessions,
-        by_model,
-        by_date,
-        by_project,
-    })
-}
-
-pub fn by_project(
-    since: Option<String>,
-    until: Option<String>,
-    order: Option<String>,
-) -> Result<Vec<ProjectUsage>, String> {
-    let claude_path = paths::claude_dir()?;
-
-    let all_entries = get_all_usage_entries(&claude_path);
-
-    let since_date = since.and_then(|s| NaiveDate::parse_from_str(&s, "%Y%m%d").ok());
-    let until_date = until.and_then(|s| NaiveDate::parse_from_str(&s, "%Y%m%d").ok());
-
-    let filtered_entries: Vec<_> = all_entries
-        .into_iter()
-        .filter(|e| {
-            if let Ok(dt) = DateTime::parse_from_rfc3339(&e.timestamp) {
-                let date = dt.date_naive();
-                let is_after_since = since_date.map_or(true, |s| date >= s);
-                let is_before_until = until_date.map_or(true, |u| date <= u);
-                is_after_since && is_before_until
-            } else {
-                false
-            }
-        })
-        .collect();
-
-    let mut session_stats: HashMap<String, ProjectUsage> = HashMap::new();
-    for entry in &filtered_entries {
-        let session_key = format!("{}/{}", entry.project_path, entry.session_id);
-        let project_stat = session_stats
-            .entry(session_key)
-            .or_insert_with(|| ProjectUsage {
-                project_path: entry.project_path.clone(),
-                project_name: entry.session_id.clone(), // Using session_id as project_name for session view
-                total_cost: 0.0,
-                total_tokens: 0,
-                session_count: 0, // In this context, this will count entries per session
-                last_used: " ".to_string(),
-            });
-
-        project_stat.total_cost += entry.cost;
-        project_stat.total_tokens += entry.input_tokens
-            + entry.output_tokens
-            + entry.cache_creation_tokens
-            + entry.cache_read_tokens;
-        project_stat.session_count += 1;
-        if entry.timestamp > project_stat.last_used {
-            project_stat.last_used = entry.timestamp.clone();
-        }
+        let days: Vec<_> = stats
+            .by_date
+            .iter()
+            .map(|d| (d.date.as_str(), d.total_cost))
+            .collect();
+        assert_eq!(days, [("2026-12-02", 4.0), ("2026-12-01", 3.0)]);
     }
-
-    let mut by_session: Vec<ProjectUsage> = session_stats.into_values().collect();
-
-    // Sort by last_used date
-    if let Some(order_str) = order {
-        if order_str == "asc" {
-            by_session.sort_by(|a, b| a.last_used.cmp(&b.last_used));
-        } else {
-            by_session.sort_by(|a, b| b.last_used.cmp(&a.last_used));
-        }
-    } else {
-        // Default to descending
-        by_session.sort_by(|a, b| b.last_used.cmp(&a.last_used));
-    }
-
-    Ok(by_session)
 }

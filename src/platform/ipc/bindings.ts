@@ -88,12 +88,8 @@ export const commands = {
 	exportAgentToFile: (id: number, filePath: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("export_agent_to_file", { id, filePath }, options),
 	/** Import agent from file */
 	importAgentFromFile: (filePath: string, options?: InvokeOptions) => __TAURI_INVOKE<Agent>("import_agent_from_file", { filePath }, options),
-	/** Usage totals for the last `days` days (all time when omitted) */
-	getUsageStats: (days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<UsageStats>("get_usage_stats", { days }, options),
-	/** Usage totals between two dates */
-	getUsageByDateRange: (startDate: string, endDate: string, options?: InvokeOptions) => __TAURI_INVOKE<UsageStats>("get_usage_by_date_range", { startDate, endDate }, options),
-	/** Usage per project, optionally limited to a date range and ordered */
-	getSessionStats: (since: string | null, until: string | null, order: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ProjectUsage[]>("get_session_stats", { since, until, order }, options),
+	/** Usage between two local days (inclusive, `YYYY-MM-DD`); all time when both are omitted. */
+	usageStats: (from: string | null, to: string | null, options?: InvokeOptions) => __TAURI_INVOKE<UsageStats>("usage_stats", { from, to }, options),
 	/** Adds a server with `claude mcp add`. */
 	mcpAdd: (server: NewServer, projectPath: string | null, options?: InvokeOptions) => __TAURI_INVOKE<string>("mcp_add", { server, projectPath }, options),
 	/** The servers Claude Code uses in `project_path` (or your user servers alone). */
@@ -312,6 +308,7 @@ export type ColumnInfo = {
 };
 
 export type DailyUsage = {
+	/**  The local day, `YYYY-MM-DD`. */
 	date: string,
 	total_cost: number | null,
 	total_tokens: number,
@@ -371,6 +368,8 @@ export type McpServer = {
 export type ModelUsage = {
 	model: string,
 	total_cost: number | null,
+	/**  False when noir has no price for the model, so its cost isn't known. */
+	priced: boolean,
 	total_tokens: number,
 	input_tokens: number,
 	output_tokens: number,
@@ -548,9 +547,13 @@ export type UsageStats = {
 	total_output_tokens: number,
 	total_cache_creation_tokens: number,
 	total_cache_read_tokens: number,
+	/**  Distinct sessions with usage in the range. */
 	total_sessions: number,
+	/**  Most expensive first. */
 	by_model: ModelUsage[],
+	/**  Newest day first. */
 	by_date: DailyUsage[],
+	/**  Most expensive first. */
 	by_project: ProjectUsage[],
 };
 

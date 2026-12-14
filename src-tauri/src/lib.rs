@@ -39,7 +39,7 @@ use commands::storage::{
     storage_read_table, storage_reset_database, storage_update_row,
 };
 use commands::terminal::{terminal_close, terminal_create, terminal_resize, terminal_write};
-use commands::usage::{get_session_stats, get_usage_by_date_range, get_usage_stats};
+use commands::usage::usage_stats;
 
 pub fn run() {
     env_logger::init();
@@ -102,9 +102,7 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             export_agent_to_file,
             import_agent_from_file,
             // Usage & Analytics
-            get_usage_stats,
-            get_usage_by_date_range,
-            get_session_stats,
+            usage_stats,
             // MCP (Model Context Protocol)
             mcp_add,
             mcp_list,

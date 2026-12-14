@@ -156,7 +156,17 @@ before you start, so you can diff it afterwards.
 - [ ] Import from a JSON file with an `mcpServers` map adds each server, and says which failed and why.
 - [ ] Import from Claude Desktop without it installed says it wasn't found.
 
-## Usage, Saved agents
+## Usage & cost
+
+- [ ] Costs show for current models (Opus 5.5, Opus 4.8, …), not $0.00.
+- [ ] Last 7 days, Last 30 days and All time each change the numbers; the old numbers stay (dimmed) while
+      the next range loads.
+- [ ] Sessions counts sessions (a handful), not API responses (thousands).
+- [ ] Projects show their folder name (`noir`, `demo-app`), with the full path on hover.
+- [ ] The day bars match your local days: work late in the evening lands on that day, not the next.
+- [ ] A long page scrolls.
+
+## Saved agents
 
 - [ ] Each lists its items.
 - [ ] Create, edit and delete work where the view offers them.

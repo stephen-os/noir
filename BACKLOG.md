@@ -287,6 +287,15 @@ accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw
     server (`claude mcp get` exits 0 either way; Test now shows its status and issue); remove asks first and
     names its scope; results no longer show as error toasts; environment values aren't shown. New
     `shared/components/KeyValueEditor`. Backend logic in `domain/mcp`, blocking adapters in `commands/mcp`.
+  - ✅ Step 8: Usage view. `features/usage` replaces the 770-line `UsageDashboard`: one scrolling page (totals,
+    a daily chart, by model, by project) with a range picker, a query keyed by range (A19; it replaces the
+    module-level cache), and a tested model (local-day ranges, model names like "Opus 4.5", no division by
+    zero). The "By Session" tab is gone: it was By Project again, keyed by session id. Backend: one
+    `usage_stats(from, to)` command over one tested aggregation, replacing three commands with two copies
+    of it. Fixed on the way: a price table for every model on the pricing page (it priced only Opus 4 and
+    Sonnet 4, so Opus 5.5 and everything else cost $0), including cache rates and Haiku 5.5's long-prompt
+    tier, with a model without a price shown as such; "sessions" counted API responses; days were UTC but
+    ranges local; project names kept the whole Windows path.
 The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded into pass 3.
 
 ### 13. Fix the serious defects the architecture survey found (D11) — ✅ done

@@ -139,47 +139,6 @@ export interface AgentRunWithMetrics {
   output?: string; // Real-time JSONL content
 }
 
-// Usage Dashboard types
-export interface ModelUsage {
-  model: string;
-  total_cost: number;
-  total_tokens: number;
-  input_tokens: number;
-  output_tokens: number;
-  cache_creation_tokens: number;
-  cache_read_tokens: number;
-  session_count: number;
-}
-
-export interface DailyUsage {
-  date: string;
-  total_cost: number;
-  total_tokens: number;
-  models_used: string[];
-}
-
-export interface ProjectUsage {
-  project_path: string;
-  project_name: string;
-  total_cost: number;
-  total_tokens: number;
-  session_count: number;
-  last_used: string;
-}
-
-export interface UsageStats {
-  total_cost: number;
-  total_tokens: number;
-  total_input_tokens: number;
-  total_output_tokens: number;
-  total_cache_creation_tokens: number;
-  total_cache_read_tokens: number;
-  total_sessions: number;
-  by_model: ModelUsage[];
-  by_date: DailyUsage[];
-  by_project: ProjectUsage[];
-}
-
 /**
  * Represents a custom slash command
  */
@@ -522,58 +481,6 @@ export const api = {
    */
   async searchFiles(basePath: string, query: string): Promise<FileEntry[]> {
     return apiCall("search_files", { basePath, query });
-  },
-
-  /**
-   * Gets overall usage statistics
-   * @returns Promise resolving to usage statistics
-   */
-  async getUsageStats(): Promise<UsageStats> {
-    try {
-      return await apiCall<UsageStats>("get_usage_stats");
-    } catch (error) {
-      console.error("Failed to get usage stats:", error);
-      throw error;
-    }
-  },
-
-  /**
-   * Gets usage statistics filtered by date range
-   * @param startDate - Start date (ISO format)
-   * @param endDate - End date (ISO format)
-   * @returns Promise resolving to usage statistics
-   */
-  async getUsageByDateRange(startDate: string, endDate: string): Promise<UsageStats> {
-    try {
-      return await apiCall<UsageStats>("get_usage_by_date_range", { startDate, endDate });
-    } catch (error) {
-      console.error("Failed to get usage by date range:", error);
-      throw error;
-    }
-  },
-
-  /**
-   * Gets usage statistics grouped by session
-   * @param since - Optional start date (YYYYMMDD)
-   * @param until - Optional end date (YYYYMMDD)
-   * @param order - Optional sort order ('asc' or 'desc')
-   * @returns Promise resolving to an array of session usage data
-   */
-  async getSessionStats(
-    since?: string,
-    until?: string,
-    order?: "asc" | "desc",
-  ): Promise<ProjectUsage[]> {
-    try {
-      return await apiCall<ProjectUsage[]>("get_session_stats", {
-        since,
-        until,
-        order,
-      });
-    } catch (error) {
-      console.error("Failed to get session stats:", error);
-      throw error;
-    }
   },
 
   /**

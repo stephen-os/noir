@@ -1,7 +1,17 @@
-import { UsageDashboard } from "@/components/UsageDashboard";
-import { go } from "@/shared/navigation";
+import { useState } from "react";
+import { RangePicker, UsageReport, type Range } from "@/features/usage";
+import { ViewLayout } from "@/shared/components/ViewLayout";
 
-/** Token usage and cost. */
+/** Token use and cost, from Claude Code's transcripts. */
 export function UsageView() {
-  return <UsageDashboard onBack={() => go("code")} />;
+  const [range, setRange] = useState<Range>("7d");
+  return (
+    <ViewLayout
+      title="Usage & cost"
+      description="Estimated at API list prices; a subscription doesn't bill per token."
+      actions={<RangePicker range={range} onChange={setRange} />}
+    >
+      <UsageReport range={range} />
+    </ViewLayout>
+  );
 }
