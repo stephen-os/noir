@@ -354,7 +354,8 @@ The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded int
 ---
 
 ## Known rough edges (reference)
-- Card-level amber needs hooks installed **globally** via the Dashboard toggle; `claude -p` doesn't fire `Notification` so needs an interactive permission prompt to light up.
+- A card's needs-you (amber) and your-turn (blue) highlights need noir's status hooks installed: Hooks › noir's
+  hooks › Install. They're installed in the user scope, so they cover every project.
 - Tray "badge" is currently a hover tooltip, not a painted icon number.
 - Agent card = shell auto-running `claude`; exiting claude leaves a PowerShell prompt (by design).
 - noir derives opcode (AGPL-3.0) — fine for personal use; matters only if distributed.
