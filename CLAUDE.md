@@ -29,9 +29,10 @@ npm install
 npm run build        # tsc + vite build into dist/ — REQUIRED before tauri dev
 npm run tauri dev    # runs the app; loads the *built* dist/ (no devUrl, no HMR)
 npm run tauri build  # NSIS installer -> src-tauri/target/release/bundle/nsis/
-npm run check        # tsc + eslint + vitest + cargo check + cargo test: run before committing
+npm run check        # tsc + eslint + knip + vitest + cargo check + cargo test: run before committing
 npm test             # Vitest unit tests (*.test.ts next to the code)
 npm run lint         # ESLint; encodes the architecture rules (see eslint.config.js)
+npm run knip         # unused files, exports and dependencies: delete them
 npm run format       # Prettier (frontend); `cargo fmt` in src-tauri for Rust
 cd src-tauri; cargo test   # Rust unit tests only
 ```
