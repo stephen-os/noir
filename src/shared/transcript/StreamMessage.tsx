@@ -3,11 +3,8 @@ import { User, Bot, AlertCircle, CheckCircle2 } from "lucide-react";
 import { ErrorBoundary } from "@/shared/components/ErrorBoundary";
 import { Card, CardContent } from "@/shared/ui/card";
 import { cn } from "@/shared/lib/utils";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
-import { useSyntaxTheme } from "@/shared/theme";
 import type { ClaudeStreamMessage } from "./types";
+import { Markdown } from "./Markdown";
 import { toolResultText, type TranscriptIndex } from "./model";
 import { ToolCall, widgetShowsResult } from "./toolWidgets";
 import {
@@ -38,8 +35,6 @@ const StreamMessageComponent: React.FC<StreamMessageProps> = ({
   className,
   transcript,
 }) => {
-  const syntaxTheme = useSyntaxTheme();
-
   // Skip rendering for meta messages that don't have meaningful content
   if (message.isMeta && !message.leafUuid && !message.summary) {
     return null;
@@ -86,34 +81,7 @@ const StreamMessageComponent: React.FC<StreamMessageProps> = ({
                         : content.text?.text || JSON.stringify(content.text || content);
 
                     renderedSomething = true;
-                    return (
-                      <div key={idx} className="prose prose-sm dark:prose-invert max-w-none">
-                        <ReactMarkdown
-                          remarkPlugins={[remarkGfm]}
-                          components={{
-                            code({ node, inline, className, children, ...props }: any) {
-                              const match = /language-(\w+)/.exec(className || "");
-                              return !inline && match ? (
-                                <SyntaxHighlighter
-                                  style={syntaxTheme}
-                                  language={match[1]}
-                                  PreTag="div"
-                                  {...props}
-                                >
-                                  {String(children).replace(/\n$/, "")}
-                                </SyntaxHighlighter>
-                              ) : (
-                                <code className={className} {...props}>
-                                  {children}
-                                </code>
-                              );
-                            },
-                          }}
-                        >
-                          {textContent}
-                        </ReactMarkdown>
-                      </div>
-                    );
+                    return <Markdown key={idx} text={textContent} />;
                   }
 
                   // Thinking content - render with ThinkingWidget
@@ -444,34 +412,7 @@ const StreamMessageComponent: React.FC<StreamMessageProps> = ({
                 {isError ? "Execution Failed" : "Execution Complete"}
               </h4>
 
-              {message.result && (
-                <div className="prose prose-sm dark:prose-invert max-w-none">
-                  <ReactMarkdown
-                    remarkPlugins={[remarkGfm]}
-                    components={{
-                      code({ node, inline, className, children, ...props }: any) {
-                        const match = /language-(\w+)/.exec(className || "");
-                        return !inline && match ? (
-                          <SyntaxHighlighter
-                            style={syntaxTheme}
-                            language={match[1]}
-                            PreTag="div"
-                            {...props}
-                          >
-                            {String(children).replace(/\n$/, "")}
-                          </SyntaxHighlighter>
-                        ) : (
-                          <code className={className} {...props}>
-                            {children}
-                          </code>
-                        );
-                      },
-                    }}
-                  >
-                    {message.result}
-                  </ReactMarkdown>
-                </div>
-              )}
+              {message.result && <Markdown text={message.result} />}
 
               {message.error && <div className="text-sm text-destructive">{message.error}</div>}
 
