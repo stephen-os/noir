@@ -135,76 +135,6 @@ const SelectSeparator = React.forwardRef<
 ));
 SelectSeparator.displayName = SelectPrimitive.Separator.displayName;
 
-// Legacy interface for backward compatibility
-export interface SelectOption {
-  value: string;
-  label: string;
-}
-
-export interface SelectProps {
-  /**
-   * The current value
-   */
-  value: string;
-  /**
-   * Callback when value changes
-   */
-  onValueChange: (value: string) => void;
-  /**
-   * Available options
-   */
-  options: SelectOption[];
-  /**
-   * Placeholder text
-   */
-  placeholder?: string;
-  /**
-   * Whether the select is disabled
-   */
-  disabled?: boolean;
-  /**
-   * Additional CSS classes
-   */
-  className?: string;
-}
-
-/**
- * Simple select dropdown component
- *
- * @example
- * <Select
- *   value={selected}
- *   onValueChange={setSelected}
- *   options={[
- *     { value: "option1", label: "Option 1" },
- *     { value: "option2", label: "Option 2" }
- *   ]}
- * />
- */
-const SimpleSelect: React.FC<SelectProps> = ({
-  value,
-  onValueChange,
-  options,
-  placeholder = "Select an option",
-  disabled = false,
-  className,
-}) => {
-  return (
-    <Select value={value} onValueChange={onValueChange} disabled={disabled}>
-      <SelectTrigger className={className}>
-        <SelectValue placeholder={placeholder} />
-      </SelectTrigger>
-      <SelectContent>
-        {options.map((option) => (
-          <SelectItem key={option.value} value={option.value}>
-            {option.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-};
-
 export {
   Select,
   SelectGroup,
@@ -216,5 +146,4 @@ export {
   SelectSeparator,
   SelectScrollUpButton,
   SelectScrollDownButton,
-  SimpleSelect as SelectComponent,
 };

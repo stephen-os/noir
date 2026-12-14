@@ -1,4 +1,3 @@
-export { StreamMessage } from "./StreamMessage";
 export {
   addToIndex,
   indexTranscript,
