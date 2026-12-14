@@ -76,6 +76,12 @@ pub(crate) fn write_atomically(path: &Path, text: &str) -> Result<(), AppError> 
         fs::copy(path, sibling(path, ".noir-bak"))
             .map_err(|e| AppError::io(format!("Couldn't back up {}", path.display()), e))?;
     }
+    replace(path, text)
+}
+
+/// Replaces a file's contents in one step (a temp file renamed over it), so
+/// nothing reading it, like a running Claude Code, ever sees it half-written.
+pub(crate) fn replace(path: &Path, text: &str) -> Result<(), AppError> {
     let tmp = sibling(path, ".noir-tmp");
     fs::write(&tmp, text)
         .map_err(|e| AppError::io(format!("Couldn't write {}", tmp.display()), e))?;

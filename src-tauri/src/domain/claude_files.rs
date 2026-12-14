@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::infra::paths;
+use crate::infra::{paths, settings_file};
 
 /// Represents a file or directory entry
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
@@ -42,7 +42,7 @@ fn read_in(root: &Path, path: &str) -> Result<String, String> {
 
 fn write_in(root: &Path, path: &str, content: &str) -> Result<(), String> {
     let file = file_inside(root, path)?;
-    fs::write(&file, content).map_err(|e| format!("Could not save {path}: {e}"))
+    settings_file::replace(&file, content).map_err(|e| format!("Could not save {path}: {e}"))
 }
 
 /// `path` resolved (`..` and links followed) if it's an existing file under
@@ -276,6 +276,8 @@ mod tests {
         assert_eq!(read_in(&root, &file).unwrap(), "# rules");
         write_in(&root, &file, "# new").unwrap();
         assert_eq!(read_in(&root, &file).unwrap(), "# new");
+        // Replaced in one step, leaving nothing beside it.
+        assert_eq!(fs::read_dir(&root).unwrap().count(), 1);
     }
 
     #[test]
