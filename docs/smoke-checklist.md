@@ -55,8 +55,9 @@ before you start, so you can diff it afterwards.
 - [ ] Needs you / your turn. Setup: in Hooks, turn on noir's status hooks, then open an agent card in
       demo-app (the seed script gives demo-app a permission rule for this test).
   - [ ] Permission: tell the card "Run `echo noir-needs-you`". When Claude asks permission, the card
-        turns amber ("needs you"), with a desktop notification and the tray badge. Approve it: the amber
-        and the badge clear within seconds (green while it works, blue once it finishes).
+        turns amber ("needs you"), with a desktop notification and the tray badge (an amber dot with
+        the number waiting, 1–9 or 9+). Approve it: the amber and the badge clear within seconds
+        (green while it works, blue once it finishes).
   - [ ] Question: tell it "Use your question tool to ask me which colour I prefer." When the choices
         appear, the card turns amber. Pick one: the amber clears the same way.
   - [ ] Your turn: tell it "Say hi and stop." When it finishes, the card shows a blue dot and "your

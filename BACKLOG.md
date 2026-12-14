@@ -352,11 +352,14 @@ The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded int
   list, and "Built-in names" goes back to it. `nextAgentName` keeps its rule (the first free name, repeating
   once all are taken). Cards already open keep their names.
 
+### 15. Tray badge shows how many agents need you — ✅ done
+- ✅ The tray icon's amber dot now carries the count: 1–9, then "9+", drawn with a 3×5 pixel font scaled to
+  the dot (`paint_badge` in `commands/status.rs`, tested). The tooltip still spells it out.
+
 ---
 
 ## Known rough edges (reference)
 - A card's needs-you (amber) and your-turn (blue) highlights need noir's status hooks installed: Hooks › noir's
   hooks › Install. They're installed in the user scope, so they cover every project.
-- Tray "badge" is currently a hover tooltip, not a painted icon number.
 - Agent card = shell auto-running `claude`; exiting claude leaves a PowerShell prompt (by design).
 - noir derives opcode (AGPL-3.0) — fine for personal use; matters only if distributed.
