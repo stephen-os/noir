@@ -3,13 +3,13 @@ import { ArrowLeft, FolderOpen, Loader2, Play, Settings2, Square } from "lucide-
 import type { Agent } from "@/platform/ipc";
 import { pickFolder } from "@/platform/window";
 import { ConfirmDialog, type Confirmation } from "@/shared/components/ConfirmDialog";
+import { Field } from "@/shared/components/Field";
 import { Section } from "@/shared/components/Section";
 import { ViewLayout } from "@/shared/components/ViewLayout";
 import { TranscriptRows } from "@/shared/transcript";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
-import { Label } from "@/shared/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { AgentIcon } from "../components/AgentIcon";
 import { MODELS, STATUS_LABELS, formatDuration, runAsMarkdown } from "../model";
@@ -106,8 +106,7 @@ export function RunView({
       }
     >
       <Section title="Run">
-        <div className="space-y-2">
-          <Label>Folder</Label>
+        <Field label="Folder">
           <div className="flex items-center gap-2">
             <Input
               readOnly
@@ -135,10 +134,9 @@ export function RunView({
               </Button>
             )}
           </div>
-        </div>
+        </Field>
         <div className="flex items-end gap-2">
-          <div className="flex-1 space-y-2">
-            <Label htmlFor="run-task">Task</Label>
+          <Field label="Task" htmlFor="run-task" className="flex-1">
             <Input
               id="run-task"
               placeholder="What should the agent do?"
@@ -149,9 +147,8 @@ export function RunView({
                 if (e.key === "Enter" && !e.nativeEvent.isComposing && canRun) start();
               }}
             />
-          </div>
-          <div className="w-36 space-y-2">
-            <Label>Model</Label>
+          </Field>
+          <Field label="Model" className="w-36">
             <Select value={model} onValueChange={setModel} disabled={run.running}>
               <SelectTrigger>
                 <SelectValue />
@@ -164,7 +161,7 @@ export function RunView({
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Field>
           {run.running ? (
             <Button
               variant="destructive"

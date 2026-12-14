@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Code, FolderOpen, Globe } from "lucide-react";
 import type { SlashCommand } from "@/platform/ipc";
+import { Field } from "@/shared/components/Field";
 import { InlineError } from "@/shared/components/InlineError";
 import { SaveButton } from "@/shared/components/SaveButton";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
-import { Label } from "@/shared/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { Textarea } from "@/shared/ui/textarea";
 import { useSaveCommand } from "../commands.queries";
@@ -53,8 +53,10 @@ export function CommandEditor({
         </DialogHeader>
 
         <div className="space-y-4 py-4">
-          <div className="space-y-2">
-            <Label>Scope</Label>
+          <Field
+            label="Scope"
+            hint={form.scope === "user" ? "Available in every project." : `Only in ${projectPath}.`}
+          >
             <Select value={form.scope} onValueChange={(scope: Scope) => set({ scope })}>
               <SelectTrigger>
                 <SelectValue />
@@ -74,55 +76,51 @@ export function CommandEditor({
                 </SelectItem>
               </SelectContent>
             </Select>
-            <p className="text-xs text-muted-foreground">
-              {form.scope === "user" ? "Available in every project." : `Only in ${projectPath}.`}
-            </p>
-          </div>
+          </Field>
 
           <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Name</Label>
+            <Field label="Name">
               <Input
                 placeholder="e.g. review, fix-issue"
                 value={form.name}
                 onChange={(e) => set({ name: e.target.value })}
               />
-            </div>
-            <div className="space-y-2">
-              <Label>Namespace (optional)</Label>
+            </Field>
+            <Field label="Namespace (optional)">
               <Input
                 placeholder="e.g. frontend, git:review"
                 value={form.namespace}
                 onChange={(e) => set({ namespace: e.target.value })}
               />
-            </div>
+            </Field>
           </div>
 
-          <div className="space-y-2">
-            <Label>Description (optional)</Label>
+          <Field label="Description (optional)">
             <Input
               placeholder="What this command does"
               value={form.description}
               onChange={(e) => set({ description: e.target.value })}
             />
-          </div>
+          </Field>
 
-          <div className="space-y-2">
-            <Label>Prompt</Label>
+          <Field
+            label="Prompt"
+            hint={
+              <>
+                Use <code>$ARGUMENTS</code> for your input, <code>@filename</code> for files, and{" "}
+                <code>!`command`</code> for shell commands.
+              </>
+            }
+          >
             <Textarea
               placeholder="The prompt Claude receives. Use $ARGUMENTS for what you type after the command."
               value={form.content}
               onChange={(e) => set({ content: e.target.value })}
               className="min-h-[150px] font-mono text-sm"
             />
-            <p className="text-xs text-muted-foreground">
-              Use <code>$ARGUMENTS</code> for your input, <code>@filename</code> for files, and{" "}
-              <code>!`command`</code> for shell commands.
-            </p>
-          </div>
+          </Field>
 
-          <div className="space-y-2">
-            <Label>Allowed tools</Label>
+          <Field label="Allowed tools">
             <div className="flex flex-wrap gap-2">
               {toolChoices(form.allowedTools).map((tool) => (
                 <Button
@@ -136,11 +134,10 @@ export function CommandEditor({
                 </Button>
               ))}
             </div>
-          </div>
+          </Field>
 
           {!command && (
-            <div className="space-y-2">
-              <Label>Examples</Label>
+            <Field label="Examples">
               <div className="grid grid-cols-2 gap-2">
                 {EXAMPLES.map((example) => (
                   <Button
@@ -155,16 +152,15 @@ export function CommandEditor({
                   </Button>
                 ))}
               </div>
-            </div>
+            </Field>
           )}
 
           {form.name && (
-            <div className="space-y-2">
-              <Label>Preview</Label>
+            <Field label="Preview">
               <div className="p-3 bg-muted rounded-md">
                 <code className="text-sm">{commandPreview(form)}</code>
               </div>
-            </div>
+            </Field>
           )}
 
           <InlineError error={save.error} className="text-sm" />

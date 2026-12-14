@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
+import { Field } from "@/shared/components/Field";
 import { InlineError } from "@/shared/components/InlineError";
 import { KeyValueEditor, toRecord, type KeyValue } from "@/shared/components/KeyValueEditor";
 import { SaveButton } from "@/shared/components/SaveButton";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
-import { Label } from "@/shared/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { useAddServer } from "../mcp.queries";
 import { SCOPE_LABELS, parseArgs, scopesFor, type Scope, type Transport } from "../model";
@@ -58,16 +58,14 @@ export function AddServerDialog({
         </DialogHeader>
         <div className="space-y-4 py-2">
           <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Name</Label>
+            <Field label="Name">
               <Input
                 placeholder="e.g. github"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
-            </div>
-            <div className="space-y-2">
-              <Label>Runs as</Label>
+            </Field>
+            <Field label="Runs as">
               <Select value={transport} onValueChange={(t: Transport) => setTransport(t)}>
                 <SelectTrigger>
                   <SelectValue />
@@ -80,51 +78,49 @@ export function AddServerDialog({
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Field>
           </div>
 
           {stdio ? (
             <>
-              <div className="space-y-2">
-                <Label>Command</Label>
+              <Field label="Command">
                 <Input
                   placeholder="e.g. npx"
                   value={command}
                   onChange={(e) => setCommand(e.target.value)}
                   className="font-mono"
                 />
-              </div>
-              <div className="space-y-2">
-                <Label>Arguments</Label>
+              </Field>
+              <Field
+                label="Arguments"
+                hint="Separated by spaces; quote an argument that contains spaces."
+              >
                 <Input
                   placeholder={`e.g. -y @modelcontextprotocol/server-filesystem "C:\\My Files"`}
                   value={args}
                   onChange={(e) => setArgs(e.target.value)}
                   className="font-mono"
                 />
-                <p className="text-xs text-muted-foreground">
-                  Separated by spaces; quote an argument that contains spaces.
-                </p>
-              </div>
-              <div className="space-y-2">
-                <Label>Environment variables</Label>
+              </Field>
+              <Field label="Environment variables">
                 <KeyValueEditor rows={env} onChange={setEnv} />
-              </div>
+              </Field>
             </>
           ) : (
-            <div className="space-y-2">
-              <Label>URL</Label>
+            <Field label="URL">
               <Input
                 placeholder="https://example.com/mcp"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
                 className="font-mono"
               />
-            </div>
+            </Field>
           )}
 
-          <div className="space-y-2">
-            <Label>Scope</Label>
+          <Field
+            label="Scope"
+            hint={!projectPath && "Select a workspace to add a server to one project."}
+          >
             <Select value={scope} onValueChange={(s: Scope) => setScope(s)}>
               <SelectTrigger>
                 <SelectValue />
@@ -137,12 +133,7 @@ export function AddServerDialog({
                 ))}
               </SelectContent>
             </Select>
-            {!projectPath && (
-              <p className="text-xs text-muted-foreground">
-                Select a workspace to add a server to one project.
-              </p>
-            )}
-          </div>
+          </Field>
 
           <InlineError error={add.error} className="text-sm" />
         </div>

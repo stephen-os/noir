@@ -2,6 +2,7 @@ import { useState } from "react";
 import MDEditor from "@uiw/react-md-editor";
 import type { Agent } from "@/platform/ipc";
 import { ConfirmDialog, type Confirmation } from "@/shared/components/ConfirmDialog";
+import { Field } from "@/shared/components/Field";
 import { InlineError } from "@/shared/components/InlineError";
 import { SaveButton } from "@/shared/components/SaveButton";
 import { Section } from "@/shared/components/Section";
@@ -9,7 +10,6 @@ import { ViewLayout } from "@/shared/components/ViewLayout";
 import { useThemeMode } from "@/shared/theme";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
-import { Label } from "@/shared/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { MODELS } from "../model";
 import { useSaveAgent, type AgentDraft } from "../savedAgents.queries";
@@ -66,8 +66,7 @@ export function AgentEditor({ agent, onDone }: { agent: Agent | null; onDone: ()
     >
       <Section title="Agent">
         <div className="flex items-end gap-3">
-          <div className="space-y-2">
-            <Label>Icon</Label>
+          <Field label="Icon">
             <Button
               variant="outline"
               size="icon"
@@ -77,18 +76,16 @@ export function AgentEditor({ agent, onDone }: { agent: Agent | null; onDone: ()
             >
               <AgentIcon name={draft.icon} className="h-4 w-4" />
             </Button>
-          </div>
-          <div className="flex-1 space-y-2">
-            <Label htmlFor="agent-name">Name</Label>
+          </Field>
+          <Field label="Name" htmlFor="agent-name" className="flex-1">
             <Input
               id="agent-name"
               placeholder="e.g. Code reviewer"
               value={draft.name}
               onChange={(e) => set({ name: e.target.value })}
             />
-          </div>
-          <div className="w-48 space-y-2">
-            <Label>Model</Label>
+          </Field>
+          <Field label="Model" className="w-48">
             <Select value={draft.model} onValueChange={(model) => set({ model })}>
               <SelectTrigger>
                 <SelectValue />
@@ -101,17 +98,16 @@ export function AgentEditor({ agent, onDone }: { agent: Agent | null; onDone: ()
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Field>
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="agent-task">Default task (optional)</Label>
+        <Field label="Default task (optional)" htmlFor="agent-task">
           <Input
             id="agent-task"
             placeholder="e.g. Review the latest changes"
             value={draft.defaultTask}
             onChange={(e) => set({ defaultTask: e.target.value })}
           />
-        </div>
+        </Field>
       </Section>
       <Section title="System prompt" description="How the agent behaves and what it's for.">
         <div

@@ -1,8 +1,8 @@
 import { Plus, Trash2 } from "lucide-react";
+import { Field } from "@/shared/components/Field";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Input } from "@/shared/ui/input";
-import { Label } from "@/shared/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { COMMON_TOOL_MATCHERS, newId, type EditableGroup } from "../model";
 import { CommandRow } from "./CommandRow";
@@ -20,8 +20,7 @@ export function MatcherGroupEditor({
   const setHooks = (hooks: EditableGroup["hooks"]) => onChange({ ...group, hooks });
   return (
     <Card className="p-4 space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor={`matcher-${group.id}`}>Tools (a pattern; empty matches every tool)</Label>
+      <Field label="Tools (a pattern; empty matches every tool)" htmlFor={`matcher-${group.id}`}>
         <div className="flex items-center gap-2">
           <Input
             id={`matcher-${group.id}`}
@@ -52,7 +51,7 @@ export function MatcherGroupEditor({
             <Trash2 className="h-4 w-4" />
           </Button>
         </div>
-      </div>
+      </Field>
       <div className="space-y-3 pl-4 border-l border-border">
         {group.hooks.map((hook) => (
           <CommandRow
