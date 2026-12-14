@@ -34,7 +34,10 @@ if ($payload) {
 
 /// The events noir's hook runs on, with a tool matcher where it needs one. See
 /// `domain::activity` for what each one means.
-const NOIR_HOOKS: [(&str, Option<&str>); 5] = [
+const NOIR_HOOKS: [(&str, Option<&str>); 7] = [
+    // Claude starting and exiting in a card: a terminal becomes an agent and back.
+    ("SessionStart", None),
+    ("SessionEnd", None),
     ("UserPromptSubmit", None),
     ("PermissionRequest", None),
     // Only the question tool: a hook on every tool call would slow Claude down.

@@ -171,6 +171,7 @@ export const commands = {
 export const events = {
 	agentActivity: makeEvent<AgentActivity, AgentActivity>("agent:activity"),
 	agentSession: makeEvent<AgentSession, AgentSession>("agent:session"),
+	agentSessionEnded: makeEvent<AgentSessionEnded, AgentSessionEnded>("agent:session-ended"),
 	prefsAppearance: makeEvent<AppearanceChanged, AppearanceChanged>("prefs:appearance"),
 	statusUpdate: makeEvent<StatusUpdate, StatusUpdate>("status:update"),
 	trayFocusNeedsYou: makeEvent<TrayFocusAgent, TrayFocusAgent>("tray:focus-needs-you"),
@@ -268,6 +269,9 @@ export type AgentSession = {
 	agentId: string,
 	sessionId: string,
 };
+
+/**  claude exited in an agent card (the id): the card is a plain terminal again. */
+export type AgentSessionEnded = string;
 
 export type AgentState = "active" | "idle";
 

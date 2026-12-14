@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use serde::Serialize;
 
-use crate::domain::activity::{self, Activity};
+use crate::domain::activity::{self, Activity, SessionChange};
 use crate::domain::projects::first_prompt;
 use crate::domain::projects::path_decode::resolve_project_path;
 use crate::domain::projects::titles::custom_title;
@@ -64,6 +64,8 @@ pub struct HookBatch {
     pub card_events: Vec<CardEvent>,
     /// (card id, session id) for each event from a card: resume and jump use them.
     pub session_links: Vec<(String, String)>,
+    /// Cards whose claude exited, so they're plain terminals again.
+    pub ended_cards: Vec<String>,
 }
 
 /// The sessions, the cards and what each is doing. Cloning shares the same state.
@@ -138,7 +140,27 @@ impl StatusState {
                 .get("noir_agent_id")
                 .and_then(|x| x.as_str())
                 .unwrap_or("");
+            match activity::session_change(&v) {
+                // The next session's events link the card.
+                Some(SessionChange::Cleared) => continue,
+                Some(SessionChange::Ended) => {
+                    if sessions.remove(sid).is_some() {
+                        batch.sessions_changed = true;
+                    }
+                    if !card.is_empty() {
+                        cards.remove(card);
+                        // Each card's last word in the batch wins.
+                        batch.session_links.retain(|(c, _)| c != card);
+                        if !batch.ended_cards.iter().any(|c| c == card) {
+                            batch.ended_cards.push(card.to_string());
+                        }
+                    }
+                    continue;
+                }
+                None => {}
+            }
             if !card.is_empty() && !sid.is_empty() {
+                batch.ended_cards.retain(|c| c != card);
                 batch
                     .session_links
                     .push((card.to_string(), sid.to_string()));
@@ -466,6 +488,38 @@ mod tests {
         assert_eq!(state.needs_you_count(), 0, "c1 was closed");
         assert_eq!(state.card_name("c2"), "Daxter");
         assert_eq!(state.card_name("c1"), "An agent");
+    }
+
+    fn end(session: &str, card: &str, reason: &str) -> String {
+        serde_json::json!({
+            "hook_event_name": "SessionEnd", "session_id": session,
+            "noir_agent_id": card, "reason": reason,
+        })
+        .to_string()
+    }
+
+    #[test]
+    fn exiting_claude_ends_its_card_session_but_clear_does_not() {
+        let state = StatusState::default();
+        state.apply_hook_events(&event("PermissionRequest", "s1", "c1"), 1_000);
+
+        let cleared = state.apply_hook_events(&end("s1", "c1", "clear"), 2_000);
+        assert!(cleared.ended_cards.is_empty() && cleared.session_links.is_empty());
+        assert_eq!(state.needs_you_count(), 1);
+
+        let exited = state.apply_hook_events(&end("s1", "c1", "prompt_input_exit"), 3_000);
+        assert_eq!(exited.ended_cards, ["c1"]);
+        assert!(
+            exited.session_links.is_empty(),
+            "an ending doesn't link the card"
+        );
+        assert_eq!(state.needs_you_count(), 0);
+
+        // Exit and start again in one batch: the card ends up running the new session.
+        let lines = [end("s1", "c2", "other"), event("SessionStart", "s2", "c2")].join("\n");
+        let again = state.apply_hook_events(&lines, 4_000);
+        assert!(again.ended_cards.is_empty());
+        assert_eq!(again.session_links, [("c2".to_string(), "s2".to_string())]);
     }
 
     #[test]

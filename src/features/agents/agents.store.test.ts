@@ -22,6 +22,7 @@ const memory = vi.hoisted(() => {
 
 import {
   closeCard,
+  endCardSession,
   focusAgent,
   openAgent,
   setCardActivity,
@@ -81,6 +82,26 @@ describe("agents store", () => {
     expect(focusAgent({ sessionId: "s1" })).toBe(true);
     expect(state().fullscreenKey).toBe(card.key);
     expect(focusAgent({ sessionId: "nope" })).toBe(false);
+  });
+
+  it("turns a terminal running claude into an agent, and back when claude exits", () => {
+    openAgent({ cwd: "C:\\dev\\a", kind: "terminal" });
+    const card = state().cards[0];
+    setCardActivity(card.id, "your-turn");
+
+    setCardSession(card.id, "s4");
+    expect(state().cards[0]).toMatchObject({
+      name: "Jak",
+      kind: undefined,
+      sessionId: "s4",
+      initCommand: "claude --resume s4",
+    });
+
+    endCardSession(card.id);
+    expect(state().cards[0]).toMatchObject({ name: "Jak", kind: "terminal" });
+    expect(state().cards[0].initCommand).toBeUndefined();
+    expect(state().cards[0].sessionId).toBeUndefined();
+    expect(state().activity).toEqual({});
   });
 
   it("knows the session of a card opened to resume it, before any hook reports it", () => {

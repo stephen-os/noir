@@ -124,15 +124,39 @@ export function renameCard(key: string, name: string) {
   setCards((cards) => cards.map((c) => (c.key === key ? { ...c, name } : c)));
 }
 
-/** Records the session a card runs, so it resumes it after a restart. */
+/**
+ * Records the session a card runs (as its hooks report it), so it resumes it after
+ * a restart. A terminal running claude becomes an agent card.
+ */
 export function setCardSession(cardId: string, sessionId: string) {
   const card = useAgents.getState().cards.find((c) => c.id === cardId);
-  if (!card || card.sessionId === sessionId) return;
+  if (!card || (card.sessionId === sessionId && card.kind !== "terminal")) return;
+  const { names } = useAgents.getState();
+  setCards((cards) =>
+    cards.map((c) => {
+      if (c.id !== cardId) return c;
+      const name =
+        c.kind === "terminal" && c.name === "Terminal" ? nextAgentName(cards, names) : c.name;
+      return { ...c, name, kind: undefined, sessionId, initCommand: resumeCommand(sessionId) };
+    }),
+  );
+}
+
+/** claude exited in a card: it's a plain terminal again, and reopens as one. */
+export function endCardSession(cardId: string) {
+  if (!useAgents.getState().cards.some((c) => c.id === cardId)) return;
   setCards((cards) =>
     cards.map((c) =>
-      c.id === cardId ? { ...c, sessionId, initCommand: resumeCommand(sessionId) } : c,
+      c.id === cardId
+        ? { ...c, kind: "terminal" as const, sessionId: undefined, initCommand: undefined }
+        : c,
     ),
   );
+  useAgents.setState((s) => {
+    const activity = { ...s.activity };
+    delete activity[cardId];
+    return { activity };
+  });
 }
 
 export function setCardActivity(cardId: string, activity: Activity) {

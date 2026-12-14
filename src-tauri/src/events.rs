@@ -33,6 +33,11 @@ pub struct AgentSession {
     pub session_id: String,
 }
 
+/// claude exited in an agent card (the id): the card is a plain terminal again.
+#[derive(Clone, Serialize, specta::Type, tauri_specta::Event)]
+#[tauri_specta(event_name = "agent:session-ended")]
+pub struct AgentSessionEnded(pub String);
+
 /// The tray's "Go to a waiting agent": the id of the card to show.
 #[derive(Clone, Serialize, specta::Type, tauri_specta::Event)]
 #[tauri_specta(event_name = "tray:focus-needs-you")]

@@ -46,6 +46,27 @@ pub fn activity_for(event: &Value) -> Option<Activity> {
     }
 }
 
+/// What a `SessionEnd` or `SessionStart` event says about its session, `None` for
+/// any other event.
+#[derive(Debug, PartialEq)]
+pub enum SessionChange {
+    /// claude exited: its card goes back to being a plain terminal.
+    Ended,
+    /// `/clear` ends one session and starts another in the same claude, so the
+    /// card stays an agent; the next session's events link it.
+    Cleared,
+}
+
+pub fn session_change(event: &Value) -> Option<SessionChange> {
+    if event.get("hook_event_name")?.as_str()? != "SessionEnd" {
+        return None;
+    }
+    match event.get("reason").and_then(Value::as_str) {
+        Some("clear") => Some(SessionChange::Cleared),
+        _ => Some(SessionChange::Ended),
+    }
+}
+
 /// While blocked, the transcript may still be written for a moment by the turn
 /// that asked (the tool call itself); later writes mean it moved on.
 const BLOCK_GRACE_MS: u64 = 2_000;
@@ -64,6 +85,19 @@ mod tests {
 
     fn event(name: &str) -> Value {
         json!({ "hook_event_name": name })
+    }
+
+    #[test]
+    fn exiting_ends_a_session_but_clear_does_not() {
+        let end = |reason: &str| json!({ "hook_event_name": "SessionEnd", "reason": reason });
+        assert_eq!(
+            session_change(&end("prompt_input_exit")),
+            Some(SessionChange::Ended)
+        );
+        assert_eq!(session_change(&end("logout")), Some(SessionChange::Ended));
+        assert_eq!(session_change(&end("clear")), Some(SessionChange::Cleared));
+        assert_eq!(session_change(&event("SessionStart")), None);
+        assert_eq!(activity_for(&end("other")), None);
     }
 
     #[test]

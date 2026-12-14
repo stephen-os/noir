@@ -1,7 +1,8 @@
 //! The two background loops behind agent status: a periodic scan of the
 //! transcripts, and a tail of noir's hook events. Each emits what changed
-//! (`status:update`, `agent:activity`, `agent:session`), notifies per the prefs,
-//! and keeps the tray badge current. The rules live in `domain::status`.
+//! (`status:update`, `agent:activity`, `agent:session`, `agent:session-ended`),
+//! notifies per the prefs, and keeps the tray badge current. The rules live in
+//! `domain::status`.
 
 use std::time::Duration;
 
@@ -12,7 +13,7 @@ use super::tray::refresh_tray;
 use crate::domain::activity::Activity;
 use crate::domain::prefs::SharedPrefs;
 use crate::domain::status::{now_ms, read_new_lines, SessionStatus, StatusState};
-use crate::events::{AgentActivity, AgentSession, StatusUpdate};
+use crate::events::{AgentActivity, AgentSession, AgentSessionEnded, StatusUpdate};
 use crate::infra::paths;
 
 const SCAN_INTERVAL: Duration = Duration::from_secs(4);
@@ -106,7 +107,11 @@ pub fn spawn_hook_watcher(app: AppHandle) {
                 }
             }
 
-            if !batch.card_events.is_empty() {
+            for card in &batch.ended_cards {
+                let _ = AgentSessionEnded(card.clone()).emit(&app);
+            }
+
+            if !batch.card_events.is_empty() || !batch.ended_cards.is_empty() {
                 refresh_tray(&app, &state);
             }
             if batch.sessions_changed {
