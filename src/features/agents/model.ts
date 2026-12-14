@@ -18,16 +18,18 @@ export interface Card {
 }
 
 export const AGENT_NAMES = [
-  "Matthew",
-  "John",
-  "Cynthia",
-  "Andy",
-  "Sarah",
-  "David",
-  "Nina",
-  "Leo",
-  "Mara",
-  "Omar",
+  "Jak",
+  "Daxter",
+  "Keira",
+  "Samos",
+  "Tess",
+  "Torn",
+  "Ashelin",
+  "Sig",
+  "Vin",
+  "Pecker",
+  "Onin",
+  "Krew",
 ];
 
 /** The first agent name no open card uses; once all are taken they repeat. */

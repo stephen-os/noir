@@ -10,8 +10,8 @@ const card = (name: string, extra: Partial<Card> = {}): Card => ({
 
 describe("nextAgentName", () => {
   it("takes the first name no card uses", () => {
-    expect(nextAgentName([])).toBe("Matthew");
-    expect(nextAgentName([card("Matthew"), card("Cynthia")])).toBe("John");
+    expect(nextAgentName([])).toBe("Jak");
+    expect(nextAgentName([card("Jak"), card("Keira")])).toBe("Daxter");
   });
 
   it("repeats once every name is taken", () => {
