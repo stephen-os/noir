@@ -1,0 +1,100 @@
+import { useState, type SyntheticEvent } from "react";
+import { Camera, Maximize2, Minimize2, X } from "lucide-react";
+import type { AgentStatus } from "@/shared/components/StatusDot";
+import { InlineRename } from "@/shared/components/InlineRename";
+import { StatusDot } from "@/shared/components/StatusDot";
+import { closeCard, renameCard, toggleFullscreen, useAgents } from "../agents.store";
+import type { Card } from "../model";
+import { useGrid } from "./GridContext";
+
+const stop = (e: SyntheticEvent) => e.stopPropagation();
+
+/**
+ * A card's title bar contents: its state, its name (double-click to rename), and
+ * its buttons. Clicks on them never start a drag of the card.
+ */
+export function AgentCardHeader({
+  card,
+  status,
+  closable,
+}: {
+  card: Card;
+  status: AgentStatus;
+  /** False in fullscreen, which has no close button. */
+  closable: boolean;
+}) {
+  const [renaming, setRenaming] = useState(false);
+  return (
+    <>
+      <div className="flex-1 min-w-0 flex items-center gap-2 px-2">
+        <StatusDot status={status} />
+        <span
+          onDoubleClick={() => setRenaming(true)}
+          onPointerDown={renaming ? stop : undefined}
+          onMouseDown={renaming ? stop : undefined}
+          className="min-w-0 flex flex-1 text-xs font-medium text-foreground cursor-text"
+          title={card.name}
+        >
+          <InlineRename
+            value={card.name}
+            editing={renaming}
+            onSave={(name) => renameCard(card.key, name)}
+            onDone={() => setRenaming(false)}
+          />
+        </span>
+        {status === "needs-you" && (
+          <span className="text-[10px] text-warning shrink-0">needs you</span>
+        )}
+        {status === "your-turn" && (
+          <span className="text-[10px] text-info shrink-0">your turn</span>
+        )}
+      </div>
+      <CardControls card={card} closable={closable} />
+    </>
+  );
+}
+
+function CardControls({ card, closable }: { card: Card; closable: boolean }) {
+  const { snip, snippingKey } = useGrid();
+  const maxed = useAgents((s) => s.fullscreenKey === card.key);
+  return (
+    <div className="flex items-center gap-1.5 px-2 shrink-0">
+      <button
+        onPointerDown={stop}
+        onClick={(e) => {
+          stop(e);
+          snip(card);
+        }}
+        disabled={snippingKey === card.key}
+        className="hover:text-foreground disabled:opacity-50"
+        title="Snip a screenshot into this card"
+      >
+        <Camera size={12} />
+      </button>
+      <button
+        onPointerDown={stop}
+        onClick={(e) => {
+          stop(e);
+          toggleFullscreen(card.key);
+        }}
+        className="hover:text-foreground"
+        title={maxed ? "Restore" : "Fullscreen"}
+      >
+        {maxed ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
+      </button>
+      {closable && (
+        <button
+          onPointerDown={stop}
+          onClick={(e) => {
+            stop(e);
+            closeCard(card.key);
+          }}
+          className="hover:text-destructive"
+          title="Close the card"
+        >
+          <X size={13} />
+        </button>
+      )}
+    </div>
+  );
+}

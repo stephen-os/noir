@@ -258,6 +258,13 @@ accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw
       `custom-title` line to the transcript, so `claude --resume` shows the name too; the panel, Threads and the
       Dashboard show your name, else the first message. The thread header renames (click the name) and deletes.
       Project and session commands renamed to `projects_*`, `sessions_*` and `folders_existing`.
+  - ✅ Step 4: Code view. `features/agents` replaces the 600-line `AgentGrid`: a store for the cards, layout,
+    fullscreen and activity (migrating `noir:agents` and `noir:mosaic`), subscriptions for the hooks' activity and
+    sessions (and `register_agents`), and small components: grid, toolbar, empty state, tile, card header,
+    terminal layer, fullscreen overlay. `openAgent` / `focusAgent` are store actions now, not a listener bridge.
+    Fixed on the way: closed cards no longer leave their container, tile body and activity entry behind; a card
+    opens in its folder (or home) when created, not later; one agent-name rule (the first free name). The
+    clipboard shortcuts are a tested function; the toolbar uses theme-aware buttons.
 The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded into pass 3.
 
 ### 13. Fix the serious defects the architecture survey found (D11) — ✅ done

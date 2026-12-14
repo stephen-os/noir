@@ -1,4 +1,4 @@
-import { focusAgent } from "@/features/agents";
+import { focusAgent, startAgentSubscriptions } from "@/features/agents";
 import { receiveAppearance } from "@/features/app-settings";
 import { receiveStatuses } from "@/features/status";
 import { events, subscribe } from "@/platform/events";
@@ -12,6 +12,7 @@ export function startSubscriptions(window: "main" | "floating"): () => void {
     subscribe(events.statusUpdate, (statuses) => receiveStatuses(queryClient, statuses)),
   ];
   if (window === "main") {
+    stops.push(startAgentSubscriptions());
     // The tray's "Go to a waiting agent".
     stops.push(
       subscribe(events.trayFocusNeedsYou, (agentId) => {

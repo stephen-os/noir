@@ -1,0 +1,90 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getLeaves } from "react-mosaic-component";
+
+const memory = vi.hoisted(() => {
+  const memory = new Map<string, string>();
+  // Saved by an older version: two cards and "" for the layout.
+  memory.set(
+    "noir:agents",
+    JSON.stringify([
+      { key: "k1", id: "a1", name: "Matthew", cwd: "C:\\dev\\noir" },
+      { key: "k2", id: "a2", name: "John", initCommand: "claude --resume s2", sessionId: "s2" },
+    ]),
+  );
+  memory.set("noir:mosaic", "");
+  vi.stubGlobal("localStorage", {
+    getItem: (k: string) => memory.get(k) ?? null,
+    setItem: (k: string, v: string) => void memory.set(k, v),
+  });
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  return memory;
+});
+
+import {
+  closeCard,
+  focusAgent,
+  openAgent,
+  setCardActivity,
+  setCardSession,
+  useAgents,
+} from "./agents.store";
+
+const state = () => useAgents.getState();
+const leaves = () => (state().layout == null ? [] : getLeaves(state().layout!));
+
+it("loads cards saved by an older version and tiles them", () => {
+  expect(state().cards.map((c) => c.name)).toEqual(["Matthew", "John"]);
+  expect(leaves()).toEqual(["k1", "k2"]);
+});
+
+describe("agents store", () => {
+  beforeEach(() => {
+    useAgents.setState({ cards: [], layout: null, fullscreenKey: null, activity: {} });
+  });
+
+  it("opens an agent in its folder with the first free name, and a terminal as Terminal", () => {
+    openAgent({ cwd: "C:\\dev\\a" });
+    openAgent({ cwd: "C:\\dev\\a", kind: "terminal" });
+    const [agent, terminal] = state().cards;
+    expect(agent).toMatchObject({ name: "Matthew", cwd: "C:\\dev\\a" });
+    expect(terminal).toMatchObject({ name: "Terminal", kind: "terminal" });
+    expect(leaves()).toEqual([agent.key, terminal.key]);
+  });
+
+  it("resumes a card's session after a restart", () => {
+    openAgent({ cwd: "C:\\dev\\a" });
+    const card = state().cards[0];
+    setCardSession(card.id, "s9");
+    expect(state().cards[0]).toMatchObject({
+      sessionId: "s9",
+      initCommand: "claude --resume s9",
+    });
+  });
+
+  it("closing a card takes it out of the layout, fullscreen and the activity map", () => {
+    openAgent({});
+    openAgent({});
+    const [first, second] = state().cards;
+    setCardActivity(first.id, "needs-you");
+    focusAgent({ agentId: first.id });
+    closeCard(first.key);
+    expect(state().cards).toEqual([second]);
+    expect(leaves()).toEqual([second.key]);
+    expect(state().fullscreenKey).toBeNull();
+    expect(state().activity).toEqual({});
+  });
+
+  it("focuses a card by session id, and says when none has it", () => {
+    openAgent({});
+    const card = state().cards[0];
+    setCardSession(card.id, "s1");
+    expect(focusAgent({ sessionId: "s1" })).toBe(true);
+    expect(state().fullscreenKey).toBe(card.key);
+    expect(focusAgent({ sessionId: "nope" })).toBe(false);
+  });
+
+  it("saves the cards", () => {
+    openAgent({ cwd: "C:\\x" });
+    expect(JSON.parse(memory.get("noir:agents")!)).toMatchObject([{ cwd: "C:\\x" }]);
+  });
+});

@@ -63,7 +63,10 @@ still wrap legacy components from `components/` until Phase 3 moves each one int
   (`useNav`, `go(view)`), `theme/`, `lib/`, `hooks/`.
 - `platform/`: the only code that touches Tauri. `ipc` (the generated `bindings.ts`, rewritten by `cargo test`),
   `events` (`subscribe`), `storage` (zod-checked localStorage), `window`.
-- `components/AgentGrid.tsx` + `TerminalPane.tsx`: the tiling agent terminals (react-mosaic + xterm.js).
+- `features/agents/`: the Code view's cards. `agents.store` holds the cards, layout, fullscreen and each card's
+  activity (persisted under `noir:agents` / `noir:mosaic`); `components/AgentGrid` tiles them with react-mosaic;
+  `TerminalLayer` keeps each xterm.js terminal mounted once and moves it between tile and fullscreen, so PTYs
+  survive retiling.
 - `lib/api.ts`: legacy string-based `invoke` wrappers, replaced by `platform/ipc` domain by domain.
 - UI state persists in **localStorage under `noir:*` keys** (`noir:agents`, `noir:mosaic`, `noir:workspace`, …);
   migrated keys go through `platform/storage`. noir's preferences live in `~/.noir/prefs.json`, owned by the backend.

@@ -4,9 +4,10 @@ import { FitAddon } from "@xterm/addon-fit";
 import { Channel } from "@tauri-apps/api/core";
 import "@xterm/xterm/css/xterm.css";
 import "@/assets/terminal.css";
-import { noirTerminalOptions } from "@/lib/terminalTheme";
+import { noirTerminalOptions } from "@/shared/theme/terminalTheme";
 import { logError } from "@/shared/lib/logError";
 import { ipc, type TerminalEvent } from "@/platform/ipc";
+import { clipboardShortcut } from "./clipboard";
 
 interface TerminalPaneProps {
   /** Stable backend PTY id. Generated if omitted. Pass it to address the PTY (e.g. to inject text). */
@@ -69,29 +70,22 @@ export function TerminalPane({
     termRef.current = term;
     fitRef.current = fit;
 
-    // Clipboard: Ctrl/Cmd+Shift+C copies the selection, Ctrl/Cmd+Shift+V pastes.
-    // (Plain Ctrl+C is left alone so it still sends SIGINT to the process.)
+    // Ctrl+Shift+C copies the selection (with nothing selected it goes to the
+    // terminal), Ctrl+Shift+V pastes. Returning false keeps xterm from handling it.
     term.attachCustomKeyEventHandler((e) => {
-      if (e.type !== "keydown") return true;
-      const mod = e.ctrlKey || e.metaKey;
-      if (mod && e.shiftKey) {
-        const k = e.key.toLowerCase();
-        if (k === "c") {
-          const sel = term.getSelection();
-          if (sel) {
-            navigator.clipboard?.writeText(sel).catch(() => {});
-            return false;
-          }
-        }
-        if (k === "v") {
-          navigator.clipboard
-            ?.readText?.()
-            .then((t) => {
-              if (t) ipc.terminalWrite(id, t).catch(() => {});
-            })
-            .catch(() => {});
-          return false;
-        }
+      const shortcut = clipboardShortcut(e);
+      if (shortcut === "copy") {
+        const selection = term.getSelection();
+        if (!selection) return true;
+        navigator.clipboard?.writeText(selection).catch(logError("copy"));
+        return false;
+      }
+      if (shortcut === "paste") {
+        navigator.clipboard
+          ?.readText?.()
+          .then((text) => text && ipc.terminalWrite(id, text))
+          .catch(logError("paste"));
+        return false;
       }
       return true;
     });
