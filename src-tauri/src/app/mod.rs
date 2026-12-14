@@ -27,6 +27,13 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     proxy::apply(&prefs.proxy);
     app.manage(SharedPrefs(Mutex::new(prefs)));
     if let Some(conn) = conn {
+        // Only one noir runs (the single-instance plugin), so no run of an
+        // earlier session can still be tracked.
+        match crate::domain::saved_agents::fail_interrupted_runs(&conn) {
+            Ok(0) => {}
+            Ok(n) => log::info!("Marked {n} interrupted saved-agent runs as failed"),
+            Err(e) => log::warn!("Couldn't mark interrupted runs as failed: {e}"),
+        }
         app.manage(Database(Mutex::new(conn)));
     }
 
