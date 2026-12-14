@@ -5,6 +5,7 @@ import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { Button } from "@/shared/ui/button";
 import { createPortal } from "react-dom";
 import { useSyntaxTheme } from "@/shared/theme";
+import { getLanguage } from "./getLanguage";
 
 /**
  * Widget for Write tool
@@ -15,48 +16,6 @@ export const WriteWidget: React.FC<{ filePath: string; content: string; result?:
 }) => {
   const [isMaximized, setIsMaximized] = useState(false);
   const syntaxTheme = useSyntaxTheme();
-
-  // Extract file extension for syntax highlighting
-  const getLanguage = (path: string) => {
-    const ext = path.split(".").pop()?.toLowerCase();
-    const languageMap: Record<string, string> = {
-      ts: "typescript",
-      tsx: "tsx",
-      js: "javascript",
-      jsx: "jsx",
-      py: "python",
-      rs: "rust",
-      go: "go",
-      java: "java",
-      cpp: "cpp",
-      c: "c",
-      cs: "csharp",
-      php: "php",
-      rb: "ruby",
-      swift: "swift",
-      kt: "kotlin",
-      scala: "scala",
-      sh: "bash",
-      bash: "bash",
-      zsh: "bash",
-      yaml: "yaml",
-      yml: "yaml",
-      json: "json",
-      xml: "xml",
-      html: "html",
-      css: "css",
-      scss: "scss",
-      sass: "sass",
-      less: "less",
-      sql: "sql",
-      md: "markdown",
-      toml: "ini",
-      ini: "ini",
-      dockerfile: "dockerfile",
-      makefile: "makefile",
-    };
-    return languageMap[ext || ""] || "text";
-  };
 
   const language = getLanguage(filePath);
   const isLargeContent = content.length > 1000;

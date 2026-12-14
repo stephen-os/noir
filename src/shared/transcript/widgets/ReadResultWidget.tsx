@@ -3,6 +3,7 @@ import { FileText, ChevronRight } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { useSyntaxTheme } from "@/shared/theme";
+import { getLanguage } from "./getLanguage";
 
 /**
  * Widget for Read tool result - shows file content with line numbers
@@ -13,49 +14,6 @@ export const ReadResultWidget: React.FC<{ content: string; filePath?: string }> 
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const syntaxTheme = useSyntaxTheme();
-
-  // Extract file extension for syntax highlighting
-  const getLanguage = (path?: string) => {
-    if (!path) return "text";
-    const ext = path.split(".").pop()?.toLowerCase();
-    const languageMap: Record<string, string> = {
-      ts: "typescript",
-      tsx: "tsx",
-      js: "javascript",
-      jsx: "jsx",
-      py: "python",
-      rs: "rust",
-      go: "go",
-      java: "java",
-      cpp: "cpp",
-      c: "c",
-      cs: "csharp",
-      php: "php",
-      rb: "ruby",
-      swift: "swift",
-      kt: "kotlin",
-      scala: "scala",
-      sh: "bash",
-      bash: "bash",
-      zsh: "bash",
-      yaml: "yaml",
-      yml: "yaml",
-      json: "json",
-      xml: "xml",
-      html: "html",
-      css: "css",
-      scss: "scss",
-      sass: "sass",
-      less: "less",
-      sql: "sql",
-      md: "markdown",
-      toml: "ini",
-      ini: "ini",
-      dockerfile: "dockerfile",
-      makefile: "makefile",
-    };
-    return languageMap[ext || ""] || "text";
-  };
 
   // Parse content to separate line numbers from code
   const parseContent = (rawContent: string) => {
@@ -109,7 +67,7 @@ export const ReadResultWidget: React.FC<{ content: string; filePath?: string }> 
     };
   };
 
-  const language = getLanguage(filePath);
+  const language = filePath ? getLanguage(filePath) : "text";
   const { codeContent, startLineNumber } = parseContent(content);
   const lineCount = content.split("\n").filter((line) => line.trim()).length;
   const isLargeFile = lineCount > 20;
