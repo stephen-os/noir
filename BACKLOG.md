@@ -386,99 +386,95 @@ reproduced.
 - ✅ Saved-agent Stop killed only the `cmd.exe` behind `claude.cmd`, so claude kept running. (commit `7ad378e`)
 - ✅ Stop could `taskkill /T` an unrelated program through a pid an earlier run left in the database.
   (commit `c0c05e2`)
-- Medium:
-  - Leaving the Code view likely fits every terminal while it's hidden, resizing the PTYs to about 8×3: lost
-    scrollback, garbled output. Skip `fit()` while the container has no size. `TerminalPane.tsx:129`
-    (plausible; check in the VM)
-  - No single-instance guard: launching noir while it sits in the tray resumes every card's session a second
-    time, with a second tray icon and hook watcher. Add `tauri-plugin-single-instance`. `lib.rs:51`
-  - Closed cards stay in the activity map, so the tray count and "Go to a waiting agent" include cards that
-    are gone. Prune them in `register_agents`. `commands/status.rs`
-  - Usage ledger: a read error counts as an empty ledger, so every entry is appended again; entries aren't
-    deduped by key on read; a failed append still lets a project or session delete go ahead.
-    `domain/usage.rs`
-  - Multi-line saved-agent prompts are cut at the first line when `claude` is the npm `.cmd` shim (cmd.exe
-    stops at LF), and the flags after the prompt are lost. Pass the prompt on stdin or run node directly.
-    `commands/agents.rs:141`
-  - Ctrl+Shift+V writes the clipboard straight to the PTY, skipping bracketed paste and newline conversion,
-    so a multi-line paste can submit line by line. Use `term.paste()`. `TerminalPane.tsx:83`
-  - Resume opens a second card on a session that's already open. Try `focusAgent({ sessionId })` first.
-    `views/actions.ts:20`
-  - Closing a card resets every split's sizes: `removeLeaf` clears `splitPercentages` on branches it didn't
-    change. `features/agents/layout.ts:17`
-  - Runs left "running" (noir quit or crashed) or "pending" (the spawn failed) keep that status forever.
-    Mark them failed at startup, once the single-instance guard is in.
-- Low:
-  - A second snip the same size as the last isn't detected (it compares width, height and byte length). Use
-    the clipboard sequence number. `commands/screenshot.rs:18`
-  - A slash command's `description:` is written into its YAML header unescaped: `Usage: foo` breaks the file,
-    and saving again stacks a second header. `domain/slash_commands.rs:370`
-  - A card's shell exiting is never reported: ConPTY output ends only when the master is dropped.
-    Plausible. `commands/terminal.rs:120`
-  - Turning the tray badge off doesn't clear a badge that's already painted (`refresh_tray`).
-  - The Files editor's save isn't atomic, and for `settings.json` it bypasses `settings_file`.
-    `domain/claude_files.rs:43`
-  - Clearing a proxy field leaves the old `*_PROXY` variable set until restart. `domain/proxy.rs:91`
-  - Blocking work on the async runtime: the `where` / `claude --version` probes (`claude_binary`, every
-    `mcp_*` command, `execute_agent`) and `count_lines` re-reading active transcripts every 4 s.
-  - A table with a space or keyword in its name empties the Storage view's table list (names are unquoted in
-    `PRAGMA table_info`). `commands/storage.rs:74`
-  - Failed queries spin for about 7 s before the error shows (TanStack's default 3 retries).
-    `app/queryClient.ts:4`
-  - Saved agents: "New agent" shows an endless spinner when the agent list failed to load.
-    `SavedAgentsView.tsx:49`
-  - "Delete history…" doesn't close the open thread. `WorkspacePanel.tsx:108`
-  - A rename or delete error from one thread shows on the next. `ThreadsView.tsx:31`
-  - "Try again" in the Claude binary section refetches only the installations query.
-    `ClaudeBinarySection.tsx:33`
-  - Links in Bash output do nothing (no caller passes `onLinkDetected`), and `LOCALHOST_REGEX`'s `g` flag
-    breaks `.test()`. `CommandOutputWidget.tsx:47`, `transcript/links.tsx:52`
-  - Auto-follow in a live run stops: the virtualizer has no `scrollMargin` for the Run form above it.
-    Plausible. `TranscriptRows.tsx:22`
-  - Running claude once in a Terminal card turns it into a claude card (`setCardSession` ignores `kind`).
-    Maybe intended: decide. `agents.store.ts:122`
+- ✅ Medium:
+  - ✅ A hidden terminal (another card fullscreen, another view showing) was fitted to a bogus 100px and its
+    PTY shrunk to a few columns; Ctrl+Shift+V skipped bracketed paste. (commit `c9ca65a`)
+  - ✅ Only one noir runs: a second launch brings the first forward (`tauri-plugin-single-instance`).
+    (commit `e8d8832`)
+  - ✅ Closed cards leave the activity map, so the tray stops counting them. (commit `47d54d9`)
+  - ✅ Usage ledger: only a missing ledger is empty; reads decode leniently and dedupe by key; a failed append
+    stops the delete it came before. (commit `0ade5ce`)
+  - ✅ Multi-line saved-agent prompts with an npm install: Rust refuses a newline in a `.cmd` argument (the run
+    couldn't start at all), so the task goes on stdin and the system prompt in a file. (commit `14354fd`)
+  - ✅ Resume brings forward the card already running the session. (commit `82be2d7`)
+  - ✅ Closing a card keeps the other splits' sizes. (commit `ebbeebe`)
+  - ✅ Runs left "running" or "pending" are marked failed at startup. (commit `24d2b9f`)
+- ✅ Low:
+  - ✅ Snips the same size as the last one are noticed (clipboard sequence number). (commit `18db6d6`)
+  - ✅ Slash-command descriptions and tools are quoted in the YAML header. (commits `1f7be3d`, `ea09587`)
+  - ✅ A card notices its shell exiting: reproduced (no EOF while the ConPTY master is held), fixed by dropping
+    it when the child exits. (commit `b5ce059`)
+  - ✅ Turning the tray badge off clears it. (commit `47d54d9`)
+  - ✅ The Files editor saves in one step (temp file + rename). (commit `916175b`)
+  - ✅ Clearing a proxy field removes its variable. (commit `b021764`)
+  - ✅ The `claude` probes run off the async runtime (commit `53a51eb`); the status scan counts only the lines
+    a transcript gained (commit `e44c088`).
+  - ✅ Storage quotes table and column names. (commit `94b6ee4`)
+  - ✅ Failed queries show their error after one quick retry. (commit `e371239`)
+  - ✅ Saved agents: no endless spinner after a failed load. (commit `b3f2077`)
+  - ✅ "Delete history…" closes the open thread. (commit `fa08f79`)
+  - ✅ A rename or delete error shows only on its own thread. (commit `98e60ef`)
+  - ✅ "Try again" in the Claude binary section retries both lookups. (commit `b0eac3f`)
+  - ✅ Links in Bash output open in the browser; the localhost regex lost its `g` flag. (commit `cdac791`)
+  - ✅ A live run keeps following its newest message (`scrollMargin`). (commit `21bb129`)
+  - ✅ Decided: running claude in a Terminal card makes it an agent card (tied to the session its own hooks
+    report, never one selected in Workspaces), and exiting claude makes it a terminal again. New
+    `SessionStart` / `SessionEnd` status hooks; `/clear` doesn't count as exiting. (commit `8afdd18`)
+  - ✅ Decided: one title rule everywhere, the Workspaces one (name, else first real prompt, else id); the
+    Dashboard's own rule is gone. (commit `595a5fa`)
 
 ### 18. Readability pass: name the repeated shapes
-Ranked by value.
-1. Move domain logic out of `commands/agents.rs`, `commands/status.rs` and `commands/storage.rs` (about 1.5k
-   lines): the run SQL and lifecycle into `domain/saved_agents/`; `status.rs` into `domain/status`, the tray
-   badge into `app/tray.rs` and the watchers into `app/`; the table browser into `domain/storage`. This also
-   stops `app/` importing from `commands/`.
-2. Transcript renderer: one `toolResultText()` (pasted 8×); a `TOOL_WIDGETS` registry instead of the 13-branch
-   if-chain plus the separate `TOOLS_WITH_WIDGETS` list (they already disagree about Write); drop the two
-   inline `getLanguage` copies; split `StreamMessage.tsx` by message kind.
-3. One Rust module for transcript files: finding a session file (3 ways today), walking `projects/*/*.jsonl`,
-   reading new lines from an offset, and the first prompt as a title (2 rules today, so the Dashboard and
-   Workspaces can title the same session differently).
-4. One error style at the command boundary. D5/D9 say commands return `AppError`, but none do; `String`,
-   `anyhow` and `AppError` coexist, and `use anyhow::Result` hides std's `Result` in 3 files. Migrate, or
-   amend the doc. Add a `Database::run` helper for the 19 copies of lock-and-`map_err`.
-5. Put "a session" in `features/sessions`: its queries, mutations and one title function. The store keeps
-   only ids, instead of a copy of the `Session` with 3 sync helpers.
-6. Shared UI pieces: `<QueryState>` (12 sites, which disagree on checking error or loading first),
-   `InlineError` (25), `Field` (21), `useConfirm` (9), `SaveButton` (6), and `useChange` for mutations that
-   refetch afterwards (13 inline, plus 2 local copies).
-7. Naming: 26 of the 66 commands predate `<domain>_<verb>`; "agent" still means both saved agents and cards;
-   struct arguments for `create_agent` / `update_agent` (10 positional) and `slash_command_save` (8); a specta
-   `Scope` enum instead of three hand-written TS unions.
-8. Small: `createChannel` in `platform/ipc` (two features import `Channel` from Tauri), `logError` instead of
-   `console.error` in 5 places, the frontend building the `~\.claude` path itself, the non-Windows branches
-   in `commands/terminal.rs`.
+1. ✅ Domain logic out of the command modules: `commands/status.rs` split into `domain/status`, `app/tray` and
+   `app/status_watch` (`d1491ab`), so `app/` no longer imports from `commands/`; the Storage view's SQL in
+   `domain/storage` (`9bafe16`); every `agent_runs` status change in `domain/saved_agents/runs.rs` (`48d0fb9`).
+   - Left: the saved-agent spawn, stream and monitor code is still in `commands/agents.rs`. It's
+     timing-sensitive; move it behind a small sink trait when it next changes.
+2. ✅ Transcript renderer: one `toolResultText()` (`68b8779`), a `TOOL_WIDGETS` registry in place of the
+   if-chain and the second list (`eaa12fe`), the shared `getLanguage` (`255e710`), one `<Markdown>`
+   (`7a6a7a1`), `classifyToolResult` (`76b4bce`), `StreamMessage` split by message kind (`85be50a`). Checked by
+   rendering every message in the VM's transcripts through the old and new code: identical except the
+   intended Write change.
+3. Partly: project folder and session file lookups named (`d89c488`); one title rule, Workspaces' (`595a5fa`).
+   - Left: one module for walking `projects/*/*.jsonl` and reading new lines from an offset (status, usage,
+     projects, saved-agent runs and titles each do it their own way).
+4. ✅ Decided: errors are `AppError`. Every command returns it and the frontend gets `{ kind, message }`
+   (`0682308`).
+   - Left: domain code still words most errors as strings, which arrive as kind `failed`; give them real
+     kinds (`notFound`, `invalid`, …) as each module is touched.
+5. Partly: one `sessionTitle` everywhere (`e59dadf`).
+   - Left: the session queries, mutations and list still live in `features/workspaces`, and the sessions
+     store keeps a copy of the `Session` with sync helpers. Moving them means a sessions slot in
+     `WorkspacePanel` (its rename, delete and double-click flows move too); do it with a click-through in
+     the VM.
+6. ✅ Shared UI pieces: `QueryState` (`fe4a0c7`), `InlineError` (`8050fcd`), `SaveButton` (`342182a`), `Field`
+   (`f549304`), `useConfirm` (`9ccb58b`), `useChange` (`ef0db8b`). A failed refetch no longer hides data
+   (or unsaved edits) already on screen.
+7. Waiting on a decision: rename the 26 commands that predate `<domain>_<verb>`, say "saved agent" vs "card"
+   instead of "agent" for both, and give `create_agent` / `update_agent` / `slash_command_save` one struct
+   argument (and a specta `Scope` enum). No behaviour change; the compiler finds every caller.
+8. ✅ `createChannel`, and only `src/platform` imports Tauri (`f21362b`); `logError` instead of
+   `console.error` (`834e1fd`); the backend owns the `~/.claude` path (`d6471d9`); non-Windows branches gone
+   (`9b16a18`).
 - Advised against: splitting `path_decode.rs` (60% of it is tests), a generic load-edit-save editor (the saves
   really differ), merging the two `JsonlEntry` structs, and helpers with only 2 call sites.
 
 ### 19. Remove the dead code the review found
-- `shared/ui` files no live code reaches: `dropdown-menu`, `pagination`, `radio-group`, `scroll-area` (nothing
-  imports them); `toast`, `popover`, `tooltip`, `tooltip-modern` (only `unwired/` does, and tsc compiles
-  `unwired/`, so these wait for the decision on it).
-- npm: `@radix-ui/react-dropdown-menu`, `@radix-ui/react-radio-group` and `@radix-ui/react-tooltip` are used
-  only by those files. `@types/react-syntax-highlighter` belongs in devDependencies.
-- Unused exports: `hasLinks` and `getFirstLink` (`transcript/links.tsx`), `SelectComponent` (`ui/select.tsx`),
-  and the re-exports `npm run knip` lists.
-- The `search_files` command and its recursive helper serve only the parked `FilePicker`.
-- The `unwired/` folders hold 3.3k lines: decide wire in, keep or remove for each.
-- Rust is clean: no unused crates (`cargo machete`) and no functions used only by tests.
-- Once clean, consider adding `knip` and `cargo clippy` to `npm run check`.
+- ✅ `shared/ui` files nothing imported (`dropdown-menu`, `pagination`, `radio-group`, `scroll-area`) and their
+  `@radix-ui` packages; `SimpleSelect`, `hasLinks`, `getFirstLink`; re-exports no other feature used;
+  `@types/react-syntax-highlighter` moved to devDependencies. (commit `c68adde`)
+- ✅ `onLinkDetected`, threaded through `StreamMessage` but never passed. (commit `cdac791`)
+- ✅ Rust is clean: no unused crates (`cargo machete`) and no functions used only by tests.
+- ✅ Decided: delete, don't park. The `unwired/` folders (3.3k lines), the `popover`, `toast`, `tooltip` and
+  `tooltip-modern` primitives, `@radix-ui/react-tooltip`, the `search_files` command and the ESLint/knip
+  settings for parked code are gone. (commit `92997f2`)
+- ✅ The last unused exports and UI parts (`07a8caa`); `npm run check` runs knip, so unused code fails the
+  check (`8abe8d1`). Still to do: make `cargo clippy` pass (mostly too-many-arguments, which #18.7 fixes)
+  and add it too.
+
+### 20. Show a failed tool call in transcripts
+The Task, Edit, MultiEdit, MCP, TodoWrite and Write widgets hide their tool's result, because they draw the
+call themselves. So a failed Edit or Write looks as if it worked. Show the result when it's an error (found
+during #18.2).
 
 ---
 
