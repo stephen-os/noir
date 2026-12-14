@@ -71,14 +71,16 @@ pub async fn storage_list_tables(db: State<'_, Database>) -> Result<Vec<TableInf
     for table_name in table_names {
         // Get row count
         let row_count: i64 = conn
-            .query_row(&format!("SELECT COUNT(*) FROM {}", table_name), [], |row| {
-                row.get(0)
-            })
+            .query_row(
+                &format!("SELECT COUNT(*) FROM {}", ident(&table_name)),
+                [],
+                |row| row.get(0),
+            )
             .unwrap_or(0);
 
         // Get column information
         let mut pragma_stmt = conn
-            .prepare(&format!("PRAGMA table_info({})", table_name))
+            .prepare(&format!("PRAGMA table_info({})", ident(&table_name)))
             .map_err(|e| e.to_string())?;
 
         let columns: Vec<ColumnInfo> = pragma_stmt
@@ -125,7 +127,7 @@ pub async fn storage_read_table(
 
     // Get column information
     let mut pragma_stmt = conn
-        .prepare(&format!("PRAGMA table_info({})", tableName))
+        .prepare(&format!("PRAGMA table_info({})", ident(&tableName)))
         .map_err(|e| e.to_string())?;
 
     let columns: Vec<ColumnInfo> = pragma_stmt
@@ -146,33 +148,40 @@ pub async fn storage_read_table(
     drop(pragma_stmt);
 
     // Build query with optional search
+    let table = ident(&tableName);
     let (query, count_query) = if let Some(search) = &searchQuery {
         // Create search conditions for all text columns
         let search_conditions: Vec<String> = columns
             .iter()
             .filter(|col| col.type_name.contains("TEXT") || col.type_name.contains("VARCHAR"))
-            .map(|col| format!("{} LIKE '%{}%'", col.name, search.replace("'", "''")))
+            .map(|col| {
+                format!(
+                    "{} LIKE '%{}%'",
+                    ident(&col.name),
+                    search.replace("'", "''")
+                )
+            })
             .collect();
 
         if search_conditions.is_empty() {
             (
-                format!("SELECT * FROM {} LIMIT ? OFFSET ?", tableName),
-                format!("SELECT COUNT(*) FROM {}", tableName),
+                format!("SELECT * FROM {} LIMIT ? OFFSET ?", table),
+                format!("SELECT COUNT(*) FROM {}", table),
             )
         } else {
             let where_clause = search_conditions.join(" OR ");
             (
                 format!(
                     "SELECT * FROM {} WHERE {} LIMIT ? OFFSET ?",
-                    tableName, where_clause
+                    table, where_clause
                 ),
-                format!("SELECT COUNT(*) FROM {} WHERE {}", tableName, where_clause),
+                format!("SELECT COUNT(*) FROM {} WHERE {}", table, where_clause),
             )
         }
     } else {
         (
-            format!("SELECT * FROM {} LIMIT ? OFFSET ?", tableName),
-            format!("SELECT COUNT(*) FROM {}", tableName),
+            format!("SELECT * FROM {} LIMIT ? OFFSET ?", table),
+            format!("SELECT COUNT(*) FROM {}", table),
         )
     };
 
@@ -254,18 +263,18 @@ pub async fn storage_update_row(
     let set_clauses: Vec<String> = updates
         .keys()
         .enumerate()
-        .map(|(idx, key)| format!("{} = ?{}", key, idx + 1))
+        .map(|(idx, key)| format!("{} = ?{}", ident(key), idx + 1))
         .collect();
 
     let where_clauses: Vec<String> = primaryKeyValues
         .keys()
         .enumerate()
-        .map(|(idx, key)| format!("{} = ?{}", key, idx + updates.len() + 1))
+        .map(|(idx, key)| format!("{} = ?{}", ident(key), idx + updates.len() + 1))
         .collect();
 
     let query = format!(
         "UPDATE {} SET {} WHERE {}",
-        tableName,
+        ident(&tableName),
         set_clauses.join(", "),
         where_clauses.join(" AND ")
     );
@@ -313,12 +322,12 @@ pub async fn storage_delete_row(
     let where_clauses: Vec<String> = primaryKeyValues
         .keys()
         .enumerate()
-        .map(|(idx, key)| format!("{} = ?{}", key, idx + 1))
+        .map(|(idx, key)| format!("{} = ?{}", ident(key), idx + 1))
         .collect();
 
     let query = format!(
         "DELETE FROM {} WHERE {}",
-        tableName,
+        ident(&tableName),
         where_clauses.join(" AND ")
     );
 
@@ -360,10 +369,10 @@ pub async fn storage_insert_row(
 
     let query = format!(
         "INSERT INTO {} ({}) VALUES ({})",
-        tableName,
+        ident(&tableName),
         columns
             .iter()
-            .map(|c| c.as_str())
+            .map(|c| ident(c))
             .collect::<Vec<_>>()
             .join(", "),
         placeholders.join(", ")
@@ -516,6 +525,12 @@ fn is_valid_table_name(conn: &Connection, table_name: &str) -> Result<bool, Stri
     Ok(count > 0)
 }
 
+/// A table or column name quoted for SQL, so names with spaces or that are
+/// keywords (which the SQL console can create) work too.
+fn ident(name: &str) -> String {
+    format!("\"{}\"", name.replace('"', "\"\""))
+}
+
 /// Helper function to convert JSON value to SQL value
 fn json_to_sql_value(value: &JsonValue) -> Result<Box<dyn rusqlite::ToSql>, String> {
     match value {
@@ -544,7 +559,7 @@ fn ensure_columns<'a>(
     columns: impl IntoIterator<Item = &'a String>,
 ) -> Result<(), String> {
     let mut stmt = conn
-        .prepare(&format!("PRAGMA table_info({})", table))
+        .prepare(&format!("PRAGMA table_info({})", ident(table)))
         .map_err(|e| e.to_string())?;
     let known: std::collections::HashSet<String> = stmt
         .query_map([], |row| row.get::<_, String>(1))
@@ -569,5 +584,29 @@ mod tests {
         assert!(ensure_columns(&conn, "app_settings", &ok).is_ok());
         let injected = ["value = 'x'; DROP TABLE agents; --".to_string()];
         assert!(ensure_columns(&conn, "app_settings", &injected).is_err());
+    }
+
+    #[test]
+    fn odd_table_and_column_names_work() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute(r#"CREATE TABLE "my ""odd"" table" ("order" TEXT)"#, [])
+            .unwrap();
+        let table = r#"my "odd" table"#;
+        assert!(ensure_columns(&conn, table, &["order".to_string()]).is_ok());
+        conn.execute(
+            &format!(
+                "INSERT INTO {} ({}) VALUES ('x')",
+                ident(table),
+                ident("order")
+            ),
+            [],
+        )
+        .unwrap();
+        let count: i64 = conn
+            .query_row(&format!("SELECT COUNT(*) FROM {}", ident(table)), [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert_eq!(count, 1);
     }
 }
