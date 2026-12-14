@@ -88,7 +88,12 @@ function setCards(update: (cards: Card[]) => Card[]) {
 }
 
 /** Opens a new card in `cwd`: an agent running `initCommand` (default `claude`), or a terminal. */
-export function openAgent(options: { cwd?: string; initCommand?: string; kind?: "terminal" }) {
+export function openAgent(options: {
+  cwd?: string;
+  initCommand?: string;
+  kind?: "terminal";
+  sessionId?: string;
+}) {
   setCards((cards) => [
     ...cards,
     {
@@ -99,6 +104,7 @@ export function openAgent(options: { cwd?: string; initCommand?: string; kind?: 
       cwd: options.cwd,
       initCommand: options.initCommand,
       kind: options.kind,
+      sessionId: options.sessionId,
     },
   ]);
 }

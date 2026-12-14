@@ -83,6 +83,11 @@ describe("agents store", () => {
     expect(focusAgent({ sessionId: "nope" })).toBe(false);
   });
 
+  it("knows the session of a card opened to resume it, before any hook reports it", () => {
+    openAgent({ initCommand: "claude --resume s3", sessionId: "s3" });
+    expect(focusAgent({ sessionId: "s3" })).toBe(true);
+  });
+
   it("saves the cards", () => {
     openAgent({ cwd: "C:\\x" });
     expect(JSON.parse(memory.get("noir:agents")!)).toMatchObject([{ cwd: "C:\\x" }]);
