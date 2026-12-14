@@ -60,24 +60,13 @@ export const commands = {
 	/** Delete an agent */
 	deleteAgent: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_agent", { id }, options),
 	/** Execute a CC agent with streaming output */
-	executeAgent: (agentId: number, projectPath: string, task: string, model: string | null, options?: InvokeOptions) => __TAURI_INVOKE<number>("execute_agent", { agentId, projectPath, task, model }, options),
+	executeAgent: (agentId: number, projectPath: string, task: string, model: string | null, onEvent: Channel<RunEvent>, options?: InvokeOptions) => __TAURI_INVOKE<number>("execute_agent", { agentId, projectPath, task, model, onEvent }, options),
 	/** List agent runs (optionally filtered by agent_id) */
 	listAgentRuns: (agentId: number | null, options?: InvokeOptions) => __TAURI_INVOKE<AgentRun[]>("list_agent_runs", { agentId }, options),
-	/** Get a single agent run by ID */
-	getAgentRun: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<AgentRun>("get_agent_run", { id }, options),
-	/** List all currently running agent sessions */
-	listRunningSessions: (options?: InvokeOptions) => __TAURI_INVOKE<AgentRun[]>("list_running_sessions", undefined, options),
 	/** Kill a running agent session */
 	killAgentSession: (runId: number, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("kill_agent_session", { runId }, options),
 	/** Get real-time output for a running session by reading its JSONL file with live output fallback */
 	getSessionOutput: (runId: number, options?: InvokeOptions) => __TAURI_INVOKE<string>("get_session_output", { runId }, options),
-	/** Stream real-time session output by watching the JSONL file */
-	streamSessionOutput: (runId: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("stream_session_output", { runId }, options),
-	/**
-	 * Load agent session history from JSONL file
-	 * Similar to Claude Code's load_session_history, but searches across all project directories
-	 */
-	loadAgentSessionHistory: (sessionId: string, options?: InvokeOptions) => __TAURI_INVOKE<Value[]>("load_agent_session_history", { sessionId }, options),
 	/** Get the stored Claude binary path from settings */
 	getClaudeBinaryPath: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("get_claude_binary_path", undefined, options),
 	/** Set the Claude binary path in settings */
@@ -440,6 +429,18 @@ export type QueryResult = {
 	rows_affected?: number | null,
 	last_insert_rowid?: number | null,
 };
+
+/**
+ *  What a run sends over the Channel passed to `execute_agent`. Being a Channel,
+ *  nothing sent before the frontend starts reading is lost.
+ */
+export type RunEvent = 
+/**  A line of `claude -p --output-format stream-json` output. */
+{ kind: "output"; line: string } | 
+/**  A line claude wrote to stderr. */
+{ kind: "error"; line: string } | 
+/**  The run ended: `completed`, `failed` or `cancelled`. */
+{ kind: "finished"; status: string };
 
 /**  Represents a session with its metadata */
 export type Session = {

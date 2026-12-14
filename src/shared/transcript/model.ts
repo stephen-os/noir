@@ -9,17 +9,20 @@ export interface TranscriptIndex {
 /** Indexes a transcript once, so each message can find its tool call or result. */
 export function indexTranscript(messages: ClaudeStreamMessage[]): TranscriptIndex {
   const index: TranscriptIndex = { calls: new Map(), results: new Map() };
-  for (const msg of messages) {
-    if (!Array.isArray(msg.message?.content)) continue;
-    for (const content of msg.message.content) {
-      if (msg.type === "assistant" && content.type === "tool_use" && content.id) {
-        index.calls.set(content.id, content);
-      } else if (msg.type === "user" && content.type === "tool_result" && content.tool_use_id) {
-        index.results.set(content.tool_use_id, content);
-      }
+  for (const msg of messages) addToIndex(index, msg);
+  return index;
+}
+
+/** Adds one message's tool calls and results to an index, for output that arrives a line at a time. */
+export function addToIndex(index: TranscriptIndex, msg: ClaudeStreamMessage): void {
+  if (!Array.isArray(msg.message?.content)) return;
+  for (const content of msg.message.content) {
+    if (msg.type === "assistant" && content.type === "tool_use" && content.id) {
+      index.calls.set(content.id, content);
+    } else if (msg.type === "user" && content.type === "tool_result" && content.tool_use_id) {
+      index.results.set(content.tool_use_id, content);
     }
   }
-  return index;
 }
 
 /** Tools whose widget shows their result too, so the separate result isn't shown. */
@@ -53,16 +56,19 @@ export function visibleMessages(
   messages: ClaudeStreamMessage[],
   index: TranscriptIndex,
 ): ClaudeStreamMessage[] {
-  return messages.filter((m) => {
-    if (m.isMeta && !m.leafUuid && !m.summary) return false;
-    if (m.type !== "user" || !m.message) return true;
-    if (m.isMeta) return false;
-    const content = m.message.content;
-    if (!Array.isArray(content)) return !!content;
-    return content.some(
-      (c) =>
-        c.type === "text" ||
-        (c.type === "tool_result" && !widgetShowsResult(index.calls.get(c.tool_use_id))),
-    );
-  });
+  return messages.filter((m) => isVisible(m, index));
+}
+
+/** Whether one message gets a row (see `visibleMessages`). Its tool calls must already be indexed. */
+export function isVisible(m: ClaudeStreamMessage, index: TranscriptIndex): boolean {
+  if (m.isMeta && !m.leafUuid && !m.summary) return false;
+  if (m.type !== "user" || !m.message) return true;
+  if (m.isMeta) return false;
+  const content = m.message.content;
+  if (!Array.isArray(content)) return !!content;
+  return content.some(
+    (c) =>
+      c.type === "text" ||
+      (c.type === "tool_result" && !widgetShowsResult(index.calls.get(c.tool_use_id))),
+  );
 }

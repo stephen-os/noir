@@ -1,6 +1,5 @@
 import { useMemo, useRef, useState } from "react";
 import { SquareTerminal, Trash2, X } from "lucide-react";
-import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Session } from "@/platform/ipc";
 import { ConfirmDialog, type Confirmation } from "@/shared/components/ConfirmDialog";
 import { EmptyState } from "@/shared/components/EmptyState";
@@ -8,7 +7,7 @@ import { ErrorState } from "@/shared/components/ErrorState";
 import { InlineRename } from "@/shared/components/InlineRename";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { ViewLayout } from "@/shared/components/ViewLayout";
-import { StreamMessage, indexTranscript, visibleMessages } from "@/shared/transcript";
+import { TranscriptRows, indexTranscript, visibleMessages } from "@/shared/transcript";
 import { Button } from "@/shared/ui/button";
 import { sessionTitle, toTranscript } from "../model";
 import { useSessionHistory } from "../sessions.queries";
@@ -43,13 +42,6 @@ export function ThreadTranscript({
   const transcript = useMemo(() => indexTranscript(messages), [messages]);
   const visible = useMemo(() => visibleMessages(messages, transcript), [messages, transcript]);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const rows = useVirtualizer({
-    count: visible.length,
-    getScrollElement: () => scrollRef.current,
-    getItemKey: (i) => visible[i].uuid ?? i,
-    estimateSize: () => 120,
-    overscan: 6,
-  });
 
   return (
     <ViewLayout
@@ -115,19 +107,7 @@ export function ThreadTranscript({
       ) : visible.length === 0 ? (
         <EmptyState title="No messages in this session" />
       ) : (
-        <div className="relative w-full" style={{ height: rows.getTotalSize() }}>
-          {rows.getVirtualItems().map((row) => (
-            <div
-              key={row.key}
-              data-index={row.index}
-              ref={rows.measureElement}
-              className="absolute inset-x-0 pb-3"
-              style={{ top: row.start }}
-            >
-              <StreamMessage message={visible[row.index]} transcript={transcript} />
-            </div>
-          ))}
-        </div>
+        <TranscriptRows messages={visible} index={transcript} scrollRef={scrollRef} />
       )}
       <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
     </ViewLayout>

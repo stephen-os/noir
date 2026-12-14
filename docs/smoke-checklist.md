@@ -173,6 +173,13 @@ before you start, so you can diff it afterwards.
 
 ## Saved agents
 
-- [ ] Each lists its items.
-- [ ] Create, edit and delete work where the view offers them.
-- [ ] Errors show the backend's message.
+- [ ] New agent: name, icon, model, default task and system prompt save; the agent appears in the library.
+- [ ] Edit an agent and cancel with changes: it asks first. Edit an imported agent that has hooks: they survive.
+- [ ] Export an agent to a file, delete it (asks first), import the file: it's back.
+- [ ] Run: the folder defaults to the selected workspace; Choose… picks another. Run stays disabled
+      until there's a folder and a task.
+- [ ] A run streams its output as it works, with the elapsed time ticking; it ends as Completed.
+- [ ] Stop a run: it ends as Stopped (not Completed), in the run view and under Recent runs.
+- [ ] Leave a running run (it asks), open it from Recent runs: its output keeps growing until it ends.
+- [ ] A finished run in Recent runs shows its output, duration and cost; Copy JSONL / Markdown work.
+- [ ] Hooks (with a folder chosen) edits that folder's project and local hooks.

@@ -1,5 +1,5 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { open } from "@tauri-apps/plugin-dialog";
+import { open, save } from "@tauri-apps/plugin-dialog";
 import { subscribe } from "./events";
 import { ipc } from "./ipc";
 import { tauriEvents } from "./ipc/bindings";
@@ -45,4 +45,18 @@ export function toggleFloatingWidget(): Promise<null> {
 export async function pickFolder(): Promise<string | null> {
   const selected = await open({ directory: true, multiple: false });
   return typeof selected === "string" ? selected : null;
+}
+
+/** Asks the user for a JSON file to open; `null` when they cancel. */
+export async function pickJsonFile(): Promise<string | null> {
+  const selected = await open({
+    multiple: false,
+    filters: [{ name: "JSON", extensions: ["json"] }],
+  });
+  return typeof selected === "string" ? selected : null;
+}
+
+/** Asks the user where to save a JSON file, suggesting `defaultName`; `null` when they cancel. */
+export function pickJsonSavePath(defaultName: string): Promise<string | null> {
+  return save({ defaultPath: defaultName, filters: [{ name: "JSON", extensions: ["json"] }] });
 }

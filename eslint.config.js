@@ -16,6 +16,8 @@ const LEGACY = [
   "src/services/**",
   "src/stores/**",
   "src/types/**",
+  // Parked: kept for later but not wired into any view (P1). See each feature's README.
+  "src/features/*/unwired/**",
 ];
 
 // Tailwind palette colours (incl. bg-white/5) and raw hex: use semantic theme tokens.

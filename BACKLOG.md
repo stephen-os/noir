@@ -304,6 +304,18 @@ accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw
     days, 1 or more (0 fails Claude Code's validation). Opening the view no longer adds `verbose: false`. The
     "Co-authored by Claude" switch is gone: it wrote `includeCoAuthoredBy`, deprecated since Claude Code
     2.0.62 and ignored once `attribution` is set, so it could show "on" while attribution was off.
+  - ✅ Step 10: Saved agents. `features/saved-agents` replaces `CCAgents`, `AgentExecution`,
+    `AgentRunOutputViewer`, `AgentRunsList`, `CreateAgent`, `ExecutionControlBar` and `IconPicker` (about 2,900
+    lines): a library, an editor, a run view and a past-run viewer, chosen by a small store; the view passes the
+    hooks editor in (P4). Runs could never start: no folder was ever passed (A7); the run view now picks one,
+    defaulting to the selected workspace. Recent runs open in the viewer (A8), which follows a still-running
+    run. A run's output comes over a Channel passed to `execute_agent`, so none is lost before the view
+    listens; each message is indexed once as it arrives (it was O(n²)), and one shared `TranscriptRows` renders
+    runs and Threads (the fullscreen duplicate is gone). Duration and cost come from the run's own result.
+    Fixed on the way: stopping a run recorded it as completed; editing an agent wiped its hooks; model names
+    said "Claude 4". The dead run commands (`list_running_sessions`, `stream_session_output`,
+    `load_agent_session_history`, `get_agent_run`) are gone. The unwired prompt UI (`FloatingPromptInput` and
+    its pickers, about 3,100 lines) is parked in `features/saved-agents/unwired/` with a README (P1).
 The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded into pass 3.
 
 ### 13. Fix the serious defects the architecture survey found (D11) — ✅ done

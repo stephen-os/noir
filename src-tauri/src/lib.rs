@@ -10,9 +10,8 @@ mod process;
 
 use app::window::{minimize_main_window, toggle_floating};
 use commands::agents::{
-    create_agent, delete_agent, execute_agent, export_agent_to_file, get_agent_run,
-    get_session_output, import_agent_from_file, kill_agent_session, list_agent_runs, list_agents,
-    list_running_sessions, load_agent_session_history, stream_session_output, update_agent,
+    create_agent, delete_agent, execute_agent, export_agent_to_file, get_session_output,
+    import_agent_from_file, kill_agent_session, list_agent_runs, list_agents, update_agent,
 };
 use commands::claude_binary::{
     get_claude_binary_path, list_claude_installations, set_claude_binary_path,
@@ -90,12 +89,8 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             delete_agent,
             execute_agent,
             list_agent_runs,
-            get_agent_run,
-            list_running_sessions,
             kill_agent_session,
             get_session_output,
-            stream_session_output,
-            load_agent_session_history,
             get_claude_binary_path,
             set_claude_binary_path,
             list_claude_installations,
