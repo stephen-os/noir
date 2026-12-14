@@ -8,6 +8,7 @@ import { useConfirm } from "@/shared/hooks/useConfirm";
 import { logError } from "@/shared/lib/logError";
 import { baseName } from "@/shared/lib/paths";
 import { cn } from "@/shared/lib/utils";
+import { sessionTitle } from "@/shared/lib/session";
 import { isHidden, isPinned, mergeWorkspaces, panelWorkspaces } from "../model";
 import { addPickedFolder } from "../pickFolder";
 import {
@@ -24,7 +25,7 @@ import {
   togglePin,
   useWorkspaces,
 } from "../workspaces.store";
-import { SessionList, sessionLabel, type SessionActions } from "./SessionList";
+import { SessionList, type SessionActions } from "./SessionList";
 import { WorkspaceRow } from "./WorkspaceRow";
 
 /**
@@ -130,7 +131,7 @@ export function WorkspacePanel({
     onDelete: (s) =>
       confirm({
         title: "Delete conversation?",
-        description: `“${sessionLabel(s)}” will be permanently removed. This can’t be undone.`,
+        description: `“${sessionTitle(s)}” will be permanently removed. This can’t be undone.`,
         confirmLabel: "Delete conversation",
         onConfirm: () =>
           deleteSession.mutate(

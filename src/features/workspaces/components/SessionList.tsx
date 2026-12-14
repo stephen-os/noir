@@ -1,6 +1,7 @@
 import { MessageSquare, Plus } from "lucide-react";
 import type { Project, Session } from "@/platform/ipc";
 import { InlineRename } from "@/shared/components/InlineRename";
+import { sessionTitle } from "@/shared/lib/session";
 import { cn } from "@/shared/lib/utils";
 import {
   ContextMenu,
@@ -19,11 +20,6 @@ export interface SessionActions {
   onStartRename: (session: Session) => void;
   onRename: (session: Session, title: string) => void;
   onDelete: (session: Session) => void;
-}
-
-/** What a session is called in the list: the name you gave it, else its first message. */
-export function sessionLabel(session: Session): string {
-  return session.title || session.first_message || session.id.slice(0, 8);
 }
 
 /**
@@ -70,7 +66,7 @@ export function SessionList({
                 <MessageSquare size={11} className="shrink-0" />
                 {renamingId === s.id ? (
                   <InlineRename
-                    value={sessionLabel(s)}
+                    value={sessionTitle(s)}
                     editing
                     onSave={(title) => actions.onRename(s, title)}
                     onDone={onRenameDone}
@@ -81,7 +77,7 @@ export function SessionList({
                     title={`${s.id}\n(double-click: resume in a card; right-click: more)`}
                     className="flex-1 min-w-0 truncate text-left"
                   >
-                    {sessionLabel(s)}
+                    {sessionTitle(s)}
                   </button>
                 )}
               </div>

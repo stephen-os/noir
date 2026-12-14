@@ -8,7 +8,8 @@ import { ViewLayout } from "@/shared/components/ViewLayout";
 import { useConfirm } from "@/shared/hooks/useConfirm";
 import { TranscriptRows, indexTranscript, visibleMessages } from "@/shared/transcript";
 import { Button } from "@/shared/ui/button";
-import { sessionTitle, toTranscript } from "../model";
+import { sessionTitle } from "@/shared/lib/session";
+import { toTranscript } from "../model";
 import { useSessionHistory } from "../sessions.queries";
 
 /**
