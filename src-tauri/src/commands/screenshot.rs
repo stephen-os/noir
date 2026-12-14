@@ -9,18 +9,22 @@ use std::time::{Duration, Instant};
 
 use crate::infra::paths;
 
+/// Windows bumps this on every clipboard change, so a new snip is noticed even
+/// when it's the same size as the image already there (a second full-screen snip).
+fn clipboard_sequence() -> u32 {
+    #[link(name = "user32")]
+    extern "system" {
+        fn GetClipboardSequenceNumber() -> u32;
+    }
+    unsafe { GetClipboardSequenceNumber() }
+}
+
 #[tauri::command]
 pub async fn capture_snip() -> Result<String, String> {
     use arboard::Clipboard;
 
-    // Signature of whatever image is already on the clipboard, so we can tell
-    // when the user's new snip arrives.
-    let baseline = {
-        let mut cb = Clipboard::new().map_err(|e| e.to_string())?;
-        cb.get_image()
-            .ok()
-            .map(|img| (img.width, img.height, img.bytes.len()))
-    };
+    // The clipboard as it was before the snip, so we can tell when the new one arrives.
+    let baseline = clipboard_sequence();
 
     // Open the Windows region-snip overlay (selection lands on the clipboard).
     #[cfg(windows)]
@@ -35,6 +39,9 @@ pub async fn capture_snip() -> Result<String, String> {
             return Err("Snip cancelled or timed out".to_string());
         }
         tokio::time::sleep(Duration::from_millis(400)).await;
+        if clipboard_sequence() == baseline {
+            continue; // nothing new on the clipboard yet
+        }
 
         let img = {
             let mut cb = match Clipboard::new() {
@@ -46,11 +53,6 @@ pub async fn capture_snip() -> Result<String, String> {
                 Err(_) => continue,
             }
         };
-        let sig = (img.width, img.height, img.bytes.len());
-        if Some(sig) == baseline {
-            continue; // same image as before the snip; keep waiting
-        }
-
         let dir = paths::noir_snips_dir()?;
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         let fname = format!("snip-{}.png", chrono::Local::now().format("%Y%m%d-%H%M%S"));
