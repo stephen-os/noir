@@ -13,9 +13,10 @@ import React from "react";
 const URL_REGEX =
   /(?:https?:\/\/)?(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[[0-9a-fA-F:]+\]|(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,})(?::[0-9]+)?(?:\/[^\s]*)?/gi;
 
-// More specific localhost pattern for better accuracy
+// More specific localhost pattern for better accuracy. No `g` flag: it's only used
+// with .test(), which a global regex would make carry on from its last match.
 const LOCALHOST_REGEX =
-  /(?:https?:\/\/)?(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(?::[0-9]+)?(?:\/[^\s]*)?/gi;
+  /(?:https?:\/\/)?(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(?::[0-9]+)?(?:\/[^\s]*)?/i;
 
 export interface DetectedLink {
   url: string;

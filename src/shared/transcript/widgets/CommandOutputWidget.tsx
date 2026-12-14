@@ -1,25 +1,13 @@
 import React from "react";
 import { ChevronRight } from "lucide-react";
-import { detectLinks, makeLinksClickable } from "../links";
+import { openUrl } from "@/platform/shell";
+import { logError } from "@/shared/lib/logError";
+import { makeLinksClickable } from "../links";
 
 /**
- * Widget for command output/stdout
+ * Widget for command output/stdout. Links in it open in the browser.
  */
-export const CommandOutputWidget: React.FC<{
-  output: string;
-  onLinkDetected?: (url: string) => void;
-}> = ({ output, onLinkDetected }) => {
-  // Check for links on mount and when output changes
-  React.useEffect(() => {
-    if (output && onLinkDetected) {
-      const links = detectLinks(output);
-      if (links.length > 0) {
-        // Notify about the first detected link
-        onLinkDetected(links[0].fullUrl);
-      }
-    }
-  }, [output, onLinkDetected]);
-
+export const CommandOutputWidget: React.FC<{ output: string }> = ({ output }) => {
   // Parse ANSI codes for basic styling
   const parseAnsiToReact = (text: string) => {
     // Simple ANSI parsing - handles bold (\u001b[1m) and reset (\u001b[22m)
@@ -45,7 +33,7 @@ export const CommandOutputWidget: React.FC<{
 
       // Make links clickable within this part
       const linkElements = makeLinksClickable(part, (url) => {
-        onLinkDetected?.(url);
+        openUrl(url).catch(logError("open link"));
       });
 
       if (isBold) {

@@ -41,7 +41,6 @@ interface StreamMessageProps {
   className?: string;
   /** The whole transcript's tool calls and results ([`indexTranscript`]). */
   transcript: TranscriptIndex;
-  onLinkDetected?: (url: string) => void;
 }
 
 /**
@@ -51,7 +50,6 @@ const StreamMessageComponent: React.FC<StreamMessageProps> = ({
   message,
   className,
   transcript,
-  onLinkDetected,
 }) => {
   const syntaxTheme = useSyntaxTheme();
 
@@ -374,7 +372,7 @@ const StreamMessageComponent: React.FC<StreamMessageProps> = ({
                   );
                   if (stdoutMatch) {
                     const [, output] = stdoutMatch;
-                    return <CommandOutputWidget output={output} onLinkDetected={onLinkDetected} />;
+                    return <CommandOutputWidget output={output} />;
                   }
 
                   // Otherwise render as plain text
