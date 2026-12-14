@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Section } from "@/shared/components/Section";
+import { useSyntaxTheme } from "@/shared/theme";
 import { keysPatch, type Settings } from "../model";
 import { SaveSection } from "./SaveSection";
 
@@ -9,6 +11,7 @@ import { SaveSection } from "./SaveSection";
 export function AdvancedSection({ settings }: { settings: Settings }) {
   const loaded = typeof settings.apiKeyHelper === "string" ? settings.apiKeyHelper : "";
   const [helper, setHelper] = useState(loaded);
+  const syntaxTheme = useSyntaxTheme();
   const draft: Settings = helper.trim() ? { apiKeyHelper: helper.trim() } : {};
   return (
     <Section
@@ -30,9 +33,15 @@ export function AdvancedSection({ settings }: { settings: Settings }) {
       </div>
       <div className="space-y-2">
         <Label>settings.json now</Label>
-        <pre className="p-3 rounded-md bg-muted font-mono text-xs overflow-x-auto whitespace-pre-wrap">
-          {JSON.stringify(settings, null, 2)}
-        </pre>
+        <div className="rounded-md bg-muted overflow-x-auto">
+          <SyntaxHighlighter
+            language="json"
+            style={syntaxTheme}
+            customStyle={{ margin: 0, padding: "0.75rem", fontSize: "0.75rem" }}
+          >
+            {JSON.stringify(settings, null, 2)}
+          </SyntaxHighlighter>
+        </div>
         <p className="text-xs text-muted-foreground">
           The file as last read or saved. Each section saves only its own keys; everything else is
           kept as it is.
