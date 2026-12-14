@@ -2,8 +2,15 @@ import * as React from "react";
 import * as ContextMenuPrimitive from "@radix-ui/react-context-menu";
 import { cn } from "@/shared/lib/utils";
 
-/** A right-click menu (shadcn's ContextMenu, styled like DropdownMenu). */
-const ContextMenu = ContextMenuPrimitive.Root;
+/**
+ * A right-click menu (shadcn's ContextMenu, styled like DropdownMenu). Non-modal:
+ * a modal menu sets `pointer-events: none` on the page, and when one of its items
+ * opens a dialog (a confirm before deleting) the two can leave it set after both
+ * close, so nothing in the window can be clicked any more.
+ */
+function ContextMenu(props: React.ComponentPropsWithoutRef<typeof ContextMenuPrimitive.Root>) {
+  return <ContextMenuPrimitive.Root modal={false} {...props} />;
+}
 
 const ContextMenuTrigger = ContextMenuPrimitive.Trigger;
 

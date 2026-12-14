@@ -20,17 +20,19 @@ before you start, so you can diff it afterwards.
 
 ## Code
 
-- [ ] "+ Agent" opens a card in the selected workspace, running `claude`, named Jak (or the first
+- [X] "+ Agent" opens a card in the selected workspace, running `claude`, named Jak (or the first
       agent name no open card uses).
-- [ ] "+ Terminal" opens a plain PowerShell card (footer says "terminal"); after a restart it comes
+- [X] "+ Terminal" opens a plain PowerShell card (footer says "terminal"); after a restart it comes
       back as a plain shell.
-- [ ] Rename a card (double-click its title).
-- [ ] Drag a card onto another card's edge to split; resize with the dividers.
-- [ ] Fullscreen, then restore. A fullscreen card has the screenshot button and the needs-you marker
+- [X] Rename a card (double-click its title).
+- [ ] A card's title bar shows the text cursor only over its name; everywhere else on it (except the
+      buttons) shows the move cursor.
+- [X] Drag a card onto another card's edge to split; resize with the dividers.
+- [X] Fullscreen, then restore. A fullscreen card has the screenshot button and the needs-you marker
       (no close button).
-- [ ] The screenshot button inserts a PNG path into the card.
-- [ ] Close a card.
-- [ ] Restart noir: cards come back and resume their sessions (`claude --resume`).
+- [X] The screenshot button inserts a PNG path into the card.
+- [X] Close a card.
+- [X] Restart noir: cards come back and resume their sessions (`claude --resume`).
 - [ ] Needs you / your turn. Setup: in Hooks, install noir's status hooks, then open an agent card in
       demo-app (the seed script gives demo-app a permission rule for this test).
   - [ ] Permission: tell the card "Run `echo noir-needs-you`". When Claude asks permission, the card
@@ -67,13 +69,15 @@ and the New thread row (the separate Workspaces view is gone).
 - [ ] Add a folder with +, then right-click it → Remove from the panel: it goes, pin included.
 - [ ] Right-click a project → Hide from the panel: it goes, and its open thread closes. The eye toggle
       shows it as "hidden"; right-click → Show in the panel brings it back.
-- [ ] Right-click a project → Delete history… asks first, then removes it.
+- [ ] Right-click a project → Delete history… asks first, then removes it. Afterwards the app still
+      responds to clicks.
 - [ ] An expanded project ends with "New thread": it opens an agent card in that folder, like
       right-click → New thread here or double-clicking the folder.
 - [ ] Expand a project, start a new session there: the list picks it up within seconds.
 - [ ] Right-click a session → Rename, type a name, Enter. The panel, the open thread and the Dashboard
       show it, and `claude --resume` in that folder lists it under the new name.
-- [ ] Right-click a session → Delete… asks first; deleting the open one closes Threads.
+- [ ] Right-click a session → Delete… asks first; deleting the open one closes Threads. Afterwards the
+      whole app still responds to clicks (it used to freeze).
 - [ ] Right-click a session → Open and → Resume in a card do what a click and a double-click do.
 
 ## Dashboard and floating widget
