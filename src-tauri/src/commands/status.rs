@@ -404,6 +404,28 @@ fn refresh_tray(app: &AppHandle, state: &StatusState) {
     update_tray_attention(app, count);
 }
 
+/// The complete lines added to `path` since `offset`, moving `offset` past them.
+/// A last line without its newline is still being written, so it waits for the
+/// next call. Bytes that aren't UTF-8 are replaced, so one bad line can't stop
+/// the reading.
+fn read_new_lines(path: &Path, offset: &mut u64) -> Option<String> {
+    let len = std::fs::metadata(path).ok()?.len();
+    if len < *offset {
+        // Truncated or replaced: start again from the top.
+        *offset = 0;
+    }
+    if len == *offset {
+        return None;
+    }
+    let mut f = std::fs::File::open(path).ok()?;
+    f.seek(SeekFrom::Start(*offset)).ok()?;
+    let mut bytes = Vec::new();
+    f.take(len - *offset).read_to_end(&mut bytes).ok()?;
+    let end = bytes.iter().rposition(|&b| b == b'\n')? + 1;
+    *offset += end as u64;
+    Some(String::from_utf8_lossy(&bytes[..end]).into_owned())
+}
+
 /// Watches ~/.noir/hook-events.jsonl and keeps each session's and card's
 /// activity (`domain::activity`): emits `agent:activity` + `status:update`, and
 /// notifies and updates the tray per the prefs when a card starts needing you
@@ -418,30 +440,9 @@ pub fn spawn_hook_watcher(app: AppHandle) {
         let mut offset: u64 = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
         loop {
             tokio::time::sleep(Duration::from_millis(600)).await;
-            let len = match std::fs::metadata(&path) {
-                Ok(m) => m.len(),
-                Err(_) => continue,
-            };
-            if len < offset {
-                offset = 0;
-            }
-            if len == offset {
+            let Some(buf) = read_new_lines(&path, &mut offset) else {
                 continue;
-            }
-            let mut buf = String::new();
-            {
-                let mut f = match std::fs::File::open(&path) {
-                    Ok(f) => f,
-                    Err(_) => continue,
-                };
-                if f.seek(SeekFrom::Start(offset)).is_err() {
-                    continue;
-                }
-                if f.read_to_string(&mut buf).is_err() {
-                    continue;
-                }
-            }
-            offset = len;
+            };
 
             let Some(state) = app.try_state::<StatusState>() else {
                 continue;
@@ -595,6 +596,39 @@ mod tests {
         // A changed file (here: a different size) is read again, not served from the cache.
         write_session(&proj, &[first, "{}", "{}"]);
         assert_eq!(scan_projects(tmp.path(), &cache)[0].message_count, 3);
+    }
+
+    #[test]
+    fn new_lines_survive_bad_bytes_and_wait_for_whole_lines() {
+        let tmp = tempfile::TempDir::new().unwrap();
+        let path = tmp.path().join("hook-events.jsonl");
+        let append = |bytes: &[u8]| {
+            let mut f = std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(&path)
+                .unwrap();
+            f.write_all(bytes).unwrap();
+        };
+        let mut offset = 0;
+
+        // Not UTF-8 (a "–" written in cp1252), then a good line: both come through.
+        append(b"{\"prompt\":\"1\x96 3\"}\n{\"session_id\":\"a\"}\n");
+        let lines = read_new_lines(&path, &mut offset).unwrap();
+        assert_eq!(lines.lines().nth(1), Some(r#"{"session_id":"a"}"#));
+
+        // A line still being written waits until its newline arrives.
+        append(b"{\"session_id\":");
+        assert_eq!(read_new_lines(&path, &mut offset), None);
+        append(b"\"b\"}\n");
+        assert_eq!(
+            read_new_lines(&path, &mut offset).as_deref(),
+            Some("{\"session_id\":\"b\"}\n")
+        );
+
+        // A truncated file is read again from the top.
+        std::fs::write(&path, "{}\n").unwrap();
+        assert_eq!(read_new_lines(&path, &mut offset).as_deref(), Some("{}\n"));
     }
 
     #[test]

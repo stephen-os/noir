@@ -11,8 +11,11 @@ use serde_json::{json, Value};
 
 use crate::infra::{paths, settings_file};
 
+// Windows PowerShell 5.1 reads stdin in the console code page and `Add-Content`
+// writes ANSI, which would mangle any non-ASCII text, so both sides use UTF-8.
 const NOIR_HOOK_PS1: &str = r#"$ErrorActionPreference = 'SilentlyContinue'
-$payload = [Console]::In.ReadToEnd()
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+$payload = (New-Object System.IO.StreamReader([Console]::OpenStandardInput(), $utf8)).ReadToEnd()
 if ($payload) {
     $dir = Join-Path $HOME '.noir'
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
@@ -25,7 +28,7 @@ if ($payload) {
     } catch {
         $line = ($payload -replace "`r?`n", ' ')
     }
-    Add-Content -Path (Join-Path $dir 'hook-events.jsonl') -Value $line
+    [System.IO.File]::AppendAllText((Join-Path $dir 'hook-events.jsonl'), $line + "`r`n", $utf8)
 }
 "#;
 
