@@ -11,7 +11,7 @@ use std::sync::Mutex;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State};
 // Sidecar support removed; using system binary execution only
-use tokio::io::{AsyncBufReadExt, BufReader as TokioBufReader};
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader as TokioBufReader};
 use tokio::process::Command;
 
 /// What a run sends over the Channel passed to `execute_agent`. Being a Channel,
@@ -137,19 +137,10 @@ pub async fn execute_agent(
         }
     };
 
-    // Build arguments
-    let args = vec![
-        "-p".to_string(),
-        task.clone(),
-        "--system-prompt".to_string(),
-        agent.system_prompt.clone(),
-        "--model".to_string(),
-        execution_model.clone(),
-        "--output-format".to_string(),
-        "stream-json".to_string(),
-        "--verbose".to_string(),
-        "--dangerously-skip-permissions".to_string(),
-    ];
+    let prompt_file = system_prompt_file(run_id);
+    std::fs::write(&prompt_file, &agent.system_prompt)
+        .map_err(|e| format!("Couldn't write the system prompt for the run: {e}"))?;
+    let args = run_args(&prompt_file, &execution_model);
 
     // Always use system binary execution (sidecar removed)
     spawn_agent_system(
@@ -169,6 +160,41 @@ pub async fn execute_agent(
     .await
 }
 
+/// The file a run's system prompt is passed in, removed when the run's output ends.
+///
+/// The prompts go in a file and on stdin rather than as arguments: with an npm
+/// install `claude` is `claude.cmd`, and an argument to a batch file can't hold a
+/// newline (Rust refuses to start it), so a multi-line prompt couldn't run.
+fn system_prompt_file(run_id: i64) -> std::path::PathBuf {
+    std::env::temp_dir().join(format!("noir-run-{run_id}-system-prompt.md"))
+}
+
+/// A run's arguments. The task isn't one of them: it goes in on stdin ([`send_task`]).
+fn run_args(system_prompt_file: &std::path::Path, model: &str) -> Vec<String> {
+    vec![
+        "-p".to_string(),
+        "--system-prompt-file".to_string(),
+        system_prompt_file.to_string_lossy().into_owned(),
+        "--model".to_string(),
+        model.to_string(),
+        "--output-format".to_string(),
+        "stream-json".to_string(),
+        "--verbose".to_string(),
+        "--dangerously-skip-permissions".to_string(),
+    ]
+}
+
+/// Writes the task to the run's stdin and closes it, which ends the prompt.
+fn send_task(child: &mut tokio::process::Child, task: String) {
+    if let Some(mut stdin) = child.stdin.take() {
+        tokio::spawn(async move {
+            if let Err(e) = stdin.write_all(task.as_bytes()).await {
+                error!("Couldn't send the task to Claude: {e}");
+            }
+        });
+    }
+}
+
 /// Creates a system binary command for agent execution
 fn create_agent_system_command(
     claude_path: &str,
@@ -183,7 +209,7 @@ fn create_agent_system_command(
     }
 
     cmd.current_dir(project_path)
-        .stdin(Stdio::null())
+        .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
 
@@ -212,10 +238,10 @@ async fn spawn_agent_system(
     info!("🚀 Spawning Claude system process...");
     let mut child = cmd.spawn().map_err(|e| {
         error!("❌ Failed to spawn Claude process: {}", e);
+        let _ = std::fs::remove_file(system_prompt_file(run_id));
         format!("Failed to spawn Claude: {}", e)
     })?;
-
-    info!("🔌 Using Stdio::null() for stdin - no input expected");
+    send_task(&mut child, task.clone());
 
     // Get the PID and register the process
     let pid = child.id().unwrap_or(0);
@@ -334,6 +360,8 @@ async fn spawn_agent_system(
             "📖 Finished reading Claude stdout. Total lines: {}",
             line_count
         );
+        // The output ends when the process does, so its system prompt file is done with.
+        let _ = std::fs::remove_file(system_prompt_file(run_id));
     });
 
     let error_channel = on_event.clone();
@@ -775,4 +803,36 @@ pub async fn list_agent_runs(
 ) -> Result<Vec<AgentRun>, String> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
     saved_agents::list_runs(&conn, agent_id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An npm install runs claude through `claude.cmd`: a multi-line task and system
+    /// prompt must still reach it whole.
+    #[tokio::test]
+    async fn multi_line_prompts_run_through_a_cmd_shim() {
+        let tmp = tempfile::TempDir::new().unwrap();
+        // Prints its arguments, then whatever comes in on stdin.
+        let shim = tmp.path().join("claude.cmd");
+        std::fs::write(&shim, "@echo off\r\necho ARGS %*\r\nmore\r\n").unwrap();
+        let prompt_file = tmp.path().join("system-prompt.md");
+        std::fs::write(&prompt_file, "You review code.\nBe brief.").unwrap();
+
+        let mut child = create_agent_system_command(
+            &shim.to_string_lossy(),
+            run_args(&prompt_file, "sonnet"),
+            &tmp.path().to_string_lossy(),
+        )
+        .spawn()
+        .expect("a .cmd starts with these arguments");
+        send_task(&mut child, "Review the diff.\nThen list the risks.".into());
+        let out = child.wait_with_output().await.unwrap();
+        let out = String::from_utf8_lossy(&out.stdout);
+
+        assert!(out.contains("--system-prompt-file"), "{out}");
+        assert!(out.contains("Review the diff."), "{out}");
+        assert!(out.contains("Then list the risks."), "{out}");
+    }
 }
