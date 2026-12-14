@@ -120,11 +120,11 @@ export const commands = {
 	storageExecuteSql: (query: string, options?: InvokeOptions) => __TAURI_INVOKE<QueryResult>("storage_execute_sql", { query }, options),
 	/** Reset the entire database (with confirmation) */
 	storageResetDatabase: (options?: InvokeOptions) => __TAURI_INVOKE<null>("storage_reset_database", undefined, options),
-	/** Discover all custom slash commands */
+	/** The built-in, user and (with `project_path`) project commands. */
 	slashCommandsList: (projectPath: string | null, options?: InvokeOptions) => __TAURI_INVOKE<SlashCommand[]>("slash_commands_list", { projectPath }, options),
-	/** Create or update a slash command */
+	/** Creates or updates a command; `previous_id` is the command being edited. */
 	slashCommandSave: (scope: string, name: string, namespace: string | null, content: string, description: string | null, allowedTools: string[], projectPath: string | null, previousId: string | null, options?: InvokeOptions) => __TAURI_INVOKE<SlashCommand>("slash_command_save", { scope, name, namespace, content, description, allowedTools, projectPath, previousId }, options),
-	/** Delete a slash command */
+	/** Deletes a command's file and the namespace folders it leaves empty. */
 	slashCommandDelete: (commandId: string, projectPath: string | null, options?: InvokeOptions) => __TAURI_INVOKE<string>("slash_command_delete", { commandId, projectPath }, options),
 	/** Get the proxy settings */
 	getProxySettings: (options?: InvokeOptions) => __TAURI_INVOKE<ProxySettings>("get_proxy_settings", undefined, options),

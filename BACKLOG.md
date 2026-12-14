@@ -271,6 +271,12 @@ accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw
     when their parent collapses, the editor follows the light theme, and the language setup is made once per
     file. Backend: `files_read` / `files_write` only touch existing files inside `~/.claude` (A21), and a file
     that isn't UTF-8 says so.
+  - ✅ Step 6: Commands view. `features/slash-commands` replaces the 730-line `SlashCommandsManager`: a tested
+    model (filtering, grouping, the form), queries, and a list, row and editor dialog. The view shows the selected
+    workspace's project commands (A11) and scrolls; save errors show in the dialog. The tool toggles are tool
+    names (hook matchers like `mcp__.*` aren't valid there) plus any the command already allows. Backend: the
+    logic moved to `domain/slash_commands` behind blocking adapters, and cleanup after a delete or rename stops at
+    the `commands` folder (it could remove `~/.claude/commands`, or an otherwise empty project's `.claude`).
 The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded into pass 3.
 
 ### 13. Fix the serious defects the architecture survey found (D11) — ✅ done

@@ -134,7 +134,17 @@ before you start, so you can diff it afterwards.
 - [ ] Picking a Claude executable saves it; with none picked, opening Preferences doesn't save one.
 - [ ] Proxy settings save with their Save button.
 
-## Commands, MCP, Usage, Saved agents
+## Slash commands
+
+- [ ] With no workspace selected, the view lists your commands from `~/.claude/commands`.
+- [ ] Select a workspace (e.g. demo-app): its `.claude/commands` show too, and the scope filter appears.
+- [ ] Create a user command and a project command; each lands in its own `commands` folder.
+- [ ] Rename a command (or change its namespace): the old file is gone, no duplicate is left.
+- [ ] A save that fails (e.g. a name with `/`) shows the error inside the dialog, which stays open.
+- [ ] Delete the last command in a namespace: the empty namespace folder goes, `commands` itself stays.
+- [ ] A long list scrolls.
+
+## MCP, Usage, Saved agents
 
 - [ ] Each lists its items.
 - [ ] Create, edit and delete work where the view offers them.

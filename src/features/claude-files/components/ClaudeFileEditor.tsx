@@ -47,9 +47,7 @@ function FileEditor({ path }: { path: string }) {
   }, [path, draft, saving, save]);
 
   if (file.error) {
-    return (
-      <ErrorState title="Couldn't open this file" error={file.error} onRetry={file.refetch} />
-    );
+    return <ErrorState title="Couldn't open this file" error={file.error} onRetry={file.refetch} />;
   }
   if (file.data === undefined) return <LoadingState />;
   const saved = file.data;

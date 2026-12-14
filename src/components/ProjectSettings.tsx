@@ -4,7 +4,7 @@
 
 import React, { useState, useEffect } from "react";
 import { HooksEditor } from "@/components/HooksEditor";
-import { SlashCommandsManager } from "@/components/SlashCommandsManager";
+import { CommandList } from "@/features/slash-commands";
 import { ipc } from "@/platform/ipc";
 import {
   AlertTriangle,
@@ -133,7 +133,7 @@ export const ProjectSettings: React.FC<ProjectSettingsProps> = ({ project, onBac
                     </p>
                   </div>
 
-                  <SlashCommandsManager projectPath={project.path} scopeFilter="project" />
+                  <CommandList projectPath={project.path} />
                 </div>
               </Card>
             </TabsContent>
