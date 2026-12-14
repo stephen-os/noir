@@ -8,7 +8,7 @@ const fileKey = (path: string) => ["claude-files", "file", path];
 export function useClaudeDir() {
   return useQuery({
     queryKey: ["claude-files", "root"],
-    queryFn: async () => `${(await ipc.getHomeDirectory()).replace(/[\\/]+$/, "")}\\.claude`,
+    queryFn: () => ipc.filesRoot(),
     staleTime: Infinity,
   });
 }

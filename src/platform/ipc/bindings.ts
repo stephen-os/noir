@@ -37,6 +37,8 @@ export const commands = {
 	 * loaded it (by Claude Code or noir's hooks) are kept.
 	 */
 	saveClaudeSettings: (patch: { [key in string]: Value }, options?: InvokeOptions) => __TAURI_INVOKE<Value>("save_claude_settings", { patch }, options),
+	/** `~/.claude`, the root of the Files view. */
+	filesRoot: (options?: InvokeOptions) => __TAURI_INVOKE<string>("files_root", undefined, options),
 	/** Reads a text file inside `~/.claude`. */
 	filesRead: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("files_read", { path }, options),
 	/** Overwrites an existing file inside `~/.claude`. */
@@ -118,7 +120,7 @@ export const commands = {
 	getProxySettings: (options?: InvokeOptions) => __TAURI_INVOKE<ProxySettings>("get_proxy_settings", undefined, options),
 	/** Save the proxy settings and apply them to noir and every process it starts */
 	saveProxySettings: (settings: ProxySettings, options?: InvokeOptions) => __TAURI_INVOKE<null>("save_proxy_settings", { settings }, options),
-	/** Spawn a new PTY terminal. If `command` is None, the platform default shell is used. */
+	/** Spawn a new PTY terminal. If `command` is None, PowerShell is used. */
 	terminalCreate: (id: string, cwd: string | null, command: string | null, args: string[] | null, initCommand: string | null, noirAgentId: string | null, cols: number | null, rows: number | null, onEvent: Channel<TerminalEvent>, options?: InvokeOptions) => __TAURI_INVOKE<null>("terminal_create", { id, cwd, command, args, initCommand, noirAgentId, cols, rows, onEvent }, options),
 	/** Write user input (keystrokes) to a terminal. */
 	terminalWrite: (id: string, data: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("terminal_write", { id, data }, options),

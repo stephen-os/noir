@@ -2,6 +2,13 @@
 
 use super::blocking;
 use crate::domain::claude_files::{self, FileEntry};
+use crate::infra::paths;
+
+/// `~/.claude`, the root of the Files view.
+#[tauri::command]
+pub fn files_root() -> Result<String, String> {
+    Ok(paths::claude_dir()?.to_string_lossy().into_owned())
+}
 
 /// Reads a text file inside `~/.claude`.
 #[tauri::command]
