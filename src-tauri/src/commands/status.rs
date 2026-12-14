@@ -253,17 +253,24 @@ pub async fn status_list(state: State<'_, StatusState>) -> Result<Vec<SessionSta
 }
 
 /// Frontend registers the current agent cards so notifications can use their names.
+/// Cards that are gone leave the activity map, so the tray stops counting them.
 #[tauri::command]
 pub fn register_agents(
+    app: AppHandle,
     state: State<'_, StatusState>,
     agents: Vec<AgentInfo>,
 ) -> Result<(), String> {
+    let ids: Vec<String> = agents.iter().map(|a| a.id.clone()).collect();
     if let Ok(mut names) = state.agent_names.lock() {
         names.clear();
         for a in agents {
             names.insert(a.id, a.name);
         }
     }
+    if let Ok(mut activity) = state.agent_activity.lock() {
+        activity.retain(|id, _| ids.contains(id));
+    }
+    refresh_tray(&app, &state);
     Ok(())
 }
 
@@ -391,16 +398,17 @@ pub fn spawn_status_watcher(app: AppHandle) {
     });
 }
 
-/// The tray badge: how many cards need you, when the tray badge is on.
-fn refresh_tray(app: &AppHandle, state: &StatusState) {
-    if !app.state::<SharedPrefs>().get().notifications.tray_badge {
-        return;
-    }
-    let count = state
-        .agent_activity
-        .lock()
-        .map(|m| m.values().filter(|(a, _)| *a == Activity::NeedsYou).count())
-        .unwrap_or(0);
+/// The tray badge: how many cards need you, or none when the tray badge is off.
+pub fn refresh_tray(app: &AppHandle, state: &StatusState) {
+    let count = if app.state::<SharedPrefs>().get().notifications.tray_badge {
+        state
+            .agent_activity
+            .lock()
+            .map(|m| m.values().filter(|(a, _)| *a == Activity::NeedsYou).count())
+            .unwrap_or(0)
+    } else {
+        0
+    };
     update_tray_attention(app, count);
 }
 

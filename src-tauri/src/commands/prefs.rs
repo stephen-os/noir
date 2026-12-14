@@ -6,6 +6,7 @@
 use tauri::{AppHandle, State};
 use tauri_specta::Event;
 
+use crate::commands::status::{refresh_tray, StatusState};
 use crate::domain::prefs::{clean_agent_names, Appearance, NotificationPrefs, SharedPrefs};
 use crate::events::AppearanceChanged;
 
@@ -50,12 +51,16 @@ pub fn agent_names_set(
         .agent_names)
 }
 
-/// Saves the notification settings; the status watcher uses them from its next event.
+/// Saves the notification settings; the status watcher uses them from its next
+/// event, and the tray badge is repainted now (turning it off clears it).
 #[tauri::command]
 pub fn notifications_set(
+    app: AppHandle,
     prefs: State<'_, SharedPrefs>,
+    status: State<'_, StatusState>,
     notifications: NotificationPrefs,
 ) -> Result<(), String> {
     prefs.update(|p| p.notifications = notifications)?;
+    refresh_tray(&app, &status);
     Ok(())
 }
