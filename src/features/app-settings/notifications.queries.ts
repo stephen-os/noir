@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tansta
 import { z } from "zod";
 import { ipc } from "@/platform/ipc";
 import { storedValue } from "@/platform/storage";
+import { logError } from "@/shared/lib/logError";
 import {
   DEFAULT_NOTIFICATIONS,
   notificationsWithDefaults,
@@ -29,7 +30,7 @@ export function useSetNotificationPrefs() {
       queryClient.setQueryData(KEY, prefs);
     },
     onError: (e) => {
-      console.error("[noir] couldn't save the notification settings:", e);
+      logError("couldn't save the notification settings")(e);
       void queryClient.invalidateQueries({ queryKey: KEY });
     },
   });

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tansta
 import { z } from "zod";
 import { ipc, type Appearance } from "@/platform/ipc";
 import { storedValue } from "@/platform/storage";
+import { logError } from "@/shared/lib/logError";
 import { applyTheme } from "@/shared/theme";
 import { withDefaults, type FullAppearance } from "./model";
 
@@ -61,7 +62,7 @@ export function useSetAppearance() {
       queryClient.setQueryData(KEY, appearance);
     },
     onError: (e) => {
-      console.error("[noir] couldn't save the appearance:", e);
+      logError("couldn't save the appearance")(e);
       void queryClient.invalidateQueries({ queryKey: KEY });
     },
   });

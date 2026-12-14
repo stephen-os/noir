@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { openUrl } from "@/platform/shell";
+import { logError } from "@/shared/lib/logError";
 import { toolResultText } from "../model";
 
 /**
@@ -48,13 +49,7 @@ export const WebFetchWidget: React.FC<{
     }
   };
 
-  const handleUrlClick = async () => {
-    try {
-      await openUrl(url);
-    } catch (error) {
-      console.error("Failed to open URL:", error);
-    }
-  };
+  const handleUrlClick = () => void openUrl(url).catch(logError("couldn't open the URL"));
 
   return (
     <div className="flex flex-col gap-2">

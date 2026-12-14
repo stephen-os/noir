@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { ChevronRight, AlertCircle, Globe, Globe2, ChevronDown } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { openUrl } from "@/platform/shell";
+import { logError } from "@/shared/lib/logError";
 import { toolResultText } from "../model";
 
 /**
@@ -83,13 +84,8 @@ export const WebSearchWidget: React.FC<{
     searchResults.sections = parseSearchResult(resultContent);
   }
 
-  const handleLinkClick = async (url: string) => {
-    try {
-      await openUrl(url);
-    } catch (error) {
-      console.error("Failed to open URL:", error);
-    }
-  };
+  const handleLinkClick = (url: string) =>
+    void openUrl(url).catch(logError("couldn't open the URL"));
 
   return (
     <div className="flex flex-col gap-2">

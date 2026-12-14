@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { hideWindow } from "@/platform/window";
 import { StatusDot } from "@/shared/components/StatusDot";
+import { logError } from "@/shared/lib/logError";
 import { statusOf } from "../model";
 import { useSessionStatuses } from "../status.queries";
 import { StatusLegend } from "./StatusLegend";
@@ -23,7 +24,7 @@ export function StatusWidget() {
         <span className="flex items-center gap-2">
           <StatusLegend sessions={sessions} compact />
           <button
-            onClick={() => void hideWindow().catch((e) => console.error("[noir] hide widget:", e))}
+            onClick={() => void hideWindow().catch(logError("hide widget"))}
             className="text-muted-foreground hover:text-foreground"
             title="Hide widget"
           >
