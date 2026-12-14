@@ -49,6 +49,11 @@ pub fn run() {
     let bindings = bindings();
 
     tauri::Builder::default()
+        // First, so a second launch only brings this one forward: two would each
+        // resume every card's session and watch the same hook events.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            app::window::show_main_window(app);
+        }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_notification::init())
