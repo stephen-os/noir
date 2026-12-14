@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Code, FolderOpen, Globe, Loader2, Save } from "lucide-react";
 import type { SlashCommand } from "@/platform/ipc";
+import { InlineError } from "@/shared/components/InlineError";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
@@ -165,7 +166,7 @@ export function CommandEditor({
             </div>
           )}
 
-          {save.error && <p className="text-sm text-destructive">{save.error.message}</p>}
+          <InlineError error={save.error} className="text-sm" />
         </div>
 
         <DialogFooter>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { FileText, Loader2, Plus, Save } from "lucide-react";
+import { InlineError } from "@/shared/components/InlineError";
 import { QueryState } from "@/shared/components/QueryState";
 import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
@@ -108,11 +109,7 @@ function HooksForm({
     <div className={cn("space-y-4", className)}>
       <div className="flex items-center gap-2">
         <p className="text-xs text-muted-foreground flex-1">{SCOPE_LABELS[scope]}</p>
-        {save.error && (
-          <span className="text-xs text-destructive truncate max-w-64" title={save.error.message}>
-            {save.error.message}
-          </span>
-        )}
+        <InlineError error={save.error} truncate className="max-w-64" />
         <Button variant="outline" size="sm" onClick={() => setChoosingTemplate(true)}>
           <FileText className="h-3.5 w-3.5 mr-1.5" /> Templates
         </Button>

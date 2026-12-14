@@ -1,5 +1,6 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { Download, FileText, Loader2 } from "lucide-react";
+import { InlineError } from "@/shared/components/InlineError";
 import { Section } from "@/shared/components/Section";
 import { Button } from "@/shared/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
@@ -88,7 +89,7 @@ export function ImportServers({ projectPath }: { projectPath: string | null }) {
           onChange={importFile}
         />
       </div>
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      <InlineError error={error} className="text-sm" />
       {outcome && <ImportSummary outcomes={outcome} />}
     </Section>
   );

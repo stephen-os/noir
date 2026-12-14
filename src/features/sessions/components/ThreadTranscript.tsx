@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { SquareTerminal, Trash2, X } from "lucide-react";
 import type { Session } from "@/platform/ipc";
 import { ConfirmDialog, type Confirmation } from "@/shared/components/ConfirmDialog";
+import { InlineError } from "@/shared/components/InlineError";
 import { InlineRename } from "@/shared/components/InlineRename";
 import { QueryState } from "@/shared/components/QueryState";
 import { ViewLayout } from "@/shared/components/ViewLayout";
@@ -93,7 +94,7 @@ export function ThreadTranscript({
         </>
       }
     >
-      {error && <p className="text-xs text-destructive">{error.message}</p>}
+      <InlineError error={error} />
       <QueryState
         query={history}
         errorTitle="Couldn't read this session"

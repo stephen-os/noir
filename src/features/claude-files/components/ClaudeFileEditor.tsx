@@ -5,6 +5,7 @@ import { json } from "@codemirror/lang-json";
 import { markdown } from "@codemirror/lang-markdown";
 import { javascript } from "@codemirror/lang-javascript";
 import { EmptyState } from "@/shared/components/EmptyState";
+import { InlineError } from "@/shared/components/InlineError";
 import { QueryState } from "@/shared/components/QueryState";
 import { useThemeMode } from "@/shared/theme";
 import { useFile, useSaveFile } from "../files.queries";
@@ -51,11 +52,7 @@ function FileEditor({ path }: { path: string }) {
         <div className="h-full flex flex-col bg-background">
           <div className="flex items-center gap-3 px-4 py-2 border-b border-border/50">
             <span className="text-xs text-muted-foreground truncate flex-1">{path}</span>
-            {saveError && (
-              <span className="text-xs text-destructive truncate" title={saveError.message}>
-                Save failed: {saveError.message}
-              </span>
-            )}
+            <InlineError error={saveError} prefix="Save failed" truncate />
             <button
               onClick={() => draft !== null && save({ path, text: draft })}
               disabled={saving || draft === null}

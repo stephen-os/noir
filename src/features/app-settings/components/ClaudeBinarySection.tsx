@@ -1,4 +1,5 @@
 import { ErrorState } from "@/shared/components/ErrorState";
+import { InlineError } from "@/shared/components/InlineError";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { Section } from "@/shared/components/Section";
 import { Badge } from "@/shared/ui/badge";
@@ -62,7 +63,7 @@ export function ClaudeBinarySection() {
           </SelectContent>
         </Select>
       )}
-      {error && <p className="text-xs text-destructive">Couldn't save: {error.message}</p>}
+      <InlineError error={error} prefix="Couldn't save" />
     </Section>
   );
 }

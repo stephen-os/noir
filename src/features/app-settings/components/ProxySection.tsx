@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { ProxySettings } from "@/platform/ipc";
+import { InlineError } from "@/shared/components/InlineError";
 import { Section } from "@/shared/components/Section";
 import { SettingRow } from "@/shared/components/SettingRow";
 import { Button } from "@/shared/ui/button";
@@ -75,12 +76,8 @@ export function ProxySection() {
           </div>
         ))}
       </div>
-      {saved.isError && (
-        <p className="text-xs text-destructive">Couldn't read the proxy: {saved.error.message}</p>
-      )}
-      {save.error && (
-        <p className="text-xs text-destructive">Couldn't save: {save.error.message}</p>
-      )}
+      <InlineError error={saved.error} prefix="Couldn't read the proxy" />
+      <InlineError error={save.error} prefix="Couldn't save" />
     </Section>
   );
 }

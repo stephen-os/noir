@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Plus, Search } from "lucide-react";
 import type { SlashCommand } from "@/platform/ipc";
 import { ConfirmDialog, type Confirmation } from "@/shared/components/ConfirmDialog";
+import { InlineError } from "@/shared/components/InlineError";
 import { QueryState } from "@/shared/components/QueryState";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
@@ -65,9 +66,7 @@ export function CommandList({ projectPath }: { projectPath: string | null }) {
         </Button>
       </div>
 
-      {remove.error && (
-        <p className="text-sm text-destructive">Couldn't delete: {remove.error.message}</p>
-      )}
+      <InlineError error={remove.error} prefix="Couldn't delete" className="text-sm" />
 
       <QueryState
         query={commands}

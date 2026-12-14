@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Eye, Plus, Search, Star, X } from "lucide-react";
 import type { Project, Session } from "@/platform/ipc";
 import { ConfirmDialog, type Confirmation } from "@/shared/components/ConfirmDialog";
+import { InlineError } from "@/shared/components/InlineError";
 import { PanelLayout } from "@/shared/components/PanelLayout";
 import { useClickOrDoubleClick } from "@/shared/hooks/useClickOrDoubleClick";
 import { logError } from "@/shared/lib/logError";
@@ -205,11 +206,13 @@ export function WorkspacePanel({
 
   return (
     <PanelLayout title="Workspaces" actions={actions} toolbar={toolbar}>
-      {failure && <div className="px-2 py-1 text-xs text-destructive">{failure.message}</div>}
-      {projects.isError && !projects.data && (
-        <div className="px-2 py-1 text-xs text-destructive">
-          Couldn&apos;t read ~/.claude/projects: {projects.error.message}
-        </div>
+      <InlineError error={failure} className="px-2 py-1" />
+      {!projects.data && (
+        <InlineError
+          error={projects.error}
+          prefix="Couldn't read ~/.claude/projects"
+          className="px-2 py-1"
+        />
       )}
       {projects.isSuccess && rows.length === 0 && (
         <div className="px-2 py-1 text-xs text-muted-foreground">

@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 import type { Theme } from "@/platform/ipc";
+import { InlineError } from "@/shared/components/InlineError";
 import { Section } from "@/shared/components/Section";
 import { SettingRow } from "@/shared/components/SettingRow";
 import { cn } from "@/shared/lib/utils";
@@ -93,7 +94,7 @@ export function AppearanceSection() {
         />
       </SettingRow>
 
-      {error && <p className="text-xs text-destructive">Couldn't save: {error.message}</p>}
+      <InlineError error={error} prefix="Couldn't save" />
     </Section>
   );
 }

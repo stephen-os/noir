@@ -1,4 +1,5 @@
 import { Loader2, Save } from "lucide-react";
+import { InlineError } from "@/shared/components/InlineError";
 import { Button } from "@/shared/ui/button";
 import { useSaveClaudeSettings } from "../claudeSettings.queries";
 import type { Patch } from "../model";
@@ -12,11 +13,7 @@ export function SaveSection({ patch }: { patch: Patch }) {
   const dirty = Object.keys(patch).length > 0;
   return (
     <div className="flex items-center gap-2 min-w-0">
-      {save.error && (
-        <span className="text-xs text-destructive truncate max-w-64" title={save.error.message}>
-          {save.error.message}
-        </span>
-      )}
+      <InlineError error={save.error} truncate className="max-w-64" />
       <Button
         size="sm"
         variant={dirty ? "default" : "outline"}

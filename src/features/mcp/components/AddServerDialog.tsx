@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Loader2, Plus } from "lucide-react";
+import { InlineError } from "@/shared/components/InlineError";
 import { KeyValueEditor, toRecord, type KeyValue } from "@/shared/components/KeyValueEditor";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
@@ -142,7 +143,7 @@ export function AddServerDialog({
             )}
           </div>
 
-          {add.error && <p className="text-sm text-destructive">{add.error.message}</p>}
+          <InlineError error={add.error} className="text-sm" />
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>

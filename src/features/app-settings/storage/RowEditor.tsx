@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import type { ColumnInfo } from "@/platform/ipc";
+import { InlineError } from "@/shared/components/InlineError";
 import { Button } from "@/shared/ui/button";
 import {
   Dialog,
@@ -87,7 +88,7 @@ export function RowEditor({
             );
           })}
         </div>
-        {error && <p className="text-sm text-destructive">{error.message}</p>}
+        <InlineError error={error} className="text-sm" />
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
             Cancel

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
+import { InlineError } from "@/shared/components/InlineError";
 import { Button } from "@/shared/ui/button";
 import {
   Dialog,
@@ -33,7 +34,7 @@ export function SqlConsole({ onClose }: { onClose: () => void }) {
           placeholder="SELECT * FROM agents LIMIT 10;"
           className="font-mono text-sm h-32"
         />
-        {run.error && <p className="text-sm text-destructive">{run.error.message}</p>}
+        <InlineError error={run.error} className="text-sm" />
         {result &&
           (result.rows_affected != null ? (
             <p className="text-sm text-success">

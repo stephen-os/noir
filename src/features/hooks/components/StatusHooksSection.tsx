@@ -1,3 +1,4 @@
+import { InlineError } from "@/shared/components/InlineError";
 import { Section } from "@/shared/components/Section";
 import { Button } from "@/shared/ui/button";
 import { useSetStatusHooks, useStatusHooksInstalled } from "../statusHooks.queries";
@@ -49,14 +50,8 @@ export function StatusHooksSection() {
         and Stop) and a helper script, ~/.noir/hooks/noir-hook.ps1. Uninstalling removes both. Your
         own hooks are never touched, and running agents pick up the change.
       </p>
-      {installed.isError && (
-        <p className="text-xs text-destructive">
-          Couldn&apos;t check the hooks: {installed.error.message}
-        </p>
-      )}
-      {error && (
-        <p className="text-xs text-destructive">Couldn&apos;t change them: {error.message}</p>
-      )}
+      <InlineError error={installed.error} prefix="Couldn't check the hooks" />
+      <InlineError error={error} prefix="Couldn't change them" />
     </Section>
   );
 }

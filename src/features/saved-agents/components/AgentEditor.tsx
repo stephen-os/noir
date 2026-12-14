@@ -3,6 +3,7 @@ import { Loader2, Save } from "lucide-react";
 import MDEditor from "@uiw/react-md-editor";
 import type { Agent } from "@/platform/ipc";
 import { ConfirmDialog, type Confirmation } from "@/shared/components/ConfirmDialog";
+import { InlineError } from "@/shared/components/InlineError";
 import { Section } from "@/shared/components/Section";
 import { ViewLayout } from "@/shared/components/ViewLayout";
 import { useThemeMode } from "@/shared/theme";
@@ -50,11 +51,7 @@ export function AgentEditor({ agent, onDone }: { agent: Agent | null; onDone: ()
       description="An agent is a system prompt and a model that runs a task with `claude -p`."
       actions={
         <>
-          {save.error && (
-            <span className="text-xs text-destructive truncate max-w-64" title={save.error.message}>
-              {save.error.message}
-            </span>
-          )}
+          <InlineError error={save.error} truncate className="max-w-64" />
           <Button size="sm" variant="outline" onClick={leave}>
             Cancel
           </Button>

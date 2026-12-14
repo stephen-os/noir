@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Download, Pencil, Play, Plus, Trash2, Upload } from "lucide-react";
 import type { Agent } from "@/platform/ipc";
 import { ConfirmDialog, type Confirmation } from "@/shared/components/ConfirmDialog";
+import { InlineError } from "@/shared/components/InlineError";
 import { QueryState } from "@/shared/components/QueryState";
 import { Section } from "@/shared/components/Section";
 import { ViewLayout } from "@/shared/components/ViewLayout";
@@ -52,7 +53,7 @@ export function AgentLibrary() {
         </>
       }
     >
-      {failure && <p className="text-sm text-destructive">{failure.message}</p>}
+      <InlineError error={failure} className="text-sm" />
       <QueryState
         query={agents}
         errorTitle="Couldn't read your agents"

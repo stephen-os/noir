@@ -1,3 +1,4 @@
+import { InlineError } from "@/shared/components/InlineError";
 import { Section } from "@/shared/components/Section";
 import { SettingRow } from "@/shared/components/SettingRow";
 import { Switch } from "@/shared/ui/switch";
@@ -46,7 +47,7 @@ export function NotificationsSection() {
           />
         </SettingRow>
       ))}
-      {error && <p className="text-xs text-destructive">Couldn't save: {error.message}</p>}
+      <InlineError error={error} prefix="Couldn't save" />
     </Section>
   );
 }

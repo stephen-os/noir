@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Loader2, RotateCcw, Save } from "lucide-react";
+import { InlineError } from "@/shared/components/InlineError";
 import { Section } from "@/shared/components/Section";
 import { Button } from "@/shared/ui/button";
 import { Textarea } from "@/shared/ui/textarea";
@@ -71,7 +72,7 @@ function NamesForm({ current, custom }: { current: string[]; custom: boolean }) 
       <p className="text-xs text-muted-foreground">
         {names.length} name{names.length === 1 ? "" : "s"}. Cards already open keep their names.
       </p>
-      {save.error && <p className="text-xs text-destructive">{save.error.message}</p>}
+      <InlineError error={save.error} />
     </Section>
   );
 }

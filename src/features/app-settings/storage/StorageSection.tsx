@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Plus, RefreshCw, Search, Terminal } from "lucide-react";
 import { ConfirmDialog, type Confirmation } from "@/shared/components/ConfirmDialog";
+import { InlineError } from "@/shared/components/InlineError";
 import { QueryState } from "@/shared/components/QueryState";
 import { Section } from "@/shared/components/Section";
 import { useDebounce } from "@/shared/hooks/useDebounce";
@@ -131,7 +132,7 @@ export function StorageSection() {
                 <Plus className="h-3.5 w-3.5 mr-1.5" /> New row
               </Button>
             </div>
-            {failure && <p className="text-sm text-destructive">{failure.message}</p>}
+            <InlineError error={failure} className="text-sm" />
             <QueryState
               query={rows}
               errorTitle="Couldn't read this table"
