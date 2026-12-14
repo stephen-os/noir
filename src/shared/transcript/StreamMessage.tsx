@@ -5,18 +5,14 @@ import { Card, CardContent } from "@/shared/ui/card";
 import { cn } from "@/shared/lib/utils";
 import type { ClaudeStreamMessage } from "./types";
 import { Markdown } from "./Markdown";
-import { toolResultText, type TranscriptIndex } from "./model";
+import type { TranscriptIndex } from "./model";
 import { ToolCall, widgetShowsResult } from "./toolWidgets";
+import { ToolResult } from "./ToolResult";
 import {
-  ReadResultWidget,
-  EditResultWidget,
   CommandWidget,
   CommandOutputWidget,
   SummaryWidget,
-  MultiEditResultWidget,
-  SystemReminderWidget,
   SystemInitializedWidget,
-  LSResultWidget,
   ThinkingWidget,
 } from "./widgets";
 
@@ -182,184 +178,14 @@ const StreamMessageComponent: React.FC<StreamMessageProps> = ({
               {/* Handle content that is an array of parts */}
               {Array.isArray(msg.content) &&
                 msg.content.map((content: any, idx: number) => {
-                  // Tool result
+                  // Tool result, unless its call's widget shows it
                   if (content.type === "tool_result") {
-                    // The call this result answers; skip the result if its widget shows it
                     const toolCall = transcript.calls.get(content.tool_use_id);
-                    const toolName: string | undefined = toolCall?.name?.toLowerCase();
                     if (widgetShowsResult(toolCall)) {
                       return null;
                     }
-                    const contentText = toolResultText(content);
-
-                    // Always show system reminders regardless of widget status
-                    const reminderMatch = contentText.match(
-                      /<system-reminder>(.*?)<\/system-reminder>/s,
-                    );
-                    if (reminderMatch) {
-                      const reminderMessage = reminderMatch[1].trim();
-                      const beforeReminder = contentText
-                        .substring(0, reminderMatch.index || 0)
-                        .trim();
-                      const afterReminder = contentText
-                        .substring((reminderMatch.index || 0) + reminderMatch[0].length)
-                        .trim();
-
-                      renderedSomething = true;
-                      return (
-                        <div key={idx} className="space-y-2">
-                          <div className="flex items-center gap-2">
-                            <CheckCircle2 className="h-4 w-4 text-success" />
-                            <span className="text-sm font-medium">Tool Result</span>
-                          </div>
-
-                          {beforeReminder && (
-                            <div className="ml-6 p-2 bg-background rounded-md border">
-                              <pre className="text-xs font-mono overflow-x-auto whitespace-pre-wrap">
-                                {beforeReminder}
-                              </pre>
-                            </div>
-                          )}
-
-                          <div className="ml-6">
-                            <SystemReminderWidget message={reminderMessage} />
-                          </div>
-
-                          {afterReminder && (
-                            <div className="ml-6 p-2 bg-background rounded-md border">
-                              <pre className="text-xs font-mono overflow-x-auto whitespace-pre-wrap">
-                                {afterReminder}
-                              </pre>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    }
-
-                    // Check if this is an Edit tool result
-                    const isEditResult = contentText.includes(
-                      "has been updated. Here's the result of running `cat -n`",
-                    );
-
-                    if (isEditResult) {
-                      renderedSomething = true;
-                      return (
-                        <div key={idx} className="space-y-2">
-                          <div className="flex items-center gap-2">
-                            <CheckCircle2 className="h-4 w-4 text-success" />
-                            <span className="text-sm font-medium">Edit Result</span>
-                          </div>
-                          <EditResultWidget content={contentText} />
-                        </div>
-                      );
-                    }
-
-                    // Check if this is a MultiEdit tool result
-                    const isMultiEditResult =
-                      contentText.includes("has been updated with multiple edits") ||
-                      contentText.includes("MultiEdit completed successfully") ||
-                      contentText.includes("Applied multiple edits to");
-
-                    if (isMultiEditResult) {
-                      renderedSomething = true;
-                      return (
-                        <div key={idx} className="space-y-2">
-                          <div className="flex items-center gap-2">
-                            <CheckCircle2 className="h-4 w-4 text-success" />
-                            <span className="text-sm font-medium">MultiEdit Result</span>
-                          </div>
-                          <MultiEditResultWidget content={contentText} />
-                        </div>
-                      );
-                    }
-
-                    // Check if this is an LS tool result (directory tree structure)
-                    const isLSResult = (() => {
-                      if (!content.tool_use_id || typeof contentText !== "string") return false;
-
-                      // Only proceed if this is from an LS tool
-                      if (toolName !== "ls") return false;
-
-                      // Additional validation: check for tree structure pattern
-                      const lines = contentText.split("\n");
-                      const hasTreeStructure = lines.some((line) => /^\s*-\s+/.test(line));
-                      const hasNoteAtEnd = lines.some((line) =>
-                        line.trim().startsWith("NOTE: do any of the files"),
-                      );
-
-                      return hasTreeStructure || hasNoteAtEnd;
-                    })();
-
-                    if (isLSResult) {
-                      renderedSomething = true;
-                      return (
-                        <div key={idx} className="space-y-2">
-                          <div className="flex items-center gap-2">
-                            <CheckCircle2 className="h-4 w-4 text-success" />
-                            <span className="text-sm font-medium">Directory Contents</span>
-                          </div>
-                          <LSResultWidget content={contentText} />
-                        </div>
-                      );
-                    }
-
-                    // Check if this is a Read tool result (contains line numbers with arrow separator)
-                    const isReadResult =
-                      content.tool_use_id &&
-                      typeof contentText === "string" &&
-                      /^\s*\d+→/.test(contentText);
-
-                    if (isReadResult) {
-                      // The Read call's file path, for highlighting
-                      const filePath: string | undefined =
-                        toolName === "read" ? toolCall?.input?.file_path : undefined;
-
-                      renderedSomething = true;
-                      return (
-                        <div key={idx} className="space-y-2">
-                          <div className="flex items-center gap-2">
-                            <CheckCircle2 className="h-4 w-4 text-success" />
-                            <span className="text-sm font-medium">Read Result</span>
-                          </div>
-                          <ReadResultWidget content={contentText} filePath={filePath} />
-                        </div>
-                      );
-                    }
-
-                    // Handle empty tool results
-                    if (!contentText || contentText.trim() === "") {
-                      renderedSomething = true;
-                      return (
-                        <div key={idx} className="space-y-2">
-                          <div className="flex items-center gap-2">
-                            <CheckCircle2 className="h-4 w-4 text-success" />
-                            <span className="text-sm font-medium">Tool Result</span>
-                          </div>
-                          <div className="ml-6 p-3 bg-muted/50 rounded-md border text-sm text-muted-foreground italic">
-                            Tool did not return any output
-                          </div>
-                        </div>
-                      );
-                    }
-
                     renderedSomething = true;
-                    return (
-                      <div key={idx} className="space-y-2">
-                        <div className="flex items-center gap-2">
-                          {content.is_error ? (
-                            <AlertCircle className="h-4 w-4 text-destructive" />
-                          ) : (
-                            <CheckCircle2 className="h-4 w-4 text-success" />
-                          )}
-                          <span className="text-sm font-medium">Tool Result</span>
-                        </div>
-                        <div className="ml-6 p-2 bg-background rounded-md border">
-                          <pre className="text-xs font-mono overflow-x-auto whitespace-pre-wrap">
-                            {contentText}
-                          </pre>
-                        </div>
-                      </div>
-                    );
+                    return <ToolResult key={idx} result={content} call={toolCall} />;
                   }
 
                   // Text content

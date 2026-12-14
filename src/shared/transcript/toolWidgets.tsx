@@ -16,12 +16,7 @@ import {
   WebSearchWidget,
   WriteWidget,
 } from "./widgets";
-
-/** A `tool_use` block from an assistant message. */
-interface ToolUse {
-  name?: string;
-  input?: any;
-}
+import type { ToolUse } from "./types";
 
 /** Draws a tool's call and its result, or returns null when the input doesn't fit the widget. */
 type ToolWidget = (input: any, result: unknown) => ReactNode | null;

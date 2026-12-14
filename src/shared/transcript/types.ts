@@ -18,3 +18,17 @@ export interface ClaudeStreamMessage {
   };
   [key: string]: any;
 }
+
+/** A `tool_use` block from an assistant message. */
+export interface ToolUse {
+  id?: string;
+  name?: string;
+  input?: any;
+}
+
+/** A `tool_result` block from a user message: what a tool call returned. */
+export interface ToolResultBlock {
+  tool_use_id?: string;
+  is_error?: boolean;
+  content?: unknown;
+}

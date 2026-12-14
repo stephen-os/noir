@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { indexTranscript, toolResultText } from "./model";
+import { classifyToolResult, indexTranscript, toolResultText } from "./model";
 import type { ClaudeStreamMessage } from "./types";
 
 const call = (id: string, name: string): ClaudeStreamMessage => ({
@@ -42,5 +42,60 @@ describe("toolResultText", () => {
     expect(toolResultText(null)).toBe("");
     expect(toolResultText({})).toBe("");
     expect(toolResultText({ content: 0 })).toBe("");
+  });
+});
+
+describe("classifyToolResult", () => {
+  const answer = (content: unknown, extra = {}) => ({ tool_use_id: "t1", content, ...extra });
+
+  it("splits out a system reminder, whatever the tool", () => {
+    const text = "before\n<system-reminder>\nmind this\n</system-reminder>\nafter";
+    expect(classifyToolResult(answer(text), { name: "Read" })).toEqual({
+      kind: "reminder",
+      before: "before",
+      reminder: "mind this",
+      after: "after",
+    });
+  });
+
+  it("knows Edit and MultiEdit reports by their wording", () => {
+    const edit = "The file a.ts has been updated. Here's the result of running `cat -n` on it";
+    expect(classifyToolResult(answer(edit), undefined)).toEqual({ kind: "edit", text: edit });
+    const multi = "Applied multiple edits to a.ts";
+    expect(classifyToolResult(answer(multi), undefined)).toEqual({
+      kind: "multiedit",
+      text: multi,
+    });
+  });
+
+  it("takes a listing as a directory only from an LS call", () => {
+    const tree = "- /repo/\n  - src/";
+    expect(classifyToolResult(answer(tree), { name: "LS" }).kind).toBe("ls");
+    expect(classifyToolResult(answer(tree), { name: "Bash" }).kind).toBe("text");
+  });
+
+  it("takes numbered lines as file content, with the path when a Read call asked", () => {
+    const lines = "     1→const a = 1;";
+    const read = { name: "Read", input: { file_path: "a.ts" } };
+    expect(classifyToolResult(answer(lines), read)).toEqual({
+      kind: "read",
+      text: lines,
+      filePath: "a.ts",
+    });
+    expect(classifyToolResult(answer(lines), { name: "Grep" })).toEqual({
+      kind: "read",
+      text: lines,
+      filePath: undefined,
+    });
+    expect(classifyToolResult({ content: lines }, undefined).kind).toBe("text");
+  });
+
+  it("tells an empty result from plain text, and keeps the error flag", () => {
+    expect(classifyToolResult(answer("  \n"), undefined)).toEqual({ kind: "empty" });
+    expect(classifyToolResult(answer("boom", { is_error: true }), undefined)).toEqual({
+      kind: "text",
+      text: "boom",
+      isError: true,
+    });
   });
 });
