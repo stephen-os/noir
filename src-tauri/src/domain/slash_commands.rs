@@ -320,6 +320,28 @@ pub fn list(project_path: Option<&str>) -> Result<Vec<SlashCommand>, String> {
 /// Create or update a slash command. `previous_id` is the command being edited:
 /// if its file moved (new name, namespace or scope), the old file is removed.
 #[allow(clippy::too_many_arguments)]
+/// The YAML header for a command's description and allowed tools, or nothing when
+/// it has neither. Values are written quoted (a JSON string is valid YAML), so text
+/// like `Usage: foo` or a newline can't break the header.
+fn frontmatter(description: Option<&str>, allowed_tools: &[String]) -> String {
+    if description.is_none() && allowed_tools.is_empty() {
+        return String::new();
+    }
+    let quoted = |s: &str| serde_json::to_string(s).expect("a string serializes");
+    let mut header = String::from("---\n");
+    if let Some(desc) = description {
+        header.push_str(&format!("description: {}\n", quoted(desc)));
+    }
+    if !allowed_tools.is_empty() {
+        header.push_str("allowed-tools:\n");
+        for tool in allowed_tools {
+            header.push_str(&format!("  - {}\n", quoted(tool)));
+        }
+    }
+    header.push_str("---\n\n");
+    header
+}
+
 pub fn save(
     scope: String,
     name: String,
@@ -360,27 +382,7 @@ pub fn save(
     // Add filename
     file_path = file_path.join(format!("{}.md", name));
 
-    // Build content with frontmatter
-    let mut full_content = String::new();
-
-    // Add frontmatter if we have metadata
-    if description.is_some() || !allowed_tools.is_empty() {
-        full_content.push_str("---\n");
-
-        if let Some(desc) = &description {
-            full_content.push_str(&format!("description: {}\n", desc));
-        }
-
-        if !allowed_tools.is_empty() {
-            full_content.push_str("allowed-tools:\n");
-            for tool in &allowed_tools {
-                full_content.push_str(&format!("  - {}\n", tool));
-            }
-        }
-
-        full_content.push_str("---\n\n");
-    }
-
+    let mut full_content = frontmatter(description.as_deref(), &allowed_tools);
     full_content.push_str(&content);
 
     // Write file
@@ -510,5 +512,18 @@ mod tests {
         for bad in ["", ".", "..", "a/b", r"a\b", "a:b"] {
             assert!(!is_valid_segment(bad), "{bad:?} should be rejected");
         }
+    }
+
+    #[test]
+    fn the_header_keeps_any_description_and_tools() {
+        let desc = "Usage: /review <pr>\nmodel: opus \"quoted\"";
+        let tools = vec!["Bash(git commit: *)".to_string(), "Read".to_string()];
+        let file = frontmatter(Some(desc), &tools) + "Review the PR.";
+        let (header, body) = parse_markdown_with_frontmatter(&file).unwrap();
+        let header = header.expect("the header parses");
+        assert_eq!(header.description.as_deref(), Some(desc));
+        assert_eq!(header.allowed_tools, Some(tools));
+        assert_eq!(body.trim(), "Review the PR.");
+        assert_eq!(frontmatter(None, &[]), "");
     }
 }
