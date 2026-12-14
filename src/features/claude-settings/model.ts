@@ -1,28 +1,58 @@
-import type { ClaudeSettings } from "@/lib/api";
+import type { Value } from "@/platform/ipc";
+import { toRecord, type KeyValue } from "@/shared/components/KeyValueEditor";
 
+/** settings.json's top level. */
+export type Settings = { [key: string]: Value };
+/** What a section saves: top-level keys to set, `null` to remove one. `permissions` merges per list. */
+export type Patch = { [key: string]: Value };
+
+const isObject = (v: Value | undefined): v is Settings =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-/**
- * The settings.json keys the user changed since load, as a patch for
- * `save_claude_settings`: `null` removes a key, and `permissions` only carries
- * the lists that changed so the backend can merge it.
- */
-export function buildSettingsPatch(
-  loaded: ClaudeSettings,
-  edited: ClaudeSettings,
-  allow: string[],
-  deny: string[],
-  env: Record<string, string>,
-): Record<string, unknown> {
-  const patch: Record<string, unknown> = {};
-  for (const key of new Set([...Object.keys(loaded), ...Object.keys(edited)])) {
-    if (key === "permissions" || key === "env") continue;
-    if (!same(loaded[key], edited[key])) patch[key] = edited[key] ?? null;
+/** settings.json as an object; anything else reads as empty. */
+export function asSettings(v: Value | undefined): Settings {
+  return isObject(v) ? v : {};
+}
+
+/** The `keys` whose value in `draft` differs from `loaded`; a key missing from `draft` is removed. */
+export function keysPatch(loaded: Settings, draft: Settings, keys: string[]): Patch {
+  const patch: Patch = {};
+  for (const key of keys) {
+    if (!same(loaded[key], draft[key])) patch[key] = draft[key] ?? null;
   }
-  const permissions: Record<string, string[]> = {};
-  if (!same(loaded.permissions?.allow ?? [], allow)) permissions.allow = allow;
-  if (!same(loaded.permissions?.deny ?? [], deny)) permissions.deny = deny;
-  if (Object.keys(permissions).length > 0) patch.permissions = permissions;
-  if (!same(loaded.env ?? {}, env)) patch.env = env;
   return patch;
+}
+
+export type RuleKind = "allow" | "ask" | "deny";
+export const RULE_KINDS: RuleKind[] = ["allow", "ask", "deny"];
+
+/** One of the permission lists, as strings. */
+export function rulesOf(settings: Settings, kind: RuleKind): string[] {
+  const list = asSettings(settings.permissions)[kind];
+  return Array.isArray(list) ? list.filter((r): r is string => typeof r === "string") : [];
+}
+
+/** The permission lists that changed (blank rules dropped), so the backend keeps the rest. */
+export function permissionsPatch(loaded: Settings, lists: Record<RuleKind, string[]>): Patch {
+  const changed: Settings = {};
+  for (const kind of RULE_KINDS) {
+    const rules = lists[kind].map((r) => r.trim()).filter(Boolean);
+    if (!same(rulesOf(loaded, kind), rules)) changed[kind] = rules;
+  }
+  return Object.keys(changed).length > 0 ? { permissions: changed } : {};
+}
+
+/** The `env` map as editor rows. */
+export function envRows(settings: Settings): KeyValue[] {
+  return Object.entries(asSettings(settings.env)).map(([key, value]) => ({
+    key,
+    value: typeof value === "string" ? value : JSON.stringify(value),
+  }));
+}
+
+/** `env` when it changed. Rows without a key are dropped; empty values are kept. */
+export function envPatch(loaded: Settings, rows: KeyValue[]): Patch {
+  const env = toRecord(rows);
+  return same(asSettings(loaded.env), env) ? {} : { env };
 }

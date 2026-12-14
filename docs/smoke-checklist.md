@@ -123,6 +123,11 @@ before you start, so you can diff it afterwards.
 - [ ] Save twice in one visit after editing `settings.json` from outside in between: the outside
       edit survives.
 - [ ] Errors show the backend's message, e.g. after making `settings.json` invalid JSON.
+- [ ] Each section's Save lights up only once that section has changes, and saves only its keys.
+- [ ] Edit Permissions and Environment, save Permissions only: the Environment edits are still there.
+- [ ] Add an Ask rule and save: it lands in `permissions.ask`; `defaultMode` is untouched.
+- [ ] Opening the view and saving nothing adds nothing to `settings.json` (no `verbose: false`).
+- [ ] A transcript retention of 0 or 1.5 can't be saved.
 
 ## Preferences
 

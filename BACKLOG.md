@@ -296,6 +296,14 @@ accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw
     Sonnet 4, so Opus 5.5 and everything else cost $0), including cache rates and Haiku 5.5's long-prompt
     tier, with a model without a price shown as such; "sessions" counted API responses; days were UTC but
     ranges local; project names kept the whole Windows path.
+  - ✅ Step 9: Claude settings. `features/claude-settings` replaces the 665-line `Settings`: one page of
+    sections (General, Permissions, Environment, Advanced), each with its own Save that sends only its keys
+    (P3), so unsaved edits in one section survive saving another. Permissions has one `RuleList` for allow,
+    ask and deny; ask couldn't be edited before. Environment uses `KeyValueEditor`. Advanced shows the file as
+    it is on disk, not an unsaved draft labelled as what "will be saved". Retention must be a whole number of
+    days, 1 or more (0 fails Claude Code's validation). Opening the view no longer adds `verbose: false`. The
+    "Co-authored by Claude" switch is gone: it wrote `includeCoAuthoredBy`, deprecated since Claude Code
+    2.0.62 and ignored once `attribution` is set, so it could show "on" while attribution was off.
 The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded into pass 3.
 
 ### 13. Fix the serious defects the architecture survey found (D11) — ✅ done

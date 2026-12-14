@@ -52,13 +52,6 @@ export interface Session {
 }
 
 /**
- * Represents the settings from ~/.claude/settings.json
- */
-export interface ClaudeSettings {
-  [key: string]: any;
-}
-
-/**
  * Represents a file or directory entry
  */
 export interface FileEntry {
@@ -185,45 +178,6 @@ export const api = {
       return "/";
     }
   },
-
-  /**
-   * Reads the Claude settings file
-   * @returns Promise resolving to the settings object
-   */
-  async getClaudeSettings(): Promise<ClaudeSettings> {
-    try {
-      const result = await apiCall<{ data: ClaudeSettings }>("get_claude_settings");
-      console.log("Raw result from get_claude_settings:", result);
-
-      // The Rust backend returns ClaudeSettings { data: ... }
-      // We need to extract the data field
-      if (result && typeof result === "object" && "data" in result) {
-        return result.data;
-      }
-
-      // If the result is already the settings object, return it
-      return result as ClaudeSettings;
-    } catch (error) {
-      console.error("Failed to get Claude settings:", error);
-      throw error;
-    }
-  },
-
-  /**
-   * Merges changed keys into the Claude settings file
-   * @param patch - Top-level keys to set; `null` removes a key, `permissions` merges per subkey
-   * @returns Promise resolving to the merged settings as written
-   */
-  async saveClaudeSettings(patch: Record<string, unknown>): Promise<ClaudeSettings> {
-    try {
-      return await apiCall<ClaudeSettings>("save_claude_settings", { patch });
-    } catch (error) {
-      console.error("Failed to save Claude settings:", error);
-      throw error;
-    }
-  },
-
-  // Agent API methods
 
   /**
    * Lists all CC agents

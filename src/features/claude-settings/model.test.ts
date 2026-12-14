@@ -1,61 +1,60 @@
 import { describe, expect, it } from "vitest";
-import { buildSettingsPatch } from "./model";
+import { envPatch, envRows, keysPatch, permissionsPatch, rulesOf, type Settings } from "./model";
 
-const disk = {
+const disk: Settings = {
   model: "opus",
   verbose: false,
   hooks: { Stop: [] },
-  permissions: { allow: ["Read"], deny: [], ask: ["Bash"] },
+  permissions: { allow: ["Read"], deny: [], ask: ["Bash"], defaultMode: "auto" },
   env: { A: "1", B: "" },
 };
-const lists = { allow: ["Read"], deny: [], env: { A: "1", B: "" } };
+const lists = { allow: ["Read"], ask: ["Bash"], deny: [] };
 
-describe("buildSettingsPatch", () => {
-  it("is empty when nothing changed", () => {
-    expect(buildSettingsPatch(disk, { ...disk }, lists.allow, lists.deny, lists.env)).toEqual({});
-  });
-
-  it("sends only the changed top-level keys", () => {
-    const patch = buildSettingsPatch(
-      disk,
-      { ...disk, verbose: true },
-      lists.allow,
-      lists.deny,
-      lists.env,
-    );
-    expect(patch).toEqual({ verbose: true });
+describe("keysPatch", () => {
+  it("sends only a section's keys that changed", () => {
+    expect(keysPatch(disk, { ...disk }, ["verbose", "cleanupPeriodDays"])).toEqual({});
+    expect(keysPatch(disk, { verbose: true, model: "other" }, ["verbose"])).toEqual({
+      verbose: true,
+    });
   });
 
   it("removes a key that was cleared", () => {
-    const patch = buildSettingsPatch(
-      disk,
-      { ...disk, model: undefined },
-      lists.allow,
-      lists.deny,
-      lists.env,
-    );
-    expect(patch).toEqual({ model: null });
+    expect(keysPatch(disk, {}, ["model"])).toEqual({ model: null });
+  });
+});
+
+describe("permissionsPatch", () => {
+  it("is empty when no list changed", () => {
+    expect(permissionsPatch(disk, lists)).toEqual({});
   });
 
-  it("sends only the permission lists that changed", () => {
-    const patch = buildSettingsPatch(disk, disk, ["Read", "Edit"], lists.deny, lists.env);
-    expect(patch).toEqual({ permissions: { allow: ["Read", "Edit"] } });
+  it("sends only the lists that changed, ask included", () => {
+    expect(permissionsPatch(disk, { ...lists, ask: ["Bash", "WebFetch"] })).toEqual({
+      permissions: { ask: ["Bash", "WebFetch"] },
+    });
   });
 
-  it("keeps empty env values and sends env when it changes", () => {
-    const patch = buildSettingsPatch(disk, disk, lists.allow, lists.deny, { A: "1", B: "", C: "" });
-    expect(patch).toEqual({ env: { A: "1", B: "", C: "" } });
+  it("drops blank rules and trims the rest", () => {
+    expect(permissionsPatch(disk, { ...lists, deny: ["  Bash(curl:*) ", " "] })).toEqual({
+      permissions: { deny: ["Bash(curl:*)"] },
+    });
   });
 
-  it("never sends keys the editor doesn't manage when they're untouched", () => {
-    const patch = buildSettingsPatch(
-      disk,
-      { ...disk, verbose: true },
-      lists.allow,
-      lists.deny,
-      lists.env,
-    );
-    expect(patch).not.toHaveProperty("hooks");
-    expect(patch).not.toHaveProperty("permissions");
+  it("reads lists that are missing or malformed as empty", () => {
+    expect(rulesOf({ permissions: { allow: "Read" } }, "allow")).toEqual([]);
+    expect(rulesOf({}, "ask")).toEqual([]);
+  });
+});
+
+describe("env", () => {
+  it("round-trips rows, keeping empty values", () => {
+    expect(envPatch(disk, envRows(disk))).toEqual({});
+    expect(envPatch(disk, [...envRows(disk), { key: "C", value: "" }])).toEqual({
+      env: { A: "1", B: "", C: "" },
+    });
+  });
+
+  it("drops rows without a key", () => {
+    expect(envPatch(disk, [...envRows(disk), { key: " ", value: "x" }])).toEqual({});
   });
 });
