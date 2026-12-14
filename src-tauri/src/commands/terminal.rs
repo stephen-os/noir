@@ -21,7 +21,8 @@ struct TerminalSession {
     generation: u64,
     master: Box<dyn MasterPty + Send>,
     writer: Box<dyn Write + Send>,
-    child: Box<dyn portable_pty::Child + Send + Sync>,
+    /// Kills the child; the child itself belongs to the thread waiting for it to exit.
+    killer: Box<dyn portable_pty::ChildKiller + Send + Sync>,
 }
 
 /// Registry of active terminal sessions, keyed by a frontend-provided id.
@@ -117,7 +118,8 @@ pub fn terminal_create(
         cmd.env("NOIR_AGENT_ID", aid);
     }
 
-    let child = pair.slave.spawn_command(cmd).map_err(|e| e.to_string())?;
+    let mut child = pair.slave.spawn_command(cmd).map_err(|e| e.to_string())?;
+    let killer = child.clone_killer();
     // The slave handle is no longer needed once the child owns it; dropping it
     // ensures the reader observes EOF when the child exits.
     drop(pair.slave);
@@ -138,7 +140,7 @@ pub fn terminal_create(
         generation,
         master: pair.master,
         writer,
-        child,
+        killer,
     };
     // Registered before the reader starts, so even an instant exit finds it below.
     let previous = registry
@@ -148,8 +150,25 @@ pub fn terminal_create(
         .insert(id.clone(), session);
     // An id reused before its terminal was closed: don't leave the old process running.
     if let Some(mut old) = previous {
-        let _ = old.child.kill();
+        let _ = old.killer.kill();
     }
+
+    // Exit thread: ConPTY's output only ends when the pseudo console closes, not
+    // when the child exits, so once it has exited, drop the session (its master
+    // and writer). The reader below then sees EOF and tells the card.
+    let sessions = registry.sessions.clone();
+    let exited_id = id.clone();
+    std::thread::spawn(move || {
+        let _ = child.wait();
+        let ended = sessions.lock().ok().and_then(|mut map| {
+            let ours = map
+                .get(&exited_id)
+                .is_some_and(|s| s.generation == generation);
+            ours.then(|| map.remove(&exited_id)).flatten()
+        });
+        // Dropped outside the lock: closing the pseudo console can take a moment.
+        drop(ended);
+    });
 
     // Reader thread: stream PTY output to the card until EOF, then drop the
     // session from the registry (unless a newer terminal has taken its id).
@@ -222,7 +241,7 @@ pub fn terminal_resize(
 pub fn terminal_close(registry: State<'_, TerminalRegistry>, id: String) -> Result<(), String> {
     let mut sessions = registry.sessions.lock().map_err(|e| e.to_string())?;
     if let Some(mut session) = sessions.remove(&id) {
-        let _ = session.child.kill();
+        let _ = session.killer.kill();
     }
     Ok(())
 }
