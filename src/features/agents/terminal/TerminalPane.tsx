@@ -26,6 +26,20 @@ interface TerminalPaneProps {
   onExit?: () => void;
 }
 
+/**
+ * Fits the terminal to its container, unless the container is hidden (`display: none`
+ * on it or an ancestor, e.g. another view is showing). FitAddon would then read the
+ * container's `100%` as 100px and shrink the PTY to a few columns.
+ */
+function fitIfShown(fit: FitAddon, container: HTMLElement) {
+  if (!container.offsetWidth || !container.offsetHeight) return;
+  try {
+    fit.fit();
+  } catch {
+    /* not measurable yet */
+  }
+}
+
 function b64ToBytes(b64: string): Uint8Array {
   const bin = atob(b64);
   const bytes = new Uint8Array(bin.length);
@@ -62,11 +76,7 @@ export function TerminalPane({
     const fit = new FitAddon();
     term.loadAddon(fit);
     term.open(container);
-    try {
-      fit.fit();
-    } catch {
-      /* container not yet sized */
-    }
+    fitIfShown(fit, container);
     termRef.current = term;
     fitRef.current = fit;
 
@@ -83,10 +93,12 @@ export function TerminalPane({
       if (shortcut === "paste") {
         // WebView2 also treats Ctrl+Shift+V as "paste as plain text" and fires a
         // paste event into xterm's textarea, which would paste the text twice.
+        // term.paste() adds bracketed paste and turns CRLF into CR, as a normal
+        // paste does, so a multi-line paste isn't submitted line by line.
         e.preventDefault();
         navigator.clipboard
           ?.readText?.()
-          .then((text) => text && ipc.terminalWrite(id, text))
+          .then((text) => text && term.paste(text))
           .catch(logError("paste"));
         return false;
       }
@@ -126,13 +138,7 @@ export function TerminalPane({
       ipc.terminalResize(id, rows, cols).catch(() => {});
     });
 
-    const ro = new ResizeObserver(() => {
-      try {
-        fit.fit();
-      } catch {
-        /* ignore */
-      }
-    });
+    const ro = new ResizeObserver(() => fitIfShown(fit, container));
     ro.observe(container);
 
     return () => {
@@ -152,11 +158,7 @@ export function TerminalPane({
   useEffect(() => {
     if (!visible) return;
     const t = setTimeout(() => {
-      try {
-        fitRef.current?.fit();
-      } catch {
-        /* ignore */
-      }
+      if (fitRef.current && containerRef.current) fitIfShown(fitRef.current, containerRef.current);
       termRef.current?.focus();
     }, 0);
     return () => clearTimeout(t);
