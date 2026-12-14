@@ -11,30 +11,12 @@ before you start, so you can diff it afterwards.
 
 ## Shell
 
-- [ ] The app starts and every nav item opens its view.
+- [X] The app starts and every nav item opens its view.
 - [ ] A crash in one view leaves the agents running:
   1. Add `throw new Error("crash test");` as the first line inside `UsageView()` in
      `src/views/usage/UsageView.tsx`, then run `npm run build` and restart noir.
   2. Open Usage: it shows "Something went wrong" with the error, while the Code cards keep running.
   3. Remove the line and rebuild.
-
-## Workspace panel (beside Code and Threads)
-
-- [ ] Projects from `~/.claude/projects` are listed.
-- [ ] Pin and unpin a project with its star; the pinned-only filter works.
-- [ ] Rename a project's folder on disk: it drops out of the panel; with the eye toggle it shows as
-      "missing" (no New thread). Rename it back and it recovers.
-- [ ] Add a folder with +, then right-click it → Remove from the panel: it goes, pin included.
-- [ ] Right-click a project → Hide from the panel: it goes, and its open thread closes. The eye toggle
-      shows it as "hidden"; right-click → Show in the panel brings it back.
-- [ ] Right-click a project → Delete history… asks first, then removes it.
-- [ ] An expanded project ends with "New thread": it opens an agent card in that folder, like
-      right-click → New thread here or double-clicking the folder.
-- [ ] Expand a project, start a new session there: the list picks it up within seconds.
-- [ ] Right-click a session → Rename, type a name, Enter. The panel, the open thread and the Dashboard
-      show it, and `claude --resume` in that folder lists it under the new name.
-- [ ] Right-click a session → Delete… asks first; deleting the open one closes Threads.
-- [ ] Right-click a session → Open and → Resume in a card do what a click and a double-click do.
 
 ## Code
 
@@ -72,6 +54,27 @@ before you start, so you can diff it afterwards.
 - [ ] Close a thread with its ✕: Threads says to pick a conversation.
 - [ ] Click the thread's name to rename it (Enter saves, Escape cancels).
 - [ ] The trash button deletes the thread after asking.
+
+### The left panel (also beside Code)
+
+The projects and their threads. Managing them happens here: right-click menus, the star, the eye toggle
+and the New thread row (the separate Workspaces view is gone).
+
+- [ ] Projects from `~/.claude/projects` are listed.
+- [ ] Pin and unpin a project with its star; the pinned-only filter works.
+- [ ] Rename a project's folder on disk: it drops out of the panel; with the eye toggle it shows as
+      "missing" (no New thread). Rename it back and it recovers.
+- [ ] Add a folder with +, then right-click it → Remove from the panel: it goes, pin included.
+- [ ] Right-click a project → Hide from the panel: it goes, and its open thread closes. The eye toggle
+      shows it as "hidden"; right-click → Show in the panel brings it back.
+- [ ] Right-click a project → Delete history… asks first, then removes it.
+- [ ] An expanded project ends with "New thread": it opens an agent card in that folder, like
+      right-click → New thread here or double-clicking the folder.
+- [ ] Expand a project, start a new session there: the list picks it up within seconds.
+- [ ] Right-click a session → Rename, type a name, Enter. The panel, the open thread and the Dashboard
+      show it, and `claude --resume` in that folder lists it under the new name.
+- [ ] Right-click a session → Delete… asks first; deleting the open one closes Threads.
+- [ ] Right-click a session → Open and → Resume in a card do what a click and a double-click do.
 
 ## Dashboard and floating widget
 
