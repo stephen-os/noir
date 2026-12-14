@@ -115,45 +115,22 @@ impl ProcessRegistry {
             run_id, pid
         );
 
-        // Send kill signal to the process
-        let kill_sent = {
-            let mut child_guard = child_arc.lock().map_err(|e| e.to_string())?;
-            if let Some(child) = child_guard.as_mut() {
-                match child.start_kill() {
-                    Ok(_) => {
-                        info!("Successfully sent kill signal to process {}", run_id);
-                        true
-                    }
-                    Err(e) => {
-                        error!("Failed to send kill signal to process {}: {}", run_id, e);
-                        // Don't return error here, try fallback method
-                        false
-                    }
-                }
-            } else {
-                warn!(
-                    "No child handle available for process {} (PID: {}), attempting system kill",
-                    run_id, pid
-                );
-                false // Process handle not available, try fallback
-            }
-        };
-
-        // If direct kill didn't work, try system command as fallback
-        if !kill_sent {
-            info!(
-                "Attempting fallback kill for process {} (PID: {})",
+        // Kill the whole tree: killing only the direct child leaves claude running
+        // when it's the cmd.exe behind an npm `claude.cmd` shim, and leaves the
+        // tools claude started either way. The pid is safe to use here because the
+        // registry still holds the child's handle, so Windows can't reuse it.
+        let tree_killed = matches!(crate::infra::process::kill_tree(pid), Ok(true));
+        if !tree_killed {
+            warn!(
+                "taskkill failed for process {} (PID: {}), killing the direct child",
                 run_id, pid
             );
-            match self.kill_process_by_pid(run_id, pid) {
-                Ok(true) => return Ok(true),
-                Ok(false) => warn!(
-                    "Fallback kill also failed for process {} (PID: {})",
-                    run_id, pid
-                ),
-                Err(e) => error!("Error during fallback kill: {}", e),
+            let mut child_guard = child_arc.lock().map_err(|e| e.to_string())?;
+            if let Some(child) = child_guard.as_mut() {
+                if let Err(e) = child.start_kill() {
+                    error!("Failed to send kill signal to process {}: {}", run_id, e);
+                }
             }
-            // Continue with the rest of the cleanup even if fallback failed
         }
 
         // Wait for the process to exit (with timeout)
@@ -277,5 +254,69 @@ pub struct ProcessRegistryState(pub Arc<ProcessRegistry>);
 impl Default for ProcessRegistryState {
     fn default() -> Self {
         Self(Arc::new(ProcessRegistry::new()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::infra::process::{command, std_command};
+
+    /// Whether a process with this pid is still running.
+    fn alive(pid: u32) -> bool {
+        let out = std_command("tasklist")
+            .args(["/FI", &format!("PID eq {pid}"), "/NH"])
+            .output()
+            .unwrap();
+        String::from_utf8_lossy(&out.stdout).contains(&pid.to_string())
+    }
+
+    /// The pid of a running process's first child.
+    fn child_of(pid: u32) -> Option<u32> {
+        let filter = format!("ParentProcessId={pid}");
+        let out = std_command("powershell")
+            .args(["-NoProfile", "-Command"])
+            .arg(format!(
+                "(Get-CimInstance Win32_Process -Filter '{filter}' | Select-Object -First 1).ProcessId"
+            ))
+            .output()
+            .unwrap();
+        String::from_utf8_lossy(&out.stdout).trim().parse().ok()
+    }
+
+    #[tokio::test]
+    async fn stop_kills_the_whole_process_tree() {
+        // Like an npm install: claude runs as a child of the cmd.exe behind claude.cmd.
+        let child = command("cmd")
+            .args(["/c", "ping -n 60 127.0.0.1 > nul"])
+            .spawn()
+            .unwrap();
+        let pid = child.id().unwrap();
+        let mut grandchild = None;
+        for _ in 0..50 {
+            grandchild = child_of(pid);
+            if grandchild.is_some() {
+                break;
+            }
+            tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
+        }
+        let grandchild = grandchild.expect("cmd started ping");
+
+        let registry = ProcessRegistry::new();
+        registry
+            .register_process(
+                1,
+                1,
+                "a".into(),
+                pid,
+                ".".into(),
+                "t".into(),
+                "m".into(),
+                child,
+            )
+            .unwrap();
+        assert!(registry.kill_process(1).await.unwrap());
+
+        assert!(!alive(grandchild), "the grandchild was left running");
     }
 }
