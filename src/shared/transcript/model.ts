@@ -25,6 +25,22 @@ export function addToIndex(index: TranscriptIndex, msg: ClaudeStreamMessage): vo
   }
 }
 
+/**
+ * A tool result's text. Its content is a string, an object with `text`, or a
+ * list of strings and text blocks; anything else is shown as JSON.
+ */
+export function toolResultText(result: { content?: unknown } | null | undefined): string {
+  const content = result?.content;
+  if (typeof content === "string") return content;
+  if (!content || typeof content !== "object") return "";
+  const { text } = content as { text?: string };
+  if (text) return text;
+  if (Array.isArray(content)) {
+    return content.map((c) => (typeof c === "string" ? c : c.text || JSON.stringify(c))).join("\n");
+  }
+  return JSON.stringify(content, null, 2);
+}
+
 /** Tools whose widget shows their result too, so the separate result isn't shown. */
 const TOOLS_WITH_WIDGETS = [
   "task",

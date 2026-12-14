@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { ChevronRight, AlertCircle, Globe, Globe2, ChevronDown } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { openUrl } from "@/platform/shell";
+import { toolResultText } from "../model";
 
 /**
  * Widget for WebSearch tool - displays web search query and results
@@ -74,20 +75,7 @@ export const WebSearchWidget: React.FC<{
   } = { sections: [], noResults: false };
 
   if (result) {
-    let resultContent = "";
-    if (typeof result.content === "string") {
-      resultContent = result.content;
-    } else if (result.content && typeof result.content === "object") {
-      if (result.content.text) {
-        resultContent = result.content.text;
-      } else if (Array.isArray(result.content)) {
-        resultContent = result.content
-          .map((c: any) => (typeof c === "string" ? c : c.text || JSON.stringify(c)))
-          .join("\n");
-      } else {
-        resultContent = JSON.stringify(result.content, null, 2);
-      }
-    }
+    const resultContent = toolResultText(result);
 
     searchResults.noResults =
       resultContent.toLowerCase().includes("no links found") ||

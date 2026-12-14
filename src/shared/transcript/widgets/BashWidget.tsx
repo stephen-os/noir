@@ -1,6 +1,7 @@
 import React from "react";
 import { Terminal, ChevronRight } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
+import { toolResultText } from "../model";
 
 /**
  * Widget for Bash tool
@@ -10,26 +11,8 @@ export const BashWidget: React.FC<{
   description?: string;
   result?: any;
 }> = ({ command, description, result }) => {
-  // Extract result content if available
-  let resultContent = "";
-  let isError = false;
-
-  if (result) {
-    isError = result.is_error || false;
-    if (typeof result.content === "string") {
-      resultContent = result.content;
-    } else if (result.content && typeof result.content === "object") {
-      if (result.content.text) {
-        resultContent = result.content.text;
-      } else if (Array.isArray(result.content)) {
-        resultContent = result.content
-          .map((c: any) => (typeof c === "string" ? c : c.text || JSON.stringify(c)))
-          .join("\n");
-      } else {
-        resultContent = JSON.stringify(result.content, null, 2);
-      }
-    }
-  }
+  const resultContent = toolResultText(result);
+  const isError = result?.is_error || false;
 
   return (
     <div className="rounded-lg border bg-background overflow-hidden">

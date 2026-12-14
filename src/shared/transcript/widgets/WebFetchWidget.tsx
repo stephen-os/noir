@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { openUrl } from "@/platform/shell";
+import { toolResultText } from "../model";
 
 /**
  * Widget for WebFetch tool - displays URL fetching with optional prompts
@@ -22,32 +23,12 @@ export const WebFetchWidget: React.FC<{
   const [isExpanded, setIsExpanded] = useState(false);
   const [showFullContent, setShowFullContent] = useState(false);
 
-  // Extract result content if available
-  let fetchedContent = "";
+  const fetchedContent = toolResultText(result);
   const isLoading = !result;
-  let hasError = false;
-
-  if (result) {
-    if (typeof result.content === "string") {
-      fetchedContent = result.content;
-    } else if (result.content && typeof result.content === "object") {
-      if (result.content.text) {
-        fetchedContent = result.content.text;
-      } else if (Array.isArray(result.content)) {
-        fetchedContent = result.content
-          .map((c: any) => (typeof c === "string" ? c : c.text || JSON.stringify(c)))
-          .join("\n");
-      } else {
-        fetchedContent = JSON.stringify(result.content, null, 2);
-      }
-    }
-
-    // Check if there's an error
-    hasError =
-      result.is_error ||
-      fetchedContent.toLowerCase().includes("error") ||
-      fetchedContent.toLowerCase().includes("failed");
-  }
+  const hasError =
+    result?.is_error ||
+    fetchedContent.toLowerCase().includes("error") ||
+    fetchedContent.toLowerCase().includes("failed");
 
   // Truncate content for preview
   const maxPreviewLength = 500;

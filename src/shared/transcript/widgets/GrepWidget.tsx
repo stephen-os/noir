@@ -12,6 +12,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
+import { toolResultText } from "../model";
 
 /**
  * Widget for Grep tool
@@ -25,26 +26,8 @@ export const GrepWidget: React.FC<{
 }> = ({ pattern, include, path, exclude, result }) => {
   const [isExpanded, setIsExpanded] = useState(true);
 
-  // Extract result content if available
-  let resultContent = "";
-  let isError = false;
-
-  if (result) {
-    isError = result.is_error || false;
-    if (typeof result.content === "string") {
-      resultContent = result.content;
-    } else if (result.content && typeof result.content === "object") {
-      if (result.content.text) {
-        resultContent = result.content.text;
-      } else if (Array.isArray(result.content)) {
-        resultContent = result.content
-          .map((c: any) => (typeof c === "string" ? c : c.text || JSON.stringify(c)))
-          .join("\n");
-      } else {
-        resultContent = JSON.stringify(result.content, null, 2);
-      }
-    }
-  }
+  const resultContent = toolResultText(result);
+  const isError = result?.is_error || false;
 
   // Parse grep results to extract file paths and matches
   const parseGrepResults = (content: string) => {

@@ -1,6 +1,7 @@
 import React from "react";
 import { FolderOpen } from "lucide-react";
 import { LSResultWidget } from "./LSResultWidget";
+import { toolResultText } from "../model";
 
 /**
  * Widget for LS (List Directory) tool
@@ -8,20 +9,7 @@ import { LSResultWidget } from "./LSResultWidget";
 export const LSWidget: React.FC<{ path: string; result?: any }> = ({ path, result }) => {
   // If we have a result, show it using the LSResultWidget
   if (result) {
-    let resultContent = "";
-    if (typeof result.content === "string") {
-      resultContent = result.content;
-    } else if (result.content && typeof result.content === "object") {
-      if (result.content.text) {
-        resultContent = result.content.text;
-      } else if (Array.isArray(result.content)) {
-        resultContent = result.content
-          .map((c: any) => (typeof c === "string" ? c : c.text || JSON.stringify(c)))
-          .join("\n");
-      } else {
-        resultContent = JSON.stringify(result.content, null, 2);
-      }
-    }
+    const resultContent = toolResultText(result);
 
     return (
       <div className="space-y-2">

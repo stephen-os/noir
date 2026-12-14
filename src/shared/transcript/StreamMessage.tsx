@@ -8,7 +8,7 @@ import remarkGfm from "remark-gfm";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { useSyntaxTheme } from "@/shared/theme";
 import type { ClaudeStreamMessage } from "./types";
-import { widgetShowsResult, type TranscriptIndex } from "./model";
+import { toolResultText, widgetShowsResult, type TranscriptIndex } from "./model";
 import {
   TodoWidget,
   TodoReadWidget,
@@ -390,26 +390,7 @@ const StreamMessageComponent: React.FC<StreamMessageProps> = ({
                     if (widgetShowsResult(toolCall)) {
                       return null;
                     }
-                    // Extract the actual content string
-                    let contentText = "";
-                    if (typeof content.content === "string") {
-                      contentText = content.content;
-                    } else if (content.content && typeof content.content === "object") {
-                      // Handle object with text property
-                      if (content.content.text) {
-                        contentText = content.content.text;
-                      } else if (Array.isArray(content.content)) {
-                        // Handle array of content blocks
-                        contentText = content.content
-                          .map((c: any) =>
-                            typeof c === "string" ? c : c.text || JSON.stringify(c),
-                          )
-                          .join("\n");
-                      } else {
-                        // Fallback to JSON stringify
-                        contentText = JSON.stringify(content.content, null, 2);
-                      }
-                    }
+                    const contentText = toolResultText(content);
 
                     // Always show system reminders regardless of widget status
                     const reminderMatch = contentText.match(
