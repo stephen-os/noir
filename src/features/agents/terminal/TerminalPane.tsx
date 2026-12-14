@@ -1,12 +1,11 @@
 import { useEffect, useRef } from "react";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
-import { Channel } from "@tauri-apps/api/core";
 import "@xterm/xterm/css/xterm.css";
 import "@/assets/terminal.css";
 import { noirTerminalOptions } from "@/shared/theme/terminalTheme";
 import { logError } from "@/shared/lib/logError";
-import { ipc, type TerminalEvent } from "@/platform/ipc";
+import { createChannel, ipc, type TerminalEvent } from "@/platform/ipc";
 import { clipboardShortcut } from "./clipboard";
 
 interface TerminalPaneProps {
@@ -107,8 +106,7 @@ export function TerminalPane({
 
     // The PTY sends its output and its exit only to this pane, over this channel.
     let disposed = false;
-    const channel = new Channel<TerminalEvent>();
-    channel.onmessage = (event) => {
+    const channel = createChannel<TerminalEvent>((event) => {
       if (disposed) return;
       if (event.kind === "data") {
         term.write(b64ToBytes(event.data));
@@ -116,7 +114,7 @@ export function TerminalPane({
         term.write("\r\n\x1b[90m[process exited]\x1b[0m\r\n");
         onExit?.();
       }
-    };
+    });
     ipc
       .terminalCreate(
         id,

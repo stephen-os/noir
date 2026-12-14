@@ -26,23 +26,18 @@ const noWindowEvents = {
   message: "Use a store action instead of a window CustomEvent.",
 };
 
-// Only src/platform talks to Tauri directly (D5), and only it touches localStorage (D3).
-const TAURI_PATHS = [
-  {
-    name: "@tauri-apps/api/core",
-    importNames: ["invoke"],
-    message: "Call the backend through src/platform/ipc.",
-  },
-  {
-    name: "@tauri-apps/api/event",
-    message: "Subscribe to backend events through src/platform/events.",
-  },
-];
-
-const restrictImports = (patterns, paths = TAURI_PATHS) => ({
-  "no-restricted-imports": ["error", { paths, patterns }],
-});
 const layer = (group, message) => ({ group, message });
+
+// Only src/platform talks to Tauri directly (D5), and only it touches localStorage (D3).
+// Type-only imports count too.
+const TAURI = layer(
+  ["@tauri-apps/*"],
+  "Only src/platform talks to Tauri: use its ipc, events, window or shell.",
+);
+
+const restrictImports = (patterns, tauri = [TAURI]) => ({
+  "no-restricted-imports": ["error", { patterns: [...tauri, ...patterns] }],
+});
 
 const features = fs.existsSync("src/features")
   ? fs

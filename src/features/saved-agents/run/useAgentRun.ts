@@ -1,6 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { Channel } from "@tauri-apps/api/core";
-import { ipc, type Agent, type RunEvent } from "@/platform/ipc";
+import { createChannel, ipc, type Agent, type RunEvent } from "@/platform/ipc";
 import {
   addToIndex,
   isVisible,
@@ -44,8 +43,7 @@ export function useAgentRun(onFinished?: () => void) {
       setVersion((v) => v + 1);
       setState({ phase: "starting", runId: null, startedAt: Date.now(), errors: [] });
 
-      const channel = new Channel<RunEvent>();
-      channel.onmessage = (event) => {
+      const channel = createChannel<RunEvent>((event) => {
         if (event.kind === "output") {
           lines.current.push(event.line);
           for (const message of parseOutput(event.line)) {
@@ -61,7 +59,7 @@ export function useAgentRun(onFinished?: () => void) {
           setState((s) => ({ ...s, phase: phase ?? "failed" }));
           onFinished?.();
         }
-      };
+      });
       try {
         const runId = await ipc.executeAgent(agent.id ?? 0, projectPath, task, model, channel);
         // The run may already have finished by the time the id comes back.

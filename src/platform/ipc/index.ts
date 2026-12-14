@@ -1,6 +1,12 @@
+import { Channel } from "@tauri-apps/api/core";
 import { commands, type AppError } from "./bindings";
 
 export type * from "./bindings";
+
+/** A channel for a command that streams back to the caller; each message goes to `onMessage`. */
+export function createChannel<T>(onMessage: (message: T) => void): Channel<T> {
+  return new Channel<T>(onMessage);
+}
 
 /** A failed command: the backend's `AppError` message, with its `kind` kept. */
 export type BackendError = Error & { kind?: AppError["kind"] };
