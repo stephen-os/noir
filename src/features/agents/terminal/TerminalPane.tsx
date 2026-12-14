@@ -81,6 +81,9 @@ export function TerminalPane({
         return false;
       }
       if (shortcut === "paste") {
+        // WebView2 also treats Ctrl+Shift+V as "paste as plain text" and fires a
+        // paste event into xterm's textarea, which would paste the text twice.
+        e.preventDefault();
         navigator.clipboard
           ?.readText?.()
           .then((text) => text && ipc.terminalWrite(id, text))
