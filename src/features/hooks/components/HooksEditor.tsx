@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { FileText, Loader2, Plus, Save } from "lucide-react";
-import { ErrorState } from "@/shared/components/ErrorState";
-import { LoadingState } from "@/shared/components/LoadingState";
+import { QueryState } from "@/shared/components/QueryState";
 import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -47,21 +46,19 @@ export function HooksEditor({
 }) {
   const config = useHooksConfig(scope, projectPath);
   if (scope !== "user" && !projectPath) return null;
-  if (config.error) {
-    return (
-      <ErrorState title="Couldn't read the hooks" error={config.error} onRetry={config.refetch} />
-    );
-  }
-  if (config.data === undefined) return <LoadingState />;
   // Saving re-reads the hooks; a fresh editor starts from what was saved.
   return (
-    <HooksForm
-      key={JSON.stringify(config.data)}
-      initial={config.data}
-      scope={scope}
-      projectPath={projectPath}
-      className={className}
-    />
+    <QueryState query={config} errorTitle="Couldn't read the hooks">
+      {(initial) => (
+        <HooksForm
+          key={JSON.stringify(initial)}
+          initial={initial}
+          scope={scope}
+          projectPath={projectPath}
+          className={className}
+        />
+      )}
+    </QueryState>
   );
 }
 

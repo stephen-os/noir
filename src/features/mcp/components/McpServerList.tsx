@@ -2,9 +2,7 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import type { McpServer } from "@/platform/ipc";
 import { ConfirmDialog, type Confirmation } from "@/shared/components/ConfirmDialog";
-import { EmptyState } from "@/shared/components/EmptyState";
-import { ErrorState } from "@/shared/components/ErrorState";
-import { LoadingState } from "@/shared/components/LoadingState";
+import { QueryState } from "@/shared/components/QueryState";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { useMcpServers, useRemoveServer } from "../mcp.queries";
@@ -44,35 +42,32 @@ export function McpServerList({ projectPath }: { projectPath: string | null }) {
         <p className="text-sm text-destructive">Couldn't remove: {remove.error.message}</p>
       )}
 
-      {servers.error ? (
-        <ErrorState
-          title="Couldn't read your MCP servers"
-          error={servers.error}
-          onRetry={servers.refetch}
-        />
-      ) : !servers.data ? (
-        <LoadingState />
-      ) : servers.data.length === 0 ? (
-        <EmptyState title="No MCP servers" description="Add one, or import them below." />
-      ) : (
-        groupByScope(servers.data).map(([scope, group]) => (
-          <Card key={scope} className="overflow-hidden">
-            <div className="px-4 py-2 bg-muted/50 border-b">
-              <h4 className="text-sm font-medium">{SCOPE_LABELS[scope]}</h4>
-            </div>
-            <div className="divide-y">
-              {group.map((server) => (
-                <McpServerRow
-                  key={server.name}
-                  server={server}
-                  projectPath={projectPath}
-                  onRemove={() => askRemove(server)}
-                />
-              ))}
-            </div>
-          </Card>
-        ))
-      )}
+      <QueryState
+        query={servers}
+        errorTitle="Couldn't read your MCP servers"
+        isEmpty={(list) => list.length === 0}
+        empty={{ title: "No MCP servers", description: "Add one, or import them below." }}
+      >
+        {(list) =>
+          groupByScope(list).map(([scope, group]) => (
+            <Card key={scope} className="overflow-hidden">
+              <div className="px-4 py-2 bg-muted/50 border-b">
+                <h4 className="text-sm font-medium">{SCOPE_LABELS[scope]}</h4>
+              </div>
+              <div className="divide-y">
+                {group.map((server) => (
+                  <McpServerRow
+                    key={server.name}
+                    server={server}
+                    projectPath={projectPath}
+                    onRemove={() => askRemove(server)}
+                  />
+                ))}
+              </div>
+            </Card>
+          ))
+        }
+      </QueryState>
 
       <ImportServers projectPath={projectPath} />
 

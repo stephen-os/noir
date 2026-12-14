@@ -1,9 +1,7 @@
 import { useState } from "react";
 import { Plus, RefreshCw, Search, Terminal } from "lucide-react";
 import { ConfirmDialog, type Confirmation } from "@/shared/components/ConfirmDialog";
-import { EmptyState } from "@/shared/components/EmptyState";
-import { ErrorState } from "@/shared/components/ErrorState";
-import { LoadingState } from "@/shared/components/LoadingState";
+import { QueryState } from "@/shared/components/QueryState";
 import { Section } from "@/shared/components/Section";
 import { useDebounce } from "@/shared/hooks/useDebounce";
 import { Button } from "@/shared/ui/button";
@@ -85,79 +83,73 @@ export function StorageSection() {
         </>
       }
     >
-      {tables.error ? (
-        <ErrorState
-          title="Couldn't read the database"
-          error={tables.error}
-          onRetry={tables.refetch}
-        />
-      ) : !tables.data ? (
-        <LoadingState />
-      ) : tables.data.length === 0 ? (
-        <EmptyState title="No tables" />
-      ) : (
-        <>
-          <div className="flex items-center gap-2">
-            <Select
-              value={table}
-              onValueChange={(t) => {
-                setPicked(t);
-                setPage(1);
-              }}
-            >
-              <SelectTrigger className="w-56">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {tables.data.map((t) => (
-                  <SelectItem key={t.name} value={t.name}>
-                    {t.name} ({t.row_count})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-              <Input
-                placeholder="Search this table…"
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
+      <QueryState
+        query={tables}
+        errorTitle="Couldn't read the database"
+        isEmpty={(list) => list.length === 0}
+        empty={{ title: "No tables" }}
+      >
+        {(list) => (
+          <>
+            <div className="flex items-center gap-2">
+              <Select
+                value={table}
+                onValueChange={(t) => {
+                  setPicked(t);
                   setPage(1);
                 }}
-                className="pl-8"
-              />
+              >
+                <SelectTrigger className="w-56">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {list.map((t) => (
+                    <SelectItem key={t.name} value={t.name}>
+                      {t.name} ({t.row_count})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                <Input
+                  placeholder="Search this table…"
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setPage(1);
+                  }}
+                  className="pl-8"
+                />
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!rows.data}
+                onClick={() => openEditor(null)}
+              >
+                <Plus className="h-3.5 w-3.5 mr-1.5" /> New row
+              </Button>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!rows.data}
-              onClick={() => openEditor(null)}
+            {failure && <p className="text-sm text-destructive">{failure.message}</p>}
+            <QueryState
+              query={rows}
+              errorTitle="Couldn't read this table"
+              isEmpty={(data) => data.rows.length === 0}
+              empty={{ title: search ? "No rows match" : "No rows" }}
             >
-              <Plus className="h-3.5 w-3.5 mr-1.5" /> New row
-            </Button>
-          </div>
-          {failure && <p className="text-sm text-destructive">{failure.message}</p>}
-          {rows.error ? (
-            <ErrorState
-              title="Couldn't read this table"
-              error={rows.error}
-              onRetry={rows.refetch}
-            />
-          ) : !rows.data ? (
-            <LoadingState />
-          ) : rows.data.rows.length === 0 ? (
-            <EmptyState title={search ? "No rows match" : "No rows"} />
-          ) : (
-            <TableBrowser
-              data={rows.data}
-              onEdit={openEditor}
-              onDelete={askDelete}
-              onPage={setPage}
-            />
-          )}
-        </>
-      )}
+              {(data) => (
+                <TableBrowser
+                  data={data}
+                  onEdit={openEditor}
+                  onDelete={askDelete}
+                  onPage={setPage}
+                />
+              )}
+            </QueryState>
+          </>
+        )}
+      </QueryState>
 
       {editing && (
         <RowEditor

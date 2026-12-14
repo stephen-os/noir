@@ -2,9 +2,7 @@ import { useState } from "react";
 import { Plus, Search } from "lucide-react";
 import type { SlashCommand } from "@/platform/ipc";
 import { ConfirmDialog, type Confirmation } from "@/shared/components/ConfirmDialog";
-import { EmptyState } from "@/shared/components/EmptyState";
-import { ErrorState } from "@/shared/components/ErrorState";
-import { LoadingState } from "@/shared/components/LoadingState";
+import { QueryState } from "@/shared/components/QueryState";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Input } from "@/shared/ui/input";
@@ -71,38 +69,35 @@ export function CommandList({ projectPath }: { projectPath: string | null }) {
         <p className="text-sm text-destructive">Couldn't delete: {remove.error.message}</p>
       )}
 
-      {commands.error ? (
-        <ErrorState
-          title="Couldn't load your commands"
-          error={commands.error}
-          onRetry={commands.refetch}
-        />
-      ) : !commands.data ? (
-        <LoadingState />
-      ) : shown.length === 0 ? (
-        <EmptyState
-          title={query ? "No commands match" : "No commands yet"}
-          description={query ? undefined : "Create one with New command."}
-        />
-      ) : (
-        groupCommands(shown).map(([label, group]) => (
-          <Card key={label} className="overflow-hidden">
-            <div className="px-4 py-2 bg-muted/50 border-b">
-              <h4 className="text-sm font-medium">{label}</h4>
-            </div>
-            <div className="divide-y">
-              {group.map((command) => (
-                <CommandRow
-                  key={command.id}
-                  command={command}
-                  onEdit={() => setEditing(command)}
-                  onDelete={() => askDelete(command)}
-                />
-              ))}
-            </div>
-          </Card>
-        ))
-      )}
+      <QueryState
+        query={commands}
+        errorTitle="Couldn't load your commands"
+        isEmpty={() => shown.length === 0}
+        empty={{
+          title: query ? "No commands match" : "No commands yet",
+          description: query ? undefined : "Create one with New command.",
+        }}
+      >
+        {() =>
+          groupCommands(shown).map(([label, group]) => (
+            <Card key={label} className="overflow-hidden">
+              <div className="px-4 py-2 bg-muted/50 border-b">
+                <h4 className="text-sm font-medium">{label}</h4>
+              </div>
+              <div className="divide-y">
+                {group.map((command) => (
+                  <CommandRow
+                    key={command.id}
+                    command={command}
+                    onEdit={() => setEditing(command)}
+                    onDelete={() => askDelete(command)}
+                  />
+                ))}
+              </div>
+            </Card>
+          ))
+        }
+      </QueryState>
 
       {editing && (
         <CommandEditor

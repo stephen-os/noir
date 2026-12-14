@@ -1,5 +1,4 @@
-import { ErrorState } from "@/shared/components/ErrorState";
-import { LoadingState } from "@/shared/components/LoadingState";
+import { QueryState } from "@/shared/components/QueryState";
 import { useClaudeSettings } from "../claudeSettings.queries";
 import { asSettings, type Settings } from "../model";
 import { AdvancedSection } from "./AdvancedSection";
@@ -17,24 +16,19 @@ const slice = (settings: Settings, keys: string[]) =>
  */
 export function ClaudeSettingsEditor() {
   const query = useClaudeSettings();
-  if (query.error) {
-    return (
-      <ErrorState
-        title="Couldn't read ~/.claude/settings.json"
-        error={query.error}
-        onRetry={query.refetch}
-      />
-    );
-  }
-  if (!query.data) return <LoadingState />;
-  const settings = query.data;
-  const permissions = asSettings(settings.permissions);
   return (
-    <>
-      <GeneralSection key={slice(settings, GENERAL_KEYS)} settings={settings} />
-      <PermissionsSection key={slice(permissions, ["allow", "ask", "deny"])} settings={settings} />
-      <EnvironmentSection key={slice(settings, ["env"])} settings={settings} />
-      <AdvancedSection key={slice(settings, ["apiKeyHelper"])} settings={settings} />
-    </>
+    <QueryState query={query} errorTitle="Couldn't read ~/.claude/settings.json">
+      {(settings) => (
+        <>
+          <GeneralSection key={slice(settings, GENERAL_KEYS)} settings={settings} />
+          <PermissionsSection
+            key={slice(asSettings(settings.permissions), ["allow", "ask", "deny"])}
+            settings={settings}
+          />
+          <EnvironmentSection key={slice(settings, ["env"])} settings={settings} />
+          <AdvancedSection key={slice(settings, ["apiKeyHelper"])} settings={settings} />
+        </>
+      )}
+    </QueryState>
   );
 }

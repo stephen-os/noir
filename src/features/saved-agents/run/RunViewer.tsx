@@ -1,9 +1,7 @@
 import { useMemo, useRef } from "react";
 import { ArrowLeft, Square } from "lucide-react";
 import { ipc, type AgentRun } from "@/platform/ipc";
-import { EmptyState } from "@/shared/components/EmptyState";
-import { ErrorState } from "@/shared/components/ErrorState";
-import { LoadingState } from "@/shared/components/LoadingState";
+import { QueryState } from "@/shared/components/QueryState";
 import { ViewLayout } from "@/shared/components/ViewLayout";
 import { TranscriptRows, indexTranscript, visibleMessages } from "@/shared/transcript";
 import { Button } from "@/shared/ui/button";
@@ -73,25 +71,25 @@ export function RunViewer({ run, onBack }: { run: AgentRun; onBack: () => void }
         </>
       }
     >
-      {output.error ? (
-        <ErrorState title="Couldn't read this run" error={output.error} onRetry={output.refetch} />
-      ) : output.isPending ? (
-        <LoadingState />
-      ) : visible.length === 0 ? (
-        <EmptyState
-          title="No output"
-          description={
-            run.status === "running" ? "Nothing yet; it appears as the agent works." : undefined
-          }
-        />
-      ) : (
-        <TranscriptRows
-          messages={visible}
-          index={index}
-          scrollRef={scrollRef}
-          follow={run.status === "running"}
-        />
-      )}
+      <QueryState
+        query={output}
+        errorTitle="Couldn't read this run"
+        isEmpty={() => visible.length === 0}
+        empty={{
+          title: "No output",
+          description:
+            run.status === "running" ? "Nothing yet; it appears as the agent works." : undefined,
+        }}
+      >
+        {() => (
+          <TranscriptRows
+            messages={visible}
+            index={index}
+            scrollRef={scrollRef}
+            follow={run.status === "running"}
+          />
+        )}
+      </QueryState>
     </ViewLayout>
   );
 }

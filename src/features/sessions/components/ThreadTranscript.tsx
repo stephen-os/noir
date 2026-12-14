@@ -2,10 +2,8 @@ import { useMemo, useRef, useState } from "react";
 import { SquareTerminal, Trash2, X } from "lucide-react";
 import type { Session } from "@/platform/ipc";
 import { ConfirmDialog, type Confirmation } from "@/shared/components/ConfirmDialog";
-import { EmptyState } from "@/shared/components/EmptyState";
-import { ErrorState } from "@/shared/components/ErrorState";
 import { InlineRename } from "@/shared/components/InlineRename";
-import { LoadingState } from "@/shared/components/LoadingState";
+import { QueryState } from "@/shared/components/QueryState";
 import { ViewLayout } from "@/shared/components/ViewLayout";
 import { TranscriptRows, indexTranscript, visibleMessages } from "@/shared/transcript";
 import { Button } from "@/shared/ui/button";
@@ -96,19 +94,14 @@ export function ThreadTranscript({
       }
     >
       {error && <p className="text-xs text-destructive">{error.message}</p>}
-      {history.isPending ? (
-        <LoadingState />
-      ) : history.isError ? (
-        <ErrorState
-          title="Couldn't read this session"
-          error={history.error}
-          onRetry={() => void history.refetch()}
-        />
-      ) : visible.length === 0 ? (
-        <EmptyState title="No messages in this session" />
-      ) : (
-        <TranscriptRows messages={visible} index={transcript} scrollRef={scrollRef} />
-      )}
+      <QueryState
+        query={history}
+        errorTitle="Couldn't read this session"
+        isEmpty={() => visible.length === 0}
+        empty={{ title: "No messages in this session" }}
+      >
+        {() => <TranscriptRows messages={visible} index={transcript} scrollRef={scrollRef} />}
+      </QueryState>
       <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
     </ViewLayout>
   );

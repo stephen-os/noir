@@ -3,9 +3,7 @@ import { RefreshCw } from "lucide-react";
 import { focusAgent } from "@/features/agents";
 import { useStatusHooksInstalled } from "@/features/hooks";
 import { StatusLegend, StatusList, useSessionStatuses } from "@/features/status";
-import { EmptyState } from "@/shared/components/EmptyState";
-import { ErrorState } from "@/shared/components/ErrorState";
-import { LoadingState } from "@/shared/components/LoadingState";
+import { QueryState } from "@/shared/components/QueryState";
 import { ViewLayout } from "@/shared/components/ViewLayout";
 import { go } from "@/shared/navigation";
 import { Button } from "@/shared/ui/button";
@@ -49,22 +47,17 @@ export function DashboardView() {
       )}
       {notice && <p className="text-xs text-muted-foreground">{notice}</p>}
 
-      {statuses.isPending ? (
-        <LoadingState />
-      ) : statuses.isError ? (
-        <ErrorState
-          title="Couldn't read the sessions"
-          error={statuses.error}
-          onRetry={() => void statuses.refetch()}
-        />
-      ) : statuses.data.length === 0 ? (
-        <EmptyState
-          title="No Claude Code sessions yet"
-          description="Sessions show up here as soon as one starts writing to ~/.claude/projects."
-        />
-      ) : (
-        <StatusList sessions={statuses.data} onJump={(s) => jump(s.session_id)} />
-      )}
+      <QueryState
+        query={statuses}
+        errorTitle="Couldn't read the sessions"
+        isEmpty={(sessions) => sessions.length === 0}
+        empty={{
+          title: "No Claude Code sessions yet",
+          description: "Sessions show up here as soon as one starts writing to ~/.claude/projects.",
+        }}
+      >
+        {(sessions) => <StatusList sessions={sessions} onJump={(s) => jump(s.session_id)} />}
+      </QueryState>
     </ViewLayout>
   );
 }

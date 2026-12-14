@@ -1,7 +1,7 @@
 import { Info } from "lucide-react";
+import type { UsageStats } from "@/platform/ipc";
 import { EmptyState } from "@/shared/components/EmptyState";
-import { ErrorState } from "@/shared/components/ErrorState";
-import { LoadingState } from "@/shared/components/LoadingState";
+import { QueryState } from "@/shared/components/QueryState";
 import { Button } from "@/shared/ui/button";
 import { RANGE_LABELS, scopeNote, type Range } from "../model";
 import { useUsage } from "../usage.queries";
@@ -34,13 +34,19 @@ export function RangePicker({ range, onChange }: { range: Range; onChange: (r: R
  */
 export function UsageReport({ range }: { range: Range }) {
   const usage = useUsage(range);
-  if (usage.error) {
-    return (
-      <ErrorState title="Couldn't read your usage" error={usage.error} onRetry={usage.refetch} />
-    );
-  }
-  const stats = usage.data;
-  if (!stats) return <LoadingState label="Reading your transcripts…" />;
+  return (
+    <QueryState
+      query={usage}
+      errorTitle="Couldn't read your usage"
+      loadingLabel="Reading your transcripts…"
+    >
+      {(stats) => <Report stats={stats} stale={usage.isPlaceholderData} />}
+    </QueryState>
+  );
+}
+
+/** The report itself; `stale` while it still shows the last range as the next one loads. */
+function Report({ stats, stale }: { stats: UsageStats; stale: boolean }) {
   const note = (
     <p className="flex items-start gap-2 text-xs text-muted-foreground">
       <Info className="h-3.5 w-3.5 mt-0.5 shrink-0" />
@@ -56,7 +62,7 @@ export function UsageReport({ range }: { range: Range }) {
     );
   }
   return (
-    <div className={usage.isPlaceholderData ? "opacity-60 space-y-4" : "space-y-4"}>
+    <div className={stale ? "opacity-60 space-y-4" : "space-y-4"}>
       {note}
       <UsageSummary stats={stats} />
       <DailyChart days={stats.by_date} />

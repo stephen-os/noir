@@ -2,9 +2,7 @@ import { useState } from "react";
 import { Download, Pencil, Play, Plus, Trash2, Upload } from "lucide-react";
 import type { Agent } from "@/platform/ipc";
 import { ConfirmDialog, type Confirmation } from "@/shared/components/ConfirmDialog";
-import { EmptyState } from "@/shared/components/EmptyState";
-import { ErrorState } from "@/shared/components/ErrorState";
-import { LoadingState } from "@/shared/components/LoadingState";
+import { QueryState } from "@/shared/components/QueryState";
 import { Section } from "@/shared/components/Section";
 import { ViewLayout } from "@/shared/components/ViewLayout";
 import { Button } from "@/shared/ui/button";
@@ -55,72 +53,69 @@ export function AgentLibrary() {
       }
     >
       {failure && <p className="text-sm text-destructive">{failure.message}</p>}
-      {agents.error ? (
-        <ErrorState
-          title="Couldn't read your agents"
-          error={agents.error}
-          onRetry={agents.refetch}
-        />
-      ) : !agents.data ? (
-        <LoadingState />
-      ) : agents.data.length === 0 ? (
-        <EmptyState
-          title="No saved agents"
-          description="Create one with New agent, or import one."
-        />
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {agents.data.map((agent) => (
-            <Card key={agent.id} className="p-4 space-y-3">
-              <div className="flex items-start gap-3">
-                <AgentIcon name={agent.icon} className="h-5 w-5 mt-0.5 shrink-0" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium truncate">{agent.name}</p>
-                  <p className="text-xs text-muted-foreground truncate">
-                    {modelName(agent.model)}
-                    {agent.default_task && ` · ${agent.default_task}`}
-                  </p>
+      <QueryState
+        query={agents}
+        errorTitle="Couldn't read your agents"
+        isEmpty={(list) => list.length === 0}
+        empty={{
+          title: "No saved agents",
+          description: "Create one with New agent, or import one.",
+        }}
+      >
+        {(list) => (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {list.map((agent) => (
+              <Card key={agent.id} className="p-4 space-y-3">
+                <div className="flex items-start gap-3">
+                  <AgentIcon name={agent.icon} className="h-5 w-5 mt-0.5 shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium truncate">{agent.name}</p>
+                    <p className="text-xs text-muted-foreground truncate">
+                      {modelName(agent.model)}
+                      {agent.default_task && ` · ${agent.default_task}`}
+                    </p>
+                  </div>
                 </div>
-              </div>
-              <div className="flex items-center gap-1">
-                <Button
-                  size="sm"
-                  onClick={() => showScreen({ kind: "run", agentId: agent.id ?? 0 })}
-                >
-                  <Play className="h-3.5 w-3.5 mr-1.5" /> Run
-                </Button>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-8 w-8"
-                  title="Edit"
-                  onClick={() => showScreen({ kind: "edit", agentId: agent.id ?? null })}
-                >
-                  <Pencil className="h-4 w-4" />
-                </Button>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-8 w-8"
-                  title="Export to a file"
-                  onClick={() => exportAgent.mutate(agent)}
-                >
-                  <Download className="h-4 w-4" />
-                </Button>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-8 w-8 text-destructive hover:text-destructive"
-                  title="Delete"
-                  onClick={() => askDelete(agent)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </div>
-            </Card>
-          ))}
-        </div>
-      )}
+                <div className="flex items-center gap-1">
+                  <Button
+                    size="sm"
+                    onClick={() => showScreen({ kind: "run", agentId: agent.id ?? 0 })}
+                  >
+                    <Play className="h-3.5 w-3.5 mr-1.5" /> Run
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-8 w-8"
+                    title="Edit"
+                    onClick={() => showScreen({ kind: "edit", agentId: agent.id ?? null })}
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-8 w-8"
+                    title="Export to a file"
+                    onClick={() => exportAgent.mutate(agent)}
+                  >
+                    <Download className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-8 w-8 text-destructive hover:text-destructive"
+                    title="Delete"
+                    onClick={() => askDelete(agent)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+      </QueryState>
       {runs.data && runs.data.length > 0 && (
         <Section title="Recent runs">
           <AgentRunsList
