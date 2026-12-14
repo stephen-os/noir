@@ -27,7 +27,6 @@ pub async fn capture_snip() -> Result<String, String> {
     let baseline = clipboard_sequence();
 
     // Open the Windows region-snip overlay (selection lands on the clipboard).
-    #[cfg(windows)]
     std::process::Command::new("explorer")
         .arg("ms-screenclip:")
         .spawn()

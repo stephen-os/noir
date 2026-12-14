@@ -42,16 +42,7 @@ pub enum TerminalEvent {
     Exit,
 }
 
-/// Platform default interactive shell.
-fn default_shell() -> String {
-    if cfg!(windows) {
-        "powershell.exe".to_string()
-    } else {
-        std::env::var("SHELL").unwrap_or_else(|_| "/bin/bash".to_string())
-    }
-}
-
-/// Spawn a new PTY terminal. If `command` is None, the platform default shell is used.
+/// Spawn a new PTY terminal. If `command` is None, PowerShell is used.
 #[tauri::command]
 pub fn terminal_create(
     registry: State<'_, TerminalRegistry>,
@@ -74,36 +65,21 @@ pub fn terminal_create(
     };
     let pair = pty_system.openpty(size).map_err(|e| e.to_string())?;
 
-    // Build the command. On Windows a provided command (e.g. `claude`) is often an
-    // npm/.cmd shim that CreateProcessW cannot execute directly (os error 193), so
-    // route provided commands through `cmd.exe /C`. A bare shell spawns directly.
+    // Build the command. A provided command (e.g. `claude`) is often an npm .cmd
+    // shim that CreateProcessW cannot execute directly (os error 193), so route it
+    // through `cmd.exe /C`. The default shell spawns directly.
     let mut cmd = if let Some(program) = command {
-        if cfg!(windows) {
-            let mut c = CommandBuilder::new("cmd.exe");
-            c.arg("/C");
-            c.arg(&program);
-            if let Some(args) = &args {
-                for a in args {
-                    c.arg(a);
-                }
-            }
-            c
-        } else {
-            let mut c = CommandBuilder::new(&program);
-            if let Some(args) = &args {
-                for a in args {
-                    c.arg(a);
-                }
-            }
-            c
+        let mut c = CommandBuilder::new("cmd.exe");
+        c.arg("/C");
+        c.arg(&program);
+        for a in args.iter().flatten() {
+            c.arg(a);
         }
+        c
     } else {
-        let shell = default_shell();
-        let mut c = CommandBuilder::new(&shell);
-        // Suppress the PowerShell logo banner so the card goes straight to claude.
-        if cfg!(windows) && shell.to_lowercase().contains("powershell") {
-            c.arg("-NoLogo");
-        }
+        let mut c = CommandBuilder::new("powershell.exe");
+        // Suppress the logo banner so the card goes straight to claude.
+        c.arg("-NoLogo");
         c
     };
     if let Some(cwd) = cwd {
