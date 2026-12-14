@@ -1,12 +1,40 @@
-//! The main window's behaviour (square corners, minimize and close to tray) and
-//! the always-on-top floating status widget.
+//! The main window's behaviour (square corners, minimize and close to tray),
+//! the always-on-top floating status widget, and the guard that keeps web links
+//! out of noir's windows.
 //!
 //! The widget loads the same frontend bundle; `main.tsx` renders the compact
 //! `FloatingWidget` component when the current window's label is "floating".
 
-use tauri::{App, AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::plugin::TauriPlugin;
+use tauri::{App, AppHandle, Manager, Runtime, Url, WebviewUrl, WebviewWindowBuilder};
 
 const FLOATING_LABEL: &str = "floating";
+
+/// Opens web links in the default browser instead of inside noir. A link
+/// clicked in a transcript would otherwise replace the whole app with that site,
+/// and getting back would restart every card.
+pub fn link_guard<R: Runtime>() -> TauriPlugin<R> {
+    tauri::plugin::Builder::new("link-guard")
+        .on_navigation(|webview, url| {
+            let external = is_external(url, webview.config().build.dev_url.as_ref());
+            if external {
+                log::info!("Opening {url} in the browser");
+                let _ = std::process::Command::new("explorer")
+                    .arg(url.as_str())
+                    .spawn();
+            }
+            !external
+        })
+        .build()
+}
+
+/// A web page that isn't noir's own. noir is served from `tauri.localhost`, or
+/// from the dev server (`dev_url`) under `tauri dev`.
+fn is_external(url: &Url, dev_url: Option<&Url>) -> bool {
+    let own = url.host_str() == Some("tauri.localhost")
+        || dev_url.is_some_and(|dev| dev.origin() == url.origin());
+    matches!(url.scheme(), "http" | "https") && !own
+}
 
 /// Square corners, plus close-to-tray: closing hides the main window instead of
 /// quitting, so agents and the status watcher keep running in the background.
@@ -103,4 +131,24 @@ pub fn toggle_floating_window(app: &AppHandle) {
 pub fn toggle_floating(app: AppHandle) -> Result<(), String> {
     toggle_floating_window(&app);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_outside_web_pages_count_as_external() {
+        let dev = Url::parse("http://127.0.0.1:1430").unwrap();
+        let external = |u: &str| is_external(&Url::parse(u).unwrap(), Some(&dev));
+        assert!(external("https://docs.anthropic.com/en/docs"));
+        assert!(external("http://localhost:3000/"));
+        assert!(external("http://127.0.0.1:8080/"));
+        assert!(!external("http://tauri.localhost/index.html"));
+        assert!(!external("https://tauri.localhost/"));
+        assert!(!external("http://127.0.0.1:1430/index.html"));
+        assert!(!external("about:blank"));
+        // A release build has no dev server.
+        assert!(is_external(&Url::parse("http://127.0.0.1:1430/").unwrap(), None));
+    }
 }
