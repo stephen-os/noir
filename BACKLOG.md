@@ -372,6 +372,114 @@ The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded int
 - ✅ The tray icon's amber dot now carries the count: 1–9, then "9+", drawn with a 3×5 pixel font scaled to
   the dot (`paint_badge` in `commands/status.rs`, tested). The tooltip still spells it out.
 
+## Code review (2026-12-14)
+
+A whole-repo review: two bug reviewers (Rust, frontend), an architecture pass, and a dead-code scan
+(`npm run knip`, `cargo machete`). Line refs are at `d7b0a7e`. "Plausible" means traced in the code but not
+reproduced.
+
+### 17. Fix the bugs the review found
+- ✅ The hook watcher stopped for good on one non-UTF-8 byte, and the PowerShell 5.1 helper wrote such bytes
+  for any "–", accent or emoji in a prompt. (commit `e4553fd`)
+- ✅ A link clicked in a transcript replaced the whole app with that site, and getting back restarted every
+  card. Web links now open in the browser. (commit `182d567`)
+- ✅ Saved-agent Stop killed only the `cmd.exe` behind `claude.cmd`, so claude kept running. (commit `7ad378e`)
+- ✅ Stop could `taskkill /T` an unrelated program through a pid an earlier run left in the database.
+  (commit `c0c05e2`)
+- Medium:
+  - Leaving the Code view likely fits every terminal while it's hidden, resizing the PTYs to about 8×3: lost
+    scrollback, garbled output. Skip `fit()` while the container has no size. `TerminalPane.tsx:129`
+    (plausible; check in the VM)
+  - No single-instance guard: launching noir while it sits in the tray resumes every card's session a second
+    time, with a second tray icon and hook watcher. Add `tauri-plugin-single-instance`. `lib.rs:51`
+  - Closed cards stay in the activity map, so the tray count and "Go to a waiting agent" include cards that
+    are gone. Prune them in `register_agents`. `commands/status.rs`
+  - Usage ledger: a read error counts as an empty ledger, so every entry is appended again; entries aren't
+    deduped by key on read; a failed append still lets a project or session delete go ahead.
+    `domain/usage.rs`
+  - Multi-line saved-agent prompts are cut at the first line when `claude` is the npm `.cmd` shim (cmd.exe
+    stops at LF), and the flags after the prompt are lost. Pass the prompt on stdin or run node directly.
+    `commands/agents.rs:141`
+  - Ctrl+Shift+V writes the clipboard straight to the PTY, skipping bracketed paste and newline conversion,
+    so a multi-line paste can submit line by line. Use `term.paste()`. `TerminalPane.tsx:83`
+  - Resume opens a second card on a session that's already open. Try `focusAgent({ sessionId })` first.
+    `views/actions.ts:20`
+  - Closing a card resets every split's sizes: `removeLeaf` clears `splitPercentages` on branches it didn't
+    change. `features/agents/layout.ts:17`
+  - Runs left "running" (noir quit or crashed) or "pending" (the spawn failed) keep that status forever.
+    Mark them failed at startup, once the single-instance guard is in.
+- Low:
+  - A second snip the same size as the last isn't detected (it compares width, height and byte length). Use
+    the clipboard sequence number. `commands/screenshot.rs:18`
+  - A slash command's `description:` is written into its YAML header unescaped: `Usage: foo` breaks the file,
+    and saving again stacks a second header. `domain/slash_commands.rs:370`
+  - A card's shell exiting is never reported: ConPTY output ends only when the master is dropped.
+    Plausible. `commands/terminal.rs:120`
+  - Turning the tray badge off doesn't clear a badge that's already painted (`refresh_tray`).
+  - The Files editor's save isn't atomic, and for `settings.json` it bypasses `settings_file`.
+    `domain/claude_files.rs:43`
+  - Clearing a proxy field leaves the old `*_PROXY` variable set until restart. `domain/proxy.rs:91`
+  - Blocking work on the async runtime: the `where` / `claude --version` probes (`claude_binary`, every
+    `mcp_*` command, `execute_agent`) and `count_lines` re-reading active transcripts every 4 s.
+  - A table with a space or keyword in its name empties the Storage view's table list (names are unquoted in
+    `PRAGMA table_info`). `commands/storage.rs:74`
+  - Failed queries spin for about 7 s before the error shows (TanStack's default 3 retries).
+    `app/queryClient.ts:4`
+  - Saved agents: "New agent" shows an endless spinner when the agent list failed to load.
+    `SavedAgentsView.tsx:49`
+  - "Delete history…" doesn't close the open thread. `WorkspacePanel.tsx:108`
+  - A rename or delete error from one thread shows on the next. `ThreadsView.tsx:31`
+  - "Try again" in the Claude binary section refetches only the installations query.
+    `ClaudeBinarySection.tsx:33`
+  - Links in Bash output do nothing (no caller passes `onLinkDetected`), and `LOCALHOST_REGEX`'s `g` flag
+    breaks `.test()`. `CommandOutputWidget.tsx:47`, `transcript/links.tsx:52`
+  - Auto-follow in a live run stops: the virtualizer has no `scrollMargin` for the Run form above it.
+    Plausible. `TranscriptRows.tsx:22`
+  - Running claude once in a Terminal card turns it into a claude card (`setCardSession` ignores `kind`).
+    Maybe intended: decide. `agents.store.ts:122`
+
+### 18. Readability pass: name the repeated shapes
+Ranked by value.
+1. Move domain logic out of `commands/agents.rs`, `commands/status.rs` and `commands/storage.rs` (about 1.5k
+   lines): the run SQL and lifecycle into `domain/saved_agents/`; `status.rs` into `domain/status`, the tray
+   badge into `app/tray.rs` and the watchers into `app/`; the table browser into `domain/storage`. This also
+   stops `app/` importing from `commands/`.
+2. Transcript renderer: one `toolResultText()` (pasted 8×); a `TOOL_WIDGETS` registry instead of the 13-branch
+   if-chain plus the separate `TOOLS_WITH_WIDGETS` list (they already disagree about Write); drop the two
+   inline `getLanguage` copies; split `StreamMessage.tsx` by message kind.
+3. One Rust module for transcript files: finding a session file (3 ways today), walking `projects/*/*.jsonl`,
+   reading new lines from an offset, and the first prompt as a title (2 rules today, so the Dashboard and
+   Workspaces can title the same session differently).
+4. One error style at the command boundary. D5/D9 say commands return `AppError`, but none do; `String`,
+   `anyhow` and `AppError` coexist, and `use anyhow::Result` hides std's `Result` in 3 files. Migrate, or
+   amend the doc. Add a `Database::run` helper for the 19 copies of lock-and-`map_err`.
+5. Put "a session" in `features/sessions`: its queries, mutations and one title function. The store keeps
+   only ids, instead of a copy of the `Session` with 3 sync helpers.
+6. Shared UI pieces: `<QueryState>` (12 sites, which disagree on checking error or loading first),
+   `InlineError` (25), `Field` (21), `useConfirm` (9), `SaveButton` (6), and `useChange` for mutations that
+   refetch afterwards (13 inline, plus 2 local copies).
+7. Naming: 26 of the 66 commands predate `<domain>_<verb>`; "agent" still means both saved agents and cards;
+   struct arguments for `create_agent` / `update_agent` (10 positional) and `slash_command_save` (8); a specta
+   `Scope` enum instead of three hand-written TS unions.
+8. Small: `createChannel` in `platform/ipc` (two features import `Channel` from Tauri), `logError` instead of
+   `console.error` in 5 places, the frontend building the `~\.claude` path itself, the non-Windows branches
+   in `commands/terminal.rs`.
+- Advised against: splitting `path_decode.rs` (60% of it is tests), a generic load-edit-save editor (the saves
+  really differ), merging the two `JsonlEntry` structs, and helpers with only 2 call sites.
+
+### 19. Remove the dead code the review found
+- `shared/ui` files no live code reaches: `dropdown-menu`, `pagination`, `radio-group`, `scroll-area` (nothing
+  imports them); `toast`, `popover`, `tooltip`, `tooltip-modern` (only `unwired/` does, and tsc compiles
+  `unwired/`, so these wait for the decision on it).
+- npm: `@radix-ui/react-dropdown-menu`, `@radix-ui/react-radio-group` and `@radix-ui/react-tooltip` are used
+  only by those files. `@types/react-syntax-highlighter` belongs in devDependencies.
+- Unused exports: `hasLinks` and `getFirstLink` (`transcript/links.tsx`), `SelectComponent` (`ui/select.tsx`),
+  and the re-exports `npm run knip` lists.
+- The `search_files` command and its recursive helper serve only the parked `FilePicker`.
+- The `unwired/` folders hold 3.3k lines: decide wire in, keep or remove for each.
+- Rust is clean: no unused crates (`cargo machete`) and no functions used only by tests.
+- Once clean, consider adding `knip` and `cargo clippy` to `npm run check`.
+
 ---
 
 ## Known rough edges (reference)
