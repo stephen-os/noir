@@ -3,6 +3,7 @@ import { Camera, Maximize2, Minimize2, X } from "lucide-react";
 import type { AgentStatus } from "@/shared/components/StatusDot";
 import { InlineRename } from "@/shared/components/InlineRename";
 import { StatusDot } from "@/shared/components/StatusDot";
+import { cn } from "@/shared/lib/utils";
 import { closeCard, renameCard, toggleFullscreen, useAgents } from "../agents.store";
 import type { Card } from "../model";
 import { useGrid } from "./GridContext";
@@ -28,11 +29,15 @@ export function AgentCardHeader({
     <>
       <div className="flex-1 min-w-0 flex items-center gap-2 px-2">
         <StatusDot status={status} />
+        {/* Only as wide as the name (the rest of the bar shows the drag cursor), except while renaming. */}
         <span
           onDoubleClick={() => setRenaming(true)}
           onPointerDown={renaming ? stop : undefined}
           onMouseDown={renaming ? stop : undefined}
-          className="min-w-0 flex flex-1 text-xs font-medium text-foreground cursor-text"
+          className={cn(
+            "min-w-0 flex text-xs font-medium text-foreground cursor-text",
+            renaming && "flex-1",
+          )}
           title={card.name}
         >
           <InlineRename
@@ -42,6 +47,7 @@ export function AgentCardHeader({
             onDone={() => setRenaming(false)}
           />
         </span>
+        {!renaming && <span className="flex-1" />}
         {status === "needs-you" && (
           <span className="text-[10px] text-warning shrink-0">needs you</span>
         )}
