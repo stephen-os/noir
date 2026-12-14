@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { ipc } from "@/platform/ipc";
+import { useChange } from "@/shared/hooks/useChange";
 
 const KEY = ["status-hooks-installed"];
 
@@ -10,10 +11,7 @@ export function useStatusHooksInstalled() {
 
 /** Installs (true) or removes (false) noir's status hooks; every other hook stays as it is. */
 export function useSetStatusHooks() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (install: boolean) =>
-      install ? ipc.statusHooksInstall() : ipc.statusHooksUninstall(),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: KEY }),
-  });
+  return useChange(KEY, (install: boolean) =>
+    install ? ipc.statusHooksInstall() : ipc.statusHooksUninstall(),
+  );
 }

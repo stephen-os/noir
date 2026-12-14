@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ipc, type Agent, type AgentRun } from "@/platform/ipc";
 import { pickJsonFile, pickJsonSavePath } from "@/platform/window";
+import { useChange } from "@/shared/hooks/useChange";
 
 const AGENTS = ["saved-agents"];
 const RUNS = ["saved-agent-runs"];
@@ -44,56 +45,44 @@ export interface AgentDraft {
 
 /** Creates an agent, or updates `existing`, keeping the settings the editor doesn't show. */
 export function useSaveAgent() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ draft, existing }: { draft: AgentDraft; existing: Agent | null }) => {
-      const task = draft.defaultTask.trim() || null;
-      return existing?.id != null
-        ? ipc.updateAgent(
-            existing.id,
-            draft.name.trim(),
-            draft.icon,
-            draft.systemPrompt,
-            task,
-            draft.model,
-            existing.enable_file_read,
-            existing.enable_file_write,
-            existing.enable_network,
-            existing.hooks ?? null,
-          )
-        : ipc.createAgent(
-            draft.name.trim(),
-            draft.icon,
-            draft.systemPrompt,
-            task,
-            draft.model,
-            null,
-            null,
-            null,
-            null,
-          );
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: AGENTS }),
+  return useChange(AGENTS, ({ draft, existing }: { draft: AgentDraft; existing: Agent | null }) => {
+    const task = draft.defaultTask.trim() || null;
+    return existing?.id != null
+      ? ipc.updateAgent(
+          existing.id,
+          draft.name.trim(),
+          draft.icon,
+          draft.systemPrompt,
+          task,
+          draft.model,
+          existing.enable_file_read,
+          existing.enable_file_write,
+          existing.enable_network,
+          existing.hooks ?? null,
+        )
+      : ipc.createAgent(
+          draft.name.trim(),
+          draft.icon,
+          draft.systemPrompt,
+          task,
+          draft.model,
+          null,
+          null,
+          null,
+          null,
+        );
   });
 }
 
 export function useDeleteAgent() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (agent: Agent) => ipc.deleteAgent(agent.id ?? 0),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: AGENTS }),
-  });
+  return useChange(AGENTS, (agent: Agent) => ipc.deleteAgent(agent.id ?? 0));
 }
 
 /** Asks for a file and imports the agent in it; resolves to null when cancelled. */
 export function useImportAgent() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async () => {
-      const path = await pickJsonFile();
-      return path ? ipc.importAgentFromFile(path) : null;
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: AGENTS }),
+  return useChange(AGENTS, async () => {
+    const path = await pickJsonFile();
+    return path ? ipc.importAgentFromFile(path) : null;
   });
 }
 

@@ -1,5 +1,6 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ipc } from "@/platform/ipc";
+import { useChange } from "@/shared/hooks/useChange";
 import type { Row } from "./model";
 
 const STORAGE = ["storage"];
@@ -20,26 +21,19 @@ export function useTableRows(table: string, page: number, search: string) {
   });
 }
 
-/** A change to the database, after which every table and page is read again. */
-function useStorageChange<T, R>(change: (input: T) => Promise<R>) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: change,
-    onSettled: () => queryClient.invalidateQueries({ queryKey: STORAGE }),
-  });
-}
+// After any change to the database, every table and page is read again.
 
 export const useUpdateRow = (table: string) =>
-  useStorageChange(({ key, values }: { key: Row; values: Row }) =>
+  useChange(STORAGE, ({ key, values }: { key: Row; values: Row }) =>
     ipc.storageUpdateRow(table, key, values),
   );
 
 export const useInsertRow = (table: string) =>
-  useStorageChange((values: Row) => ipc.storageInsertRow(table, values));
+  useChange(STORAGE, (values: Row) => ipc.storageInsertRow(table, values));
 
 export const useDeleteRow = (table: string) =>
-  useStorageChange((key: Row) => ipc.storageDeleteRow(table, key));
+  useChange(STORAGE, (key: Row) => ipc.storageDeleteRow(table, key));
 
-export const useExecuteSql = () => useStorageChange((sql: string) => ipc.storageExecuteSql(sql));
+export const useExecuteSql = () => useChange(STORAGE, (sql: string) => ipc.storageExecuteSql(sql));
 
-export const useResetDatabase = () => useStorageChange(() => ipc.storageResetDatabase());
+export const useResetDatabase = () => useChange(STORAGE, () => ipc.storageResetDatabase());

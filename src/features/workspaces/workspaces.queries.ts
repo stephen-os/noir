@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ipc, type Project } from "@/platform/ipc";
+import { useChange } from "@/shared/hooks/useChange";
 import { unhideProject } from "./workspaces.store";
 
 const PROJECTS = ["projects"];
@@ -46,12 +47,9 @@ export function useProjectSessions(project: Project) {
 
 /** Deletes a project's whole history from ~/.claude. */
 export function useDeleteProject() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (project: Project) => ipc.projectsDelete(project.id),
+  return useChange(PROJECTS, (project: Project) => ipc.projectsDelete(project.id), {
     // Drop the now-stale hide; it would otherwise hide the folder's next history.
     onSuccess: (_, project) => unhideProject(project.id),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: PROJECTS }),
   });
 }
 

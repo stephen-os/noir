@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ipc, type ProxySettings } from "@/platform/ipc";
+import { useChange } from "@/shared/hooks/useChange";
 
 const BINARY_KEY = ["claude-binary"];
 const PROXY_KEY = ["proxy"];
@@ -19,11 +20,7 @@ export function useClaudeInstallations() {
 }
 
 export function useSetClaudeBinaryPath() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (path: string) => ipc.setClaudeBinaryPath(path),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: BINARY_KEY }),
-  });
+  return useChange(BINARY_KEY, (path: string) => ipc.setClaudeBinaryPath(path));
 }
 
 export function useProxySettings() {
