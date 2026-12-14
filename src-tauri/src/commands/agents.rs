@@ -1,10 +1,10 @@
+use crate::domain::saved_agents::runs::{self, RunEnd};
 use crate::domain::saved_agents::{self, Agent, AgentRun};
 use crate::infra::db::{self, Database};
 use crate::infra::{paths, process, settings_file};
 use anyhow::Result;
-use chrono;
 use log::{debug, error, info, warn};
-use rusqlite::{params, Connection};
+use rusqlite::Connection;
 use serde_json::Value as JsonValue;
 use std::process::Stdio;
 use std::sync::Mutex;
@@ -30,14 +30,9 @@ pub enum RunEvent {
 /// The run's status in the database (`running` until something ends it).
 fn run_status(db_path: &std::path::Path, run_id: i64) -> String {
     Connection::open(db_path)
-        .and_then(|conn| {
-            conn.query_row(
-                "SELECT status FROM agent_runs WHERE id = ?1",
-                params![run_id],
-                |row| row.get::<_, String>(0),
-            )
-        })
-        .unwrap_or_else(|_| "failed".to_string())
+        .ok()
+        .and_then(|conn| runs::status(&conn, run_id))
+        .unwrap_or_else(|| "failed".to_string())
 }
 
 /// The `claude` executable noir uses (the one picked in Preferences, or found).
@@ -122,12 +117,7 @@ pub async fn execute_agent(
     // Create a new run record
     let run_id = {
         let conn = db.0.lock().map_err(|e| e.to_string())?;
-        conn.execute(
-            "INSERT INTO agent_runs (agent_id, agent_name, agent_icon, task, model, project_path, session_id) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-            params![agent_id, agent.name, agent.icon, task, execution_model, project_path, ""],
-        )
-        .map_err(|e| e.to_string())?;
-        conn.last_insert_rowid()
+        runs::insert(&conn, &agent, &task, &execution_model, &project_path)?
     };
 
     // Find Claude binary
@@ -248,16 +238,12 @@ async fn spawn_agent_system(
 
     // Get the PID and register the process
     let pid = child.id().unwrap_or(0);
-    let now = chrono::Utc::now().to_rfc3339();
     info!("✅ Claude process spawned successfully with PID: {}", pid);
 
     // Update the database with PID and status
     {
         let conn = db.0.lock().map_err(|e| e.to_string())?;
-        conn.execute(
-            "UPDATE agent_runs SET status = 'running', pid = ?1, process_started_at = ?2 WHERE id = ?3",
-            params![pid as i64, now, run_id],
-        ).map_err(|e| e.to_string())?;
+        runs::mark_running(&conn, run_id, pid)?;
         info!("📝 Updated database with running status and PID");
     }
 
@@ -333,21 +319,8 @@ async fn spawn_agent_system(
 
                                 // Update database immediately with session ID
                                 if let Ok(conn) = Connection::open(&db_path_for_stdout) {
-                                    match conn.execute(
-                                        "UPDATE agent_runs SET session_id = ?1 WHERE id = ?2",
-                                        params![sid, run_id],
-                                    ) {
-                                        Ok(rows) => {
-                                            if rows > 0 {
-                                                info!("✅ Updated agent run {} with session ID immediately", run_id);
-                                            }
-                                        }
-                                        Err(e) => {
-                                            error!(
-                                                "❌ Failed to update session ID immediately: {}",
-                                                e
-                                            );
-                                        }
+                                    if let Err(e) = runs::set_session_id(&conn, run_id, sid) {
+                                        error!("❌ Failed to update session ID immediately: {e}");
                                     }
                                 }
                             }
@@ -456,10 +429,7 @@ async fn spawn_agent_system(
 
                 // Update database
                 if let Ok(conn) = Connection::open(&db_path_for_monitor) {
-                    let _ = conn.execute(
-                        "UPDATE agent_runs SET status = 'failed', completed_at = CURRENT_TIMESTAMP WHERE id = ?1 AND status = 'running'",
-                        params![run_id],
-                    );
+                    let _ = runs::finish(&conn, run_id, RunEnd::Failed);
                 }
 
                 let _ = on_event.send(RunEvent::Finished {
@@ -497,33 +467,9 @@ async fn spawn_agent_system(
                 extracted_session_id
             );
             // A run that was stopped keeps its `cancelled` status.
-            let _ = conn.execute(
-                "UPDATE agent_runs SET status = 'completed', completed_at = CURRENT_TIMESTAMP WHERE id = ?1 AND status = 'running'",
-                params![run_id],
-            );
-            match conn.execute(
-                "UPDATE agent_runs SET session_id = ?1 WHERE id = ?2",
-                params![extracted_session_id, run_id],
-            ) {
-                Ok(rows_affected) => {
-                    if rows_affected > 0 {
-                        info!(
-                            "✅ Successfully updated agent run {} with session ID: {}",
-                            run_id, extracted_session_id
-                        );
-                    } else {
-                        warn!(
-                            "⚠️ No rows affected when updating agent run {} with session ID",
-                            run_id
-                        );
-                    }
-                }
-                Err(e) => {
-                    error!(
-                        "❌ Failed to update agent run {} with session ID: {}",
-                        run_id, e
-                    );
-                }
+            let _ = runs::finish(&conn, run_id, RunEnd::Completed);
+            if let Err(e) = runs::set_session_id(&conn, run_id, &extracted_session_id) {
+                error!("❌ Failed to update agent run {run_id} with session ID: {e}");
             }
         } else {
             error!(
@@ -557,13 +503,9 @@ pub async fn kill_agent_session(
 
     // Marked cancelled first, so the run's monitor, seeing the output end, doesn't
     // record it as completed.
-    let updated = {
+    let cancelled = {
         let conn = db.0.lock().map_err(|e| e.to_string())?;
-        conn.execute(
-            "UPDATE agent_runs SET status = 'cancelled', completed_at = CURRENT_TIMESTAMP WHERE id = ?1 AND status = 'running'",
-            params![run_id],
-        )
-        .map_err(|e| e.to_string())?
+        runs::finish(&conn, run_id, RunEnd::Cancelled)?
     };
 
     // Only a run this noir started is in the registry, so only it is killed. The pid
@@ -585,7 +527,7 @@ pub async fn kill_agent_session(
         }
     };
 
-    Ok(updated > 0 || killed_via_registry)
+    Ok(cancelled || killed_via_registry)
 }
 
 /// Get real-time output for a running session by reading its JSONL file with live output fallback

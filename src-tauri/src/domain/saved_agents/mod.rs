@@ -1,6 +1,9 @@
 //! Saved agents (opcode's agent library): agent templates and the records of their
 //! runs in `agents.db`, plus import and export. Running an agent is Tauri-bound
-//! (process registry, run events) and lives in `commands::agents`.
+//! (process registry, run events) and lives in `commands::agents`; how a run's
+//! status changes is in [`runs`].
+
+pub mod runs;
 
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
@@ -341,18 +344,6 @@ pub fn get_run(conn: &Connection, id: i64) -> Result<AgentRun, String> {
     Ok(run)
 }
 
-/// At startup, marks runs still "running" or "pending" as failed: noir quit or
-/// crashed during them, or they never started, and no process of theirs is
-/// tracked any more. Returns how many there were.
-pub fn fail_interrupted_runs(conn: &Connection) -> Result<usize, String> {
-    conn.execute(
-        "UPDATE agent_runs SET status = 'failed', completed_at = CURRENT_TIMESTAMP
-         WHERE status IN ('running', 'pending')",
-        [],
-    )
-    .map_err(|e| e.to_string())
-}
-
 /// Export a single agent to JSON format
 pub fn export(conn: &Connection, id: i64) -> Result<String, String> {
     // Fetch the agent
@@ -550,28 +541,5 @@ mod tests {
         let id = add(&conn, "Reviewer").id.unwrap();
         assert!(list_runs(&conn, Some(id)).unwrap().is_empty());
         assert!(list_runs(&conn, None).unwrap().is_empty());
-    }
-
-    #[test]
-    fn runs_interrupted_by_a_restart_are_marked_failed() {
-        let conn = db();
-        let id = add(&conn, "Reviewer").id.unwrap();
-        for status in ["running", "pending", "completed", "cancelled"] {
-            conn.execute(
-                "INSERT INTO agent_runs (agent_id, agent_name, agent_icon, task, model, project_path, session_id, status)
-                 VALUES (?1, 'Reviewer', 'bot', 't', 'sonnet', 'C:\\x', '', ?2)",
-                params![id, status],
-            )
-            .unwrap();
-        }
-        assert_eq!(fail_interrupted_runs(&conn).unwrap(), 2);
-        let statuses: Vec<String> = list_runs(&conn, Some(id))
-            .unwrap()
-            .into_iter()
-            .map(|r| r.status)
-            .collect();
-        assert_eq!(statuses.iter().filter(|s| *s == "failed").count(), 2);
-        assert!(statuses.contains(&"completed".to_string()));
-        assert!(statuses.contains(&"cancelled".to_string()));
     }
 }
