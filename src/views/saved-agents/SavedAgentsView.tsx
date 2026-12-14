@@ -46,7 +46,8 @@ export function SavedAgentsView() {
     if (!run) return runs.isPending ? <LoadingState /> : <AgentLibrary />;
     return <RunViewer run={run} onBack={showLibrary} />;
   }
-  if (!agents.data) return <LoadingState />;
+  // A failed load goes back to the library, which shows the error.
+  if (!agents.data) return agents.isPending ? <LoadingState /> : <AgentLibrary />;
   const agent = agents.data.find((a) => a.id === screen.agentId) ?? null;
   if (screen.kind === "edit") {
     return <AgentEditor key={agent?.id ?? "new"} agent={agent} onDone={showLibrary} />;
