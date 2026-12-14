@@ -53,6 +53,7 @@ export function WorkspacePanel({
   /** So whatever shows the session (Threads) can follow. */
   onSessionRenamed?: (session: Session, title: string) => void;
   onSessionDeleted?: (sessionId: string) => void;
+  /** A project was hidden or its history deleted. */
   onProjectHidden?: (projectId: string) => void;
 }) {
   const projects = useProjects();
@@ -105,7 +106,8 @@ export function WorkspacePanel({
       title: `Delete “${baseName(project.path)}” history?`,
       description: `This permanently removes ${count} session${count === 1 ? "" : "s"} from ~/.claude. This can’t be undone.`,
       confirmLabel: "Delete history",
-      onConfirm: () => deleteProject.mutate(project),
+      onConfirm: () =>
+        deleteProject.mutate(project, { onSuccess: () => onProjectHidden?.(project.id) }),
     });
   };
 
