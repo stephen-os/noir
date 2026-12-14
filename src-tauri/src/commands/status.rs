@@ -1,6 +1,7 @@
 //! Commands for agent status (the dashboard, the cards, the floating widget).
 //! The rules live in `domain::status`; the background watchers in `app`.
 
+use crate::error::AppError;
 use serde::Deserialize;
 use tauri::{AppHandle, State};
 
@@ -16,7 +17,7 @@ pub struct AgentInfo {
 
 /// Every Claude session's status, newest first.
 #[tauri::command]
-pub async fn status_list(state: State<'_, StatusState>) -> Result<Vec<SessionStatus>, String> {
+pub async fn status_list(state: State<'_, StatusState>) -> Result<Vec<SessionStatus>, AppError> {
     Ok(snapshot(&state).await)
 }
 
@@ -27,7 +28,7 @@ pub fn register_agents(
     app: AppHandle,
     state: State<'_, StatusState>,
     agents: Vec<AgentInfo>,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     state.register_cards(agents.into_iter().map(|a| (a.id, a.name)).collect());
     refresh_tray(&app, &state);
     Ok(())

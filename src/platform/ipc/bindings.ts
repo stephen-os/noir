@@ -273,6 +273,18 @@ export type AgentSessionEnded = string;
 
 export type AgentState = "active" | "idle";
 
+export type AppError = 
+/**  Something expected on disk or in the environment isn't there. */
+{ kind: "notFound"; message: string } | 
+/**  A file or a request doesn't have the shape we need. */
+{ kind: "invalid"; message: string } | 
+/**  Reading or writing a file failed. */
+{ kind: "io"; message: string } | 
+/**  The database couldn't be opened or queried. */
+{ kind: "db"; message: string } | 
+/**  Anything else that went wrong, already worded for the user. */
+{ kind: "failed"; message: string };
+
 /**  How noir looks and starts. Both windows follow it. */
 export type Appearance = {
 	theme?: Theme,

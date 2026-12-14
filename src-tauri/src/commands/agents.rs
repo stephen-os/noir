@@ -1,8 +1,8 @@
 use crate::domain::saved_agents::runs::{self, RunEnd};
 use crate::domain::saved_agents::{self, Agent, AgentRun};
+use crate::error::AppError;
 use crate::infra::db::{self, Database};
 use crate::infra::{paths, process, settings_file};
-use anyhow::Result;
 use log::{debug, error, info, warn};
 use rusqlite::Connection;
 use serde_json::Value as JsonValue;
@@ -37,7 +37,7 @@ fn run_status(db_path: &std::path::Path, run_id: i64) -> String {
 
 /// The `claude` executable noir uses (the one picked in Preferences, or found).
 /// Finding it can run `where` and `claude --version`, so it runs off the async runtime.
-async fn find_claude_binary(app_handle: &AppHandle) -> Result<String, String> {
+async fn find_claude_binary(app_handle: &AppHandle) -> Result<String, AppError> {
     let stored = app_handle
         .state::<crate::domain::prefs::SharedPrefs>()
         .get()
@@ -49,7 +49,7 @@ async fn find_claude_binary(app_handle: &AppHandle) -> Result<String, String> {
 }
 
 /// Read JSONL content from a session file
-pub async fn read_session_jsonl(session_id: &str, project_path: &str) -> Result<String, String> {
+pub async fn read_session_jsonl(session_id: &str, project_path: &str) -> Result<String, AppError> {
     let claude_dir = paths::claude_projects_dir()?;
 
     // Encode project path to match Claude Code's directory naming
@@ -60,15 +60,15 @@ pub async fn read_session_jsonl(session_id: &str, project_path: &str) -> Result<
     );
 
     if !session_file.exists() {
-        return Err(format!(
+        return Err(AppError::NotFound(format!(
             "Session file not found: {}",
             session_file.display()
-        ));
+        )));
     }
 
     match tokio::fs::read_to_string(&session_file).await {
         Ok(content) => Ok(content),
-        Err(e) => Err(format!("Failed to read session file: {}", e)),
+        Err(e) => Err(AppError::io("Failed to read session file", e)),
     }
 }
 
@@ -83,7 +83,7 @@ pub async fn execute_agent(
     on_event: Channel<RunEvent>,
     db: State<'_, Database>,
     registry: State<'_, crate::process::ProcessRegistryState>,
-) -> Result<i64, String> {
+) -> Result<i64, AppError> {
     info!("Executing agent {} with task: {}", agent_id, task);
 
     // Get the agent from database
@@ -223,7 +223,7 @@ async fn spawn_agent_system(
     on_event: Channel<RunEvent>,
     db: State<'_, Database>,
     registry: State<'_, crate::process::ProcessRegistryState>,
-) -> Result<i64, String> {
+) -> Result<i64, AppError> {
     // Build the command
     let mut cmd = create_agent_system_command(&claude_path, args, &project_path);
 
@@ -498,7 +498,7 @@ pub async fn kill_agent_session(
     db: State<'_, Database>,
     registry: State<'_, crate::process::ProcessRegistryState>,
     run_id: i64,
-) -> Result<bool, String> {
+) -> Result<bool, AppError> {
     info!("Attempting to kill agent session {}", run_id);
 
     // Marked cancelled first, so the run's monitor, seeing the output end, doesn't
@@ -536,7 +536,7 @@ pub async fn get_session_output(
     db: State<'_, Database>,
     registry: State<'_, crate::process::ProcessRegistryState>,
     run_id: i64,
-) -> Result<String, String> {
+) -> Result<String, AppError> {
     let run = {
         let conn = db.0.lock().map_err(|e| e.to_string())?;
         saved_agents::get_run(&conn, run_id)?
@@ -560,7 +560,9 @@ pub async fn get_session_output(
     // Check if projects directory exists
     if !projects_dir.exists() {
         log::error!("Projects directory not found at: {:?}", projects_dir);
-        return Err("Projects directory not found".to_string());
+        return Err(AppError::NotFound(
+            "Projects directory not found".to_string(),
+        ));
     }
 
     // Search for the session file in all project directories
@@ -629,7 +631,7 @@ pub async fn export_agent_to_file(
     db: State<'_, Database>,
     id: i64,
     file_path: String,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     // Get the JSON data
     let json_data = {
         let conn = db.0.lock().map_err(|e| e.to_string())?;
@@ -647,7 +649,7 @@ pub async fn export_agent_to_file(
 pub async fn import_agent_from_file(
     db: State<'_, Database>,
     file_path: String,
-) -> Result<Agent, String> {
+) -> Result<Agent, AppError> {
     // Read the file
     let mut json_data =
         std::fs::read_to_string(&file_path).map_err(|e| format!("Failed to read file: {}", e))?;
@@ -661,14 +663,14 @@ pub async fn import_agent_from_file(
 
     // Import the agent
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    saved_agents::import(&conn, json_data)
+    Ok(saved_agents::import(&conn, json_data)?)
 }
 
 /// List all agents
 #[tauri::command]
-pub async fn list_agents(db: State<'_, Database>) -> Result<Vec<Agent>, String> {
+pub async fn list_agents(db: State<'_, Database>) -> Result<Vec<Agent>, AppError> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    saved_agents::list(&conn)
+    Ok(saved_agents::list(&conn)?)
 }
 
 /// Create a new agent
@@ -685,9 +687,9 @@ pub async fn create_agent(
     enable_file_write: Option<bool>,
     enable_network: Option<bool>,
     hooks: Option<String>,
-) -> Result<Agent, String> {
+) -> Result<Agent, AppError> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    saved_agents::create(
+    Ok(saved_agents::create(
         &conn,
         name,
         icon,
@@ -698,7 +700,7 @@ pub async fn create_agent(
         enable_file_write,
         enable_network,
         hooks,
-    )
+    )?)
 }
 
 /// Update an existing agent
@@ -716,9 +718,9 @@ pub async fn update_agent(
     enable_file_write: Option<bool>,
     enable_network: Option<bool>,
     hooks: Option<String>,
-) -> Result<Agent, String> {
+) -> Result<Agent, AppError> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    saved_agents::update(
+    Ok(saved_agents::update(
         &conn,
         id,
         name,
@@ -730,14 +732,14 @@ pub async fn update_agent(
         enable_file_write,
         enable_network,
         hooks,
-    )
+    )?)
 }
 
 /// Delete an agent
 #[tauri::command]
-pub async fn delete_agent(db: State<'_, Database>, id: i64) -> Result<(), String> {
+pub async fn delete_agent(db: State<'_, Database>, id: i64) -> Result<(), AppError> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    saved_agents::delete(&conn, id)
+    Ok(saved_agents::delete(&conn, id)?)
 }
 
 /// List agent runs (optionally filtered by agent_id)
@@ -745,9 +747,9 @@ pub async fn delete_agent(db: State<'_, Database>, id: i64) -> Result<(), String
 pub async fn list_agent_runs(
     db: State<'_, Database>,
     agent_id: Option<i64>,
-) -> Result<Vec<AgentRun>, String> {
+) -> Result<Vec<AgentRun>, AppError> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    saved_agents::list_runs(&conn, agent_id)
+    Ok(saved_agents::list_runs(&conn, agent_id)?)
 }
 
 #[cfg(test)]

@@ -2,9 +2,18 @@ import { describe, expect, it } from "vitest";
 import { toError, withErrors } from "./index";
 
 describe("withErrors", () => {
-  it("turns a backend's string rejection into an Error with that message", async () => {
-    const fns = withErrors({ fail: () => Promise.reject("Project not found") });
-    await expect(fns.fail()).rejects.toEqual(new Error("Project not found"));
+  it("turns a backend's AppError into an Error with its message and kind", async () => {
+    const fns = withErrors({
+      fail: () => Promise.reject({ kind: "notFound", message: "Project not found" }),
+    });
+    const e = await fns.fail().catch((e: unknown) => e);
+    expect(e).toBeInstanceOf(Error);
+    expect(e).toMatchObject({ message: "Project not found", kind: "notFound" });
+  });
+
+  it("still turns anything else into an Error", async () => {
+    const fns = withErrors({ fail: () => Promise.reject("boom") });
+    await expect(fns.fail()).rejects.toEqual(new Error("boom"));
   });
 
   it("passes arguments and results through", async () => {

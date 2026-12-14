@@ -5,6 +5,7 @@
 //! The widget loads the same frontend bundle; `main.tsx` renders the compact
 //! `FloatingWidget` component when the current window's label is "floating".
 
+use crate::error::AppError;
 use tauri::plugin::TauriPlugin;
 use tauri::{App, AppHandle, Manager, Runtime, Url, WebviewUrl, WebviewWindowBuilder};
 
@@ -128,7 +129,7 @@ pub fn toggle_floating_window(app: &AppHandle) {
 }
 
 #[tauri::command]
-pub fn toggle_floating(app: AppHandle) -> Result<(), String> {
+pub fn toggle_floating(app: AppHandle) -> Result<(), AppError> {
     toggle_floating_window(&app);
     Ok(())
 }

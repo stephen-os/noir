@@ -2,12 +2,13 @@
 
 use super::blocking;
 use crate::domain::slash_commands::{self, SlashCommand};
+use crate::error::AppError;
 
 /// The built-in, user and (with `project_path`) project commands.
 #[tauri::command]
 pub async fn slash_commands_list(
     project_path: Option<String>,
-) -> Result<Vec<SlashCommand>, String> {
+) -> Result<Vec<SlashCommand>, AppError> {
     blocking("list commands", move || {
         slash_commands::list(project_path.as_deref())
     })
@@ -26,7 +27,7 @@ pub async fn slash_command_save(
     allowed_tools: Vec<String>,
     project_path: Option<String>,
     previous_id: Option<String>,
-) -> Result<SlashCommand, String> {
+) -> Result<SlashCommand, AppError> {
     blocking("save command", move || {
         slash_commands::save(
             scope,
@@ -47,7 +48,7 @@ pub async fn slash_command_save(
 pub async fn slash_command_delete(
     command_id: String,
     project_path: Option<String>,
-) -> Result<String, String> {
+) -> Result<String, AppError> {
     blocking("delete command", move || {
         slash_commands::delete(command_id, project_path)
     })

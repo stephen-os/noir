@@ -5,6 +5,7 @@
 //! ~/.noir/snips/, and returns the file path. The frontend inserts that path
 //! into the focused agent's terminal (Claude reads local image files).
 
+use crate::error::AppError;
 use std::time::{Duration, Instant};
 
 use crate::infra::paths;
@@ -20,7 +21,7 @@ fn clipboard_sequence() -> u32 {
 }
 
 #[tauri::command]
-pub async fn capture_snip() -> Result<String, String> {
+pub async fn capture_snip() -> Result<String, AppError> {
     use arboard::Clipboard;
 
     // The clipboard as it was before the snip, so we can tell when the new one arrives.
@@ -35,7 +36,7 @@ pub async fn capture_snip() -> Result<String, String> {
     let deadline = Instant::now() + Duration::from_secs(45);
     loop {
         if Instant::now() > deadline {
-            return Err("Snip cancelled or timed out".to_string());
+            return Err("Snip cancelled or timed out".into());
         }
         tokio::time::sleep(Duration::from_millis(400)).await;
         if clipboard_sequence() == baseline {

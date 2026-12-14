@@ -1,5 +1,4 @@
 use crate::infra::process;
-use anyhow::Result;
 use log::{debug, error, info, warn};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;

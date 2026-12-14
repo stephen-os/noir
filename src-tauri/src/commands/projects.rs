@@ -3,24 +3,25 @@
 
 use super::blocking;
 use crate::domain::projects::{self, Project, Session};
+use crate::error::AppError;
 use crate::infra::paths;
 
 /// Gets the user's home directory path
 #[tauri::command]
-pub async fn get_home_directory() -> Result<String, String> {
+pub async fn get_home_directory() -> Result<String, AppError> {
     Ok(paths::home()?.to_string_lossy().into_owned())
 }
 
 /// Lists all projects in the ~/.claude/projects directory
 #[tauri::command]
-pub async fn projects_list() -> Result<Vec<Project>, String> {
+pub async fn projects_list() -> Result<Vec<Project>, AppError> {
     blocking("list projects", projects::list).await
 }
 
 /// Returns the subset of `paths` that are existing directories, so the UI can
 /// drop workspaces whose folder was deleted or moved.
 #[tauri::command]
-pub async fn folders_existing(paths: Vec<String>) -> Result<Vec<String>, String> {
+pub async fn folders_existing(paths: Vec<String>) -> Result<Vec<String>, AppError> {
     // A missing network drive can stall `is_dir`.
     blocking("check paths", move || Ok(projects::existing_dirs(paths))).await
 }
@@ -28,7 +29,7 @@ pub async fn folders_existing(paths: Vec<String>) -> Result<Vec<String>, String>
 /// Deletes a project's entire history — the ~/.claude/projects/<id> directory
 /// and all its session transcripts. Irreversible.
 #[tauri::command]
-pub async fn projects_delete(project_id: String) -> Result<(), String> {
+pub async fn projects_delete(project_id: String) -> Result<(), AppError> {
     blocking("delete project", move || {
         projects::delete_project(project_id)
     })
@@ -37,7 +38,7 @@ pub async fn projects_delete(project_id: String) -> Result<(), String> {
 
 /// Gets sessions for a specific project
 #[tauri::command]
-pub async fn sessions_list(project_id: String) -> Result<Vec<Session>, String> {
+pub async fn sessions_list(project_id: String) -> Result<Vec<Session>, AppError> {
     blocking("get project sessions", move || {
         projects::sessions(project_id)
     })
@@ -47,7 +48,7 @@ pub async fn sessions_list(project_id: String) -> Result<Vec<Session>, String> {
 /// Deletes a single session: its <id>.jsonl transcript and, best-effort, the
 /// matching ~/.claude/todos/<id>.json. Irreversible.
 #[tauri::command]
-pub async fn sessions_delete(project_id: String, session_id: String) -> Result<(), String> {
+pub async fn sessions_delete(project_id: String, session_id: String) -> Result<(), AppError> {
     blocking("delete session", move || {
         projects::delete_session(project_id, session_id)
     })
@@ -60,7 +61,7 @@ pub async fn sessions_rename(
     project_id: String,
     session_id: String,
     title: String,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     blocking("rename session", move || {
         projects::rename_session(project_id, session_id, title)
     })
@@ -72,7 +73,7 @@ pub async fn sessions_rename(
 pub async fn sessions_history(
     session_id: String,
     project_id: String,
-) -> Result<Vec<serde_json::Value>, String> {
+) -> Result<Vec<serde_json::Value>, AppError> {
     blocking("load session history", move || {
         projects::session_history(session_id, project_id)
     })

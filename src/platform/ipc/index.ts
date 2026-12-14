@@ -1,10 +1,19 @@
-import { commands } from "./bindings";
+import { commands, type AppError } from "./bindings";
 
 export type * from "./bindings";
 
-/** A backend failure as an `Error`: commands reject with the backend's message as a plain string. */
-export function toError(e: unknown): Error {
-  return e instanceof Error ? e : new Error(String(e));
+/** A failed command: the backend's `AppError` message, with its `kind` kept. */
+export type BackendError = Error & { kind?: AppError["kind"] };
+
+function isAppError(e: unknown): e is AppError {
+  return typeof e === "object" && e !== null && "kind" in e && "message" in e;
+}
+
+/** A backend failure as an `Error`: commands reject with an `AppError` (`{ kind, message }`). */
+export function toError(e: unknown): BackendError {
+  if (e instanceof Error) return e;
+  if (isAppError(e)) return Object.assign(new Error(e.message), { kind: e.kind });
+  return new Error(String(e));
 }
 
 type AsyncFns = Record<string, (...args: never[]) => Promise<unknown>>;

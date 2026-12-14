@@ -5,6 +5,7 @@
 //! over the Channel passed to `terminal_create`. The frontend writes keystrokes back
 //! via `terminal_write`. Everything is local to this machine.
 
+use crate::error::AppError;
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -55,7 +56,7 @@ pub fn terminal_create(
     cols: Option<u16>,
     rows: Option<u16>,
     on_event: Channel<TerminalEvent>,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     let pty_system = native_pty_system();
     let size = PtySize {
         rows: rows.unwrap_or(24),
@@ -177,7 +178,7 @@ pub fn terminal_write(
     registry: State<'_, TerminalRegistry>,
     id: String,
     data: String,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     let mut sessions = registry.sessions.lock().map_err(|e| e.to_string())?;
     if let Some(session) = sessions.get_mut(&id) {
         session
@@ -196,7 +197,7 @@ pub fn terminal_resize(
     id: String,
     rows: u16,
     cols: u16,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     let sessions = registry.sessions.lock().map_err(|e| e.to_string())?;
     if let Some(session) = sessions.get(&id) {
         session
@@ -214,7 +215,7 @@ pub fn terminal_resize(
 
 /// Kill a terminal and remove it from the registry.
 #[tauri::command]
-pub fn terminal_close(registry: State<'_, TerminalRegistry>, id: String) -> Result<(), String> {
+pub fn terminal_close(registry: State<'_, TerminalRegistry>, id: String) -> Result<(), AppError> {
     let mut sessions = registry.sessions.lock().map_err(|e| e.to_string())?;
     if let Some(mut session) = sessions.remove(&id) {
         let _ = session.killer.kill();

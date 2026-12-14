@@ -3,6 +3,7 @@
 //! synchronously, so changes made in quick succession (typing a colour) are
 //! saved in order.
 
+use crate::error::AppError;
 use tauri::{AppHandle, State};
 use tauri_specta::Event;
 
@@ -13,7 +14,7 @@ use crate::events::AppearanceChanged;
 
 /// The theme, custom colours and startup intro.
 #[tauri::command]
-pub fn appearance_get(prefs: State<'_, SharedPrefs>) -> Result<Appearance, String> {
+pub fn appearance_get(prefs: State<'_, SharedPrefs>) -> Result<Appearance, AppError> {
     Ok(prefs.get().appearance)
 }
 
@@ -23,7 +24,7 @@ pub fn appearance_set(
     app: AppHandle,
     prefs: State<'_, SharedPrefs>,
     appearance: Appearance,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     prefs.update(|p| p.appearance = appearance.clone())?;
     let _ = AppearanceChanged(appearance).emit(&app);
     Ok(())
@@ -31,13 +32,13 @@ pub fn appearance_set(
 
 /// When noir gets your attention: notifications, the tray badge, the card highlight.
 #[tauri::command]
-pub fn notifications_get(prefs: State<'_, SharedPrefs>) -> Result<NotificationPrefs, String> {
+pub fn notifications_get(prefs: State<'_, SharedPrefs>) -> Result<NotificationPrefs, AppError> {
     Ok(prefs.get().notifications)
 }
 
 /// The names new agent cards get; empty means the built-in names.
 #[tauri::command]
-pub fn agent_names_get(prefs: State<'_, SharedPrefs>) -> Result<Vec<String>, String> {
+pub fn agent_names_get(prefs: State<'_, SharedPrefs>) -> Result<Vec<String>, AppError> {
     Ok(prefs.get().agent_names)
 }
 
@@ -46,7 +47,7 @@ pub fn agent_names_get(prefs: State<'_, SharedPrefs>) -> Result<Vec<String>, Str
 pub fn agent_names_set(
     prefs: State<'_, SharedPrefs>,
     names: Vec<String>,
-) -> Result<Vec<String>, String> {
+) -> Result<Vec<String>, AppError> {
     Ok(prefs
         .update(|p| p.agent_names = clean_agent_names(names))?
         .agent_names)
@@ -60,7 +61,7 @@ pub fn notifications_set(
     prefs: State<'_, SharedPrefs>,
     status: State<'_, StatusState>,
     notifications: NotificationPrefs,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     prefs.update(|p| p.notifications = notifications)?;
     refresh_tray(&app, &status);
     Ok(())

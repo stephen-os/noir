@@ -1,6 +1,7 @@
 //! Commands for the Storage view: noir's own database. The SQL lives in
 //! `domain::storage`.
 
+use crate::error::AppError;
 use std::collections::HashMap;
 
 use serde_json::Value as JsonValue;
@@ -11,9 +12,9 @@ use crate::infra::db::{self, Database};
 
 /// List all tables in the database
 #[tauri::command]
-pub async fn storage_list_tables(db: State<'_, Database>) -> Result<Vec<TableInfo>, String> {
+pub async fn storage_list_tables(db: State<'_, Database>) -> Result<Vec<TableInfo>, AppError> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    storage::list_tables(&conn)
+    Ok(storage::list_tables(&conn)?)
 }
 
 /// Read table data with pagination
@@ -25,9 +26,15 @@ pub async fn storage_read_table(
     page: i64,
     pageSize: i64,
     searchQuery: Option<String>,
-) -> Result<TableData, String> {
+) -> Result<TableData, AppError> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    storage::read_table(&conn, &tableName, page, pageSize, searchQuery.as_deref())
+    Ok(storage::read_table(
+        &conn,
+        &tableName,
+        page,
+        pageSize,
+        searchQuery.as_deref(),
+    )?)
 }
 
 /// Update a row in a table
@@ -38,9 +45,14 @@ pub async fn storage_update_row(
     tableName: String,
     primaryKeyValues: HashMap<String, JsonValue>,
     updates: HashMap<String, JsonValue>,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    storage::update_row(&conn, &tableName, &primaryKeyValues, &updates)
+    Ok(storage::update_row(
+        &conn,
+        &tableName,
+        &primaryKeyValues,
+        &updates,
+    )?)
 }
 
 /// Delete a row from a table
@@ -50,9 +62,9 @@ pub async fn storage_delete_row(
     db: State<'_, Database>,
     tableName: String,
     primaryKeyValues: HashMap<String, JsonValue>,
-) -> Result<(), String> {
+) -> Result<(), AppError> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    storage::delete_row(&conn, &tableName, &primaryKeyValues)
+    Ok(storage::delete_row(&conn, &tableName, &primaryKeyValues)?)
 }
 
 /// Insert a new row into a table
@@ -62,9 +74,9 @@ pub async fn storage_insert_row(
     db: State<'_, Database>,
     tableName: String,
     values: HashMap<String, JsonValue>,
-) -> Result<i64, String> {
+) -> Result<i64, AppError> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    storage::insert_row(&conn, &tableName, &values)
+    Ok(storage::insert_row(&conn, &tableName, &values)?)
 }
 
 /// Execute a raw SQL query
@@ -72,14 +84,14 @@ pub async fn storage_insert_row(
 pub async fn storage_execute_sql(
     db: State<'_, Database>,
     query: String,
-) -> Result<QueryResult, String> {
+) -> Result<QueryResult, AppError> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    storage::execute_sql(&conn, &query)
+    Ok(storage::execute_sql(&conn, &query)?)
 }
 
 /// Reset the entire database (with confirmation)
 #[tauri::command]
-pub async fn storage_reset_database(app: AppHandle) -> Result<(), String> {
+pub async fn storage_reset_database(app: AppHandle) -> Result<(), AppError> {
     let db_state = app.state::<Database>();
     {
         let conn = db_state.0.lock().map_err(|e| e.to_string())?;

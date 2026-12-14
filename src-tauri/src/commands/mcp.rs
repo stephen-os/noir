@@ -2,6 +2,7 @@
 //! every change runs `claude mcp` in the selected project's folder, so local and
 //! project scopes land in the right place.
 
+use crate::error::AppError;
 use log::info;
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -28,7 +29,7 @@ pub struct ImportResult {
 
 /// The `claude` executable noir uses (the one picked in Preferences, or found).
 /// Finding it can run `where` and `claude --version`, so it runs off the async runtime.
-async fn claude_path(app: &AppHandle) -> Result<String, String> {
+async fn claude_path(app: &AppHandle) -> Result<String, AppError> {
     let stored = app
         .state::<crate::domain::prefs::SharedPrefs>()
         .get()
@@ -71,7 +72,7 @@ fn folder_for(scope: &str, project_path: Option<String>) -> Result<Option<String
 
 /// The servers Claude Code uses in `project_path` (or your user servers alone).
 #[tauri::command]
-pub async fn mcp_list(project_path: Option<String>) -> Result<Vec<McpServer>, String> {
+pub async fn mcp_list(project_path: Option<String>) -> Result<Vec<McpServer>, AppError> {
     blocking("list MCP servers", move || {
         mcp::list(project_path.as_deref())
     })
@@ -84,7 +85,7 @@ pub async fn mcp_add(
     app: AppHandle,
     server: NewServer,
     project_path: Option<String>,
-) -> Result<String, String> {
+) -> Result<String, AppError> {
     let claude = claude_path(&app).await?;
     let cwd = folder_for(&server.scope, project_path)?;
     let args = mcp::add_args(&server)?;
@@ -102,7 +103,7 @@ pub async fn mcp_add_json(
     json_config: String,
     scope: String,
     project_path: Option<String>,
-) -> Result<String, String> {
+) -> Result<String, AppError> {
     let claude = claude_path(&app).await?;
     let cwd = folder_for(&scope, project_path)?;
     let args = vec!["add-json".into(), name, json_config, "-s".into(), scope];
@@ -119,7 +120,7 @@ pub async fn mcp_remove(
     name: String,
     scope: String,
     project_path: Option<String>,
-) -> Result<String, String> {
+) -> Result<String, AppError> {
     let claude = claude_path(&app).await?;
     let cwd = folder_for(&scope, project_path)?;
     let args = vec!["remove".into(), name, "-s".into(), scope];
@@ -135,7 +136,7 @@ pub async fn mcp_add_from_claude_desktop(
     app: AppHandle,
     scope: String,
     project_path: Option<String>,
-) -> Result<ImportResult, String> {
+) -> Result<ImportResult, AppError> {
     let claude = claude_path(&app).await?;
     let cwd = folder_for(&scope, project_path)?;
     blocking("import from Claude Desktop", move || {
@@ -183,7 +184,7 @@ pub async fn mcp_test_connection(
     app: AppHandle,
     name: String,
     project_path: Option<String>,
-) -> Result<String, String> {
+) -> Result<String, AppError> {
     let claude = claude_path(&app).await?;
     let args = vec!["get".into(), name];
     blocking("test MCP server", move || {

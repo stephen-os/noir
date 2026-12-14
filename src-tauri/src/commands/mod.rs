@@ -16,12 +16,15 @@ pub mod storage;
 pub mod terminal;
 pub mod usage;
 
+use crate::error::AppError;
+
 /// Runs blocking file or process work off the async runtime.
 pub(crate) async fn blocking<T: Send + 'static>(
     doing: &str,
     work: impl FnOnce() -> Result<T, String> + Send + 'static,
-) -> Result<T, String> {
+) -> Result<T, AppError> {
     tokio::task::spawn_blocking(work)
         .await
-        .map_err(|e| format!("Failed to {doing}: {e}"))?
+        .map_err(|e| AppError::Failed(format!("Failed to {doing}: {e}")))?
+        .map_err(AppError::from)
 }
