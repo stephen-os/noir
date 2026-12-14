@@ -149,6 +149,9 @@ mod tests {
         assert!(!external("http://127.0.0.1:1430/index.html"));
         assert!(!external("about:blank"));
         // A release build has no dev server.
-        assert!(is_external(&Url::parse("http://127.0.0.1:1430/").unwrap(), None));
+        assert!(is_external(
+            &Url::parse("http://127.0.0.1:1430/").unwrap(),
+            None
+        ));
     }
 }
