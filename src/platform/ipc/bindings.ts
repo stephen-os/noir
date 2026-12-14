@@ -47,8 +47,6 @@ export const commands = {
 	sessionsHistory: (sessionId: string, projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<Value[]>("sessions_history", { sessionId, projectId }, options),
 	/** Lists files and directories in a given path */
 	listDirectoryContents: (directoryPath: string, options?: InvokeOptions) => __TAURI_INVOKE<FileEntry[]>("list_directory_contents", { directoryPath }, options),
-	/** Search for files and directories matching a pattern */
-	searchFiles: (basePath: string, query: string, options?: InvokeOptions) => __TAURI_INVOKE<FileEntry[]>("search_files", { basePath, query }, options),
 	/** Gets hooks configuration from settings at specified scope */
 	getHooksConfig: (scope: string, projectPath: string | null, options?: InvokeOptions) => __TAURI_INVOKE<Value>("get_hooks_config", { scope, projectPath }, options),
 	/** Updates hooks configuration in settings at specified scope */

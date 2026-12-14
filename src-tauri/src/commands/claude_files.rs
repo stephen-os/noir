@@ -1,4 +1,4 @@
-//! Commands for files under `~/.claude` (the Files view) and file search.
+//! Commands for files under `~/.claude` (the Files view).
 
 use super::blocking;
 use crate::domain::claude_files::{self, FileEntry};
@@ -27,15 +27,6 @@ pub async fn files_write(path: String, content: String) -> Result<(), String> {
 pub async fn list_directory_contents(directory_path: String) -> Result<Vec<FileEntry>, String> {
     blocking("list folder", move || {
         claude_files::list_directory(directory_path)
-    })
-    .await
-}
-
-/// Search for files and directories matching a pattern
-#[tauri::command]
-pub async fn search_files(base_path: String, query: String) -> Result<Vec<FileEntry>, String> {
-    blocking("search files", move || {
-        claude_files::search(base_path, query)
     })
     .await
 }

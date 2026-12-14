@@ -10,11 +10,3 @@ their runs (`%APPDATA%\com.noir.app\agents.db`).
 - `run/`: `useAgentRun` (starts a run with a Channel for its output), `RunView`,
   `RunViewer` (a past or still running run, read from its transcript).
 - `components/`: the library, editor, icon picker and runs list.
-
-## unwired/
-
-Parked, not wired into any view (architecture P1). It's an interactive prompt input for a
-headless session: `FloatingPromptInput` with its `FilePicker`, `SlashCommandPicker`,
-`ImagePreview`, `TokenCounter`, `WebviewPreview` and `PreviewPromptDialog`. Saved-agent runs
-are one-shot (`claude -p`), so nothing uses it. It would only be useful if runs ever become
-interactive sessions. ESLint treats it like the legacy folders (warnings only).

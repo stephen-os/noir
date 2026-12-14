@@ -16,9 +16,7 @@ use commands::agents::{
 use commands::claude_binary::{
     get_claude_binary_path, list_claude_installations, set_claude_binary_path,
 };
-use commands::claude_files::{
-    files_read, files_root, files_write, list_directory_contents, search_files,
-};
+use commands::claude_files::{files_read, files_root, files_write, list_directory_contents};
 use commands::claude_settings::{get_claude_settings, save_claude_settings};
 use commands::hooks::{
     get_hooks_config, status_hooks_install, status_hooks_installed, status_hooks_uninstall,
@@ -91,7 +89,6 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             files_write,
             sessions_history,
             list_directory_contents,
-            search_files,
             get_hooks_config,
             update_hooks_config,
             // Agent Management

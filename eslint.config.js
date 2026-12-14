@@ -5,11 +5,7 @@ import tseslint from "typescript-eslint";
 import reactHooks from "eslint-plugin-react-hooks";
 
 // Rules from docs/architecture.md: §5.1 dependency direction, D3 state rules,
-// D5 one door to the backend, D8 semantic colours. They're errors everywhere
-// except parked code, which only gets warnings.
-
-// Kept for later but not wired into any view (P1). See each feature's README.
-const PARKED = ["src/features/*/unwired/**"];
+// D5 one door to the backend, D8 semantic colours. They're errors everywhere.
 
 // Tailwind palette colours (incl. bg-white/5) and raw hex: use semantic theme tokens.
 const PALETTE =
@@ -62,19 +58,6 @@ const NEW_LAYERS = [
   "src/shared/**",
   "src/platform/**",
 ];
-
-/** Every rule in `configs`, downgraded to "warn" (rules that are off stay off). */
-function asWarnings(configs) {
-  const rules = Object.assign({}, ...configs.map((c) => c.rules ?? {}));
-  const isOff = (v) => v === "off" || v === 0;
-  return Object.fromEntries(
-    Object.entries(rules).map(([name, v]) => {
-      const level = Array.isArray(v) ? v[0] : v;
-      if (isOff(level)) return [name, v];
-      return [name, Array.isArray(v) ? ["warn", ...v.slice(1)] : "warn"];
-    }),
-  );
-}
 
 const baseConfigs = [
   js.configs.recommended,
@@ -185,10 +168,5 @@ export default defineConfig(
       ],
       [],
     ),
-  },
-  // Parked code isn't held to the layer rules; it's wired properly when it's revived.
-  {
-    files: PARKED,
-    rules: { ...asWarnings([...baseConfigs, projectRules]), "no-restricted-imports": "off" },
   },
 );

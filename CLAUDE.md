@@ -38,7 +38,7 @@ cd src-tauri; cargo test   # Rust unit tests only
 
 - After changing UI code, re-run `npm run build`. The Rust side rebuilds on `tauri dev`.
 - Code goes in `src/app`, `src/views`, `src/features`, `src/shared` or `src/platform`; ESLint enforces the
-  architecture rules as errors (`docs/architecture.md`). Parked code in a feature's `unwired/` folder only warns.
+  architecture rules as errors (`docs/architecture.md`). Code nothing uses is deleted, not parked.
 - Manual checks in the VM: `docs/smoke-checklist.md`.
 - Version bump: `scripts/bump-version.sh <version>` (bash). Version lives in `package.json`, `src-tauri/tauri.conf.json`, and `Cargo.toml`.
 
@@ -56,8 +56,7 @@ composition of features, and nothing of opcode's old `components/` / `lib/api.ts
 - `views/<view>/`: one short file per view that wires stores and actions into its components. Code is keep-alive, so
   `AgentGrid` stays mounted and agents keep running while you navigate.
 - `features/<domain>/`: a domain's state, queries and logic. Import a feature only through its `index.ts`; features
-  don't import each other, the views wire them together. Code kept for later but not wired in sits in a feature's
-  `unwired/` folder, described in its README.
+  don't import each other, the views wire them together.
 - `shared/`: `ui/` (shadcn primitives), `components/` (app patterns: `ViewLayout`, `StatusDot`, `ErrorState`, …),
   `transcript/` (the one renderer for Claude transcripts, one file per tool widget), `navigation.ts`
   (`useNav`, `go(view)`), `theme/`, `lib/`, `hooks/`.

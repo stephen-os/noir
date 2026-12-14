@@ -1,4 +1,4 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignore": ["src/features/*/unwired/**", "src/platform/ipc/bindings.ts"]
+  "ignore": ["src/platform/ipc/bindings.ts"]
 }
