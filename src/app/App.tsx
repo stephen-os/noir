@@ -6,6 +6,7 @@ import {
   useAppearance,
   useApplyAppearance,
 } from "@/features/app-settings";
+import { checkForUpdate } from "@/platform/updater";
 import { logError } from "@/shared/lib/logError";
 import { ThemeModeProvider } from "@/shared/theme";
 import { queryClient } from "./queryClient";
@@ -21,6 +22,9 @@ export function App() {
   useEffect(() => startSubscriptions("main"), []);
   useEffect(() => {
     migrateLegacyNotificationPrefs(queryClient).catch(logError("migrate notification prefs"));
+  }, []);
+  useEffect(() => {
+    checkForUpdate().catch(logError("check for update"));
   }, []);
 
   // New agent cards take their names from Preferences.
