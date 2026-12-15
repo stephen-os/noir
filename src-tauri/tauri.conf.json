@@ -68,7 +68,7 @@
     ],
     "resources": [],
     "externalBin": [],
-    "copyright": "© 2025 Asterisk. All rights reserved.",
+    "copyright": "© 2025 Asterisk; © 2026 Stephen Watson. Licensed under AGPL-3.0.",
     "category": "DeveloperTool",
     "shortDescription": "GUI app and Toolkit for Claude Code",
     "longDescription": "Noir is a Windows dashboard for running and watching multiple Claude Code agents at once.",
