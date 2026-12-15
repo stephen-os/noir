@@ -476,6 +476,18 @@ The Task, Edit, MultiEdit, MCP, TodoWrite and Write widgets hide their tool's re
 call themselves. So a failed Edit or Write looks as if it worked. Show the result when it's an error (found
 during #18.2).
 
+### 21. Automatic updates — ✅ done
+noir self-updates from its GitHub releases, no server beyond GitHub needed. `tauri-plugin-updater` checks
+`releases/latest/download/latest.json` on startup; when a newer signed version exists, noir **asks** before
+installing — a silent install-and-relaunch would kill every running agent PTY, so the user picks the moment.
+Updates are verified against an embedded minisign public key (private key only in GitHub Actions secrets).
+`.github/workflows/release.yml` builds + signs the installer on each `v*` tag and publishes the release plus
+`latest.json` via `tauri-apps/tauri-action`. (commit `7ca71ed`)
+- Releases are now driven by **pushing a `v*` tag** (CI builds/signs/publishes); the manual `gh release` +
+  local build is superseded.
+- The installer is still unsigned for SmartScreen — Authenticode is a separate paid step (see §3 code-signing,
+  won't-do).
+
 ---
 
 ## Known rough edges (reference)

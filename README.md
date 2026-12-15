@@ -61,6 +61,12 @@ src-tauri/target/release/bundle/nsis/Noir_<version>_x64-setup.exe
 Run it and follow the prompts. The build is unsigned, so Windows SmartScreen will warn on
 first launch — choose **More info → Run anyway**.
 
+## Updates
+
+noir updates itself from its GitHub releases. On launch it checks for a newer version and, if
+one is available, asks before installing — it won't interrupt running agents without your say.
+Nothing to configure.
+
 ## Build from source
 
 ```bash
