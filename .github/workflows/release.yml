@@ -15,9 +15,12 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          fetch-tags: true
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: "lts/*"
 
@@ -29,6 +32,22 @@ jobs:
 
       - run: npm ci
 
+      # The annotated tag's message becomes the release body and the updater's
+      # `notes` in latest.json, so the in-app update prompt can show real notes.
+      - name: Release notes from tag message
+        id: notes
+        shell: bash
+        run: |
+          notes="$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME")"
+          if [ -z "$(printf '%s' "$notes" | tr -d '[:space:]')" ]; then
+            notes="Release $GITHUB_REF_NAME"
+          fi
+          {
+            echo "body<<__NOIR_EOF__"
+            echo "$notes"
+            echo "__NOIR_EOF__"
+          } >> "$GITHUB_OUTPUT"
+
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -37,6 +56,7 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: "noir ${{ github.ref_name }}"
+          releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true
