@@ -1,4 +1,4 @@
-# Survey: backend and IPC boundary (snapshot at commit 1042c9f)
+# Survey: backend and IPC boundary (snapshot at commit 23dfd25)
 # noir backend and boundary inventory (read-only; no repo files changed)
 
 Method: every claim below was grepped. The frontend "live vs dead" split uses an import-graph walk from `src/main.tsx`, which covers static and `React.lazy` imports. It reaches 82 of 122 TS files. A file the walk can't reach is marked "unreachable". The cross-check scripts are in the scratchpad: `C:\Users\NoirDev\AppData\Local\Temp\claude\9e1a54d1db1c74d2\d79d7ca1-a37c-4dde-9c61-f3980bf03085\scratchpad\xref.js`, `...\reach.js`, `...\args.js`.

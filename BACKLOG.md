@@ -7,7 +7,7 @@ Running list of planned work. Not in priority order within sections.
 ---
 
 ## 1. New logo / brand art — ✅ done
-Stephen supplied the noir detective-badge artwork; applied as the brand mark, favicon, and full icon set. Background made transparent (circular mask via `sharp`, regenerated icons with `tauri icon`). (commit `019a219`) Original generation tooling notes kept below for reference.
+Stephen supplied the noir detective-badge artwork; applied as the brand mark, favicon, and full icon set. Background made transparent (circular mask via `sharp`, regenerated icons with `tauri icon`). (commit `e877ae1`) Original generation tooling notes kept below for reference.
 
 Tooling: **`ink`** (`~/.local/bin/ink`, v0.4.0) → local ComfyUI (`127.0.0.1:8188`, SDXL).
 - Start server first: `ink comfy start` (`ink doctor` to verify); generate with `ink image "<prompt>"`.
@@ -31,35 +31,35 @@ Prioritized; details in chat. Top of list:
   - ⚠ Correction (2026-12-09): the runner's Execute button can never be enabled, because no project path is ever set (A7 in `docs/architecture.md`).
 - ✗ **Checkpoints / timeline + diff** — WON'T DO (Stephen's call). opcode recorded these via its managed-session streaming (`track_session_messages`); noir's raw-PTY model has no stream to checkpoint. And Claude Code now has native checkpoint/rewind (double-Esc / `/rewind`) that restores conversation *and* file edits, so reimplementing it in noir would be redundant. Dropped.
 - ✅/n/a: "back-less views need back/title headers" — obsoleted by the IA redesign. The top icon-nav is always visible and highlights the active destination, so it IS the exit mechanism; the inherited views keep their own headers/back buttons. No change needed.
-- ✅ **Theming-consistency pass** — noir's own components (shell, titlebar, agent grid, workspace + file panels, thread view) hardcoded near-black hex that ignored the theme; now mapped to the semantic tokens (`bg-background`/`bg-card`) the inherited views use, so the whole app follows the dark/gray/light theme setting. (commit `4800f0b`) The inherited views keep opcode's theme tokens — which Stephen likes — so they're consistent by construction now.
-- ✅ Cleanup: pruned `AppContent` (folded away), `CustomTitlebar`, `TerminalsView`, `AgentsMode`, `FilesEditorView`, `MarkdownEditor`, plus dead variants `App.cleaned` / `ClaudeCodeSession.refactored` and the now-orphaned `TabContent`/`TabManager`. (commit `e407cea`)
+- ✅ **Theming-consistency pass** — noir's own components (shell, titlebar, agent grid, workspace + file panels, thread view) hardcoded near-black hex that ignored the theme; now mapped to the semantic tokens (`bg-background`/`bg-card`) the inherited views use, so the whole app follows the dark/gray/light theme setting. (commit `fd12f9a`) The inherited views keep opcode's theme tokens — which Stephen likes — so they're consistent by construction now.
+- ✅ Cleanup: pruned `AppContent` (folded away), `CustomTitlebar`, `TerminalsView`, `AgentsMode`, `FilesEditorView`, `MarkdownEditor`, plus dead variants `App.cleaned` / `ClaudeCodeSession.refactored` and the now-orphaned `TabContent`/`TabManager`. (commit `5e3f544`)
 
 ### B. Make persistence real — resume conversations — ✅ done
-The hook watcher now links each card to its latest Claude `session_id` (both ride the same hook event) and emits `agent:session`; `AgentGrid` records it and rewrites that card's relaunch command to `claude --resume <id>`, persisted in `noir:agents`. On restart the card reopens where it left off. (commit `db6b1c5`) — requires live-detection hooks installed.
+The hook watcher now links each card to its latest Claude `session_id` (both ride the same hook event) and emits `agent:session`; `AgentGrid` records it and rewrites that card's relaunch command to `claude --resume <id>`, persisted in `noir:agents`. On restart the card reopens where it left off. (commit `b95995b`) — requires live-detection hooks installed.
 
 ### C. Jump-to-agent — ✅ done (Dashboard)
-Dashboard rows are clickable → switch to Code + `noir:focus-agent {sessionId}`; `AgentGrid` resolves it (by session id or agent id) and focuses + maximizes the card. (commit `db6b1c5`) Tray-click jump to a specific needs-you agent is not wired (tray left-click just restores the window) — a smaller follow-up.
+Dashboard rows are clickable → switch to Code + `noir:focus-agent {sessionId}`; `AgentGrid` resolves it (by session id or agent id) and focuses + maximizes the card. (commit `b95995b`) Tray-click jump to a specific needs-you agent is not wired (tray left-click just restores the window) — a smaller follow-up.
 
 ### D. Threads → active work — ✅ done
-Thread view has a "Resume in a card" button that opens a new agent running `claude --resume <session>` in that project. (commit `db6b1c5`)
+Thread view has a "Resume in a card" button that opens a new agent running `claude --resume <session>` in that project. (commit `b95995b`)
 
 ### E. Finish notifications + real tray — ✅ done
-- ✅ Optional "notify when finished" desktop notification on Stop/SubagentStop (`notify_on_finish` pref + Dashboard toggle). (commit `db6b1c5`)
-- ✅ Tray left-click restores the main window. (commit `db6b1c5`)
-- ✅ **Real painted tray-icon badge** — an amber dot is composited onto the tray icon (via the `image` crate) while agents need you, cleared when none do. (commit `4ecde8b`)
-- ✅ **Minimize-to-tray** — the custom titlebar's minimize button now hides to tray (restore via tray left-click or the Show menu item). Clean, no OS-minimize hook needed. Close-to-tray still works too. (commit `4ecde8b`)
-- ✅ **Tray → jump to a waiting agent** — a "Go to a waiting agent" tray item shows the window and focuses the first needs-you card. (commit `4ecde8b`)
+- ✅ Optional "notify when finished" desktop notification on Stop/SubagentStop (`notify_on_finish` pref + Dashboard toggle). (commit `b95995b`)
+- ✅ Tray left-click restores the main window. (commit `b95995b`)
+- ✅ **Real painted tray-icon badge** — an amber dot is composited onto the tray icon (via the `image` crate) while agents need you, cleared when none do. (commit `38aa9d8`)
+- ✅ **Minimize-to-tray** — the custom titlebar's minimize button now hides to tray (restore via tray left-click or the Show menu item). Clean, no OS-minimize hook needed. Close-to-tray still works too. (commit `38aa9d8`)
+- ✅ **Tray → jump to a waiting agent** — a "Go to a waiting agent" tray item shows the window and focuses the first needs-you card. (commit `38aa9d8`)
 
 ### F. Remove dead code — ✅ done
-Pruned the dead components (see A). Lazy-loaded the non-default destinations (`React.lazy` + `Suspense`), splitting `editor-vendor` (1.7 MB), `syntax-vendor` (636 KB) and CodeMirror out of the initial bundle: main chunk ~1,524 KB → ~544 KB. (commits `e407cea`, `76858d1`)
-- ⚠ Correction (2026-12-09): the built `index.html` still preloaded `editor-vendor` and `syntax-vendor` at startup because of `manualChunks` (A22). ✅ Fixed 2026-12-10 (`3a5ca04`).
+Pruned the dead components (see A). Lazy-loaded the non-default destinations (`React.lazy` + `Suspense`), splitting `editor-vendor` (1.7 MB), `syntax-vendor` (636 KB) and CodeMirror out of the initial bundle: main chunk ~1,524 KB → ~544 KB. (commits `5e3f544`, `c9a8dbf`)
+- ⚠ Correction (2026-12-09): the built `index.html` still preloaded `editor-vendor` and `syntax-vendor` at startup because of `manualChunks` (A22). ✅ Fixed 2026-12-10 (`dd7a08a`).
 
 ### G. Type safety / build — ✅ done
-`npx tsc --noEmit` is clean. Fixed the real errors (unused `AppContent`, write-only `currentScreen`). (commit `e407cea`)
+`npx tsc --noEmit` is clean. Fixed the real errors (unused `AppContent`, write-only `currentScreen`). (commit `5e3f544`)
 
 ### H. Smaller
 - ✅ Replace-with-local agent import — already wired in CCAgents (`importAgentFromFile`, the Import menu item).
-- ✅ Surface swallowed `invoke` errors — added a `logError` helper + a global unhandledrejection/error listener; routed the meaningful silent catches through it (left best-effort/high-frequency ones quiet). (commit `87881cb`)
+- ✅ Surface swallowed `invoke` errors — added a `logError` helper + a global unhandledrejection/error listener; routed the meaningful silent catches through it (left best-effort/high-frequency ones quiet). (commit `4836012`)
 - ✗ Code-signing to kill the SmartScreen "unknown publisher" warning — WON'T DO (Stephen's call). Private tool he installs himself; "Run anyway" once is fine. Revisit only if noir is ever distributed widely (Azure Trusted Signing or an OV/EV cert then).
 - ✗ Non-Windows support — WON'T DO (Stephen doesn't need it). PowerShell shell + hook helper are Windows-only by design.
 
@@ -70,9 +70,9 @@ Pruned the dead components (see A). Lazy-loaded the non-default destinations (`R
 ### 4. Workspaces should be a live view of available projects — ✅ done
 ✅ The Workspaces rail re-reads projects every 5s and on window focus (paused while hidden) and drops rows whose
 folder no longer exists, for both `~/.claude` projects and picked folders. Nothing is deleted: history, pins and
-`noir:extraWorkspaces` are kept, and a restored folder reappears. (commit `d68d6d5`)
+`noir:extraWorkspaces` are kept, and a restored folder reappears. (commit `83c80ac`)
 ✅ The **Workspaces tab** keeps those rows (it's where orphaned history gets cleaned up) but marks them "folder
-missing" and disables Open; Delete history still works. Rail and tab share `useLiveProjects`. (commit `c74d9a3`)
+missing" and disables Open; Delete history still works. Rail and tab share `useLiveProjects`. (commit `cb070e5`)
 
 Right now the Workspaces list doesn't update dynamically — it's a static snapshot. It should behave as a
 **live view** of the projects actually available on disk. In particular, if a project folder is deleted (or
@@ -81,18 +81,18 @@ otherwise goes missing), it should drop off the Workspaces list rather than ling
 
 ### 5. Rename the in-app title to "Noir" (capital N) — ✅ done
 ✅ Titlebar, startup intro, floating widget, window titles, tray menu/tooltip, notification titles and the agent
-export dialog now say "Noir". (commit `9f601b7`)
+export dialog now say "Noir". (commit `ff7728c`)
 ✅ `productName` is now "Noir" too: the installer is `Noir_<version>_x64-setup.exe`, and the install folder,
 Start Menu entry and exe product name/description follow. The exe file stays `noir.exe` (Cargo name) and the
 `com.noir.app` identifier is unchanged, so app data carries over. Uninstall the old lowercase install before
-installing, since Windows treats noir/Noir as the same folder and registry key. (commit `072270f`) Still lowercase on purpose: the
+installing, since Windows treats noir/Noir as the same folder and registry key. (commit `f2db358`) Still lowercase on purpose: the
 `.noir.json` extension, storage keys, paths and console log tags.
 Update the in-app representation of the name to **Noir**. The repo/folder stays `noir`; only the app's
 displayed name changes to the capitalized "Noir" (titlebar brand, window title, about/NFO, anywhere the name
 is shown to the user).
 
 ### 6. Docker setup for dev/test environments — ✗ won't-do (replaced by the dev VM)
-✗ Stephen's call: noir is developed only in the Windows dev VM (`docs/dev-vm.md`, commit `8cbcd85`), which gives
+✗ Stephen's call: noir is developed only in the Windows dev VM (`docs/dev-vm.md`, commit `760adf1`), which gives
 both goals below: an isolated `agents.db` and a throwaway `~/.claude`. Docker can't do it anyway: noir is a
 WebView2 GUI app, and `dirs::home_dir()` ignores `HOME`/`USERPROFILE`, so a container couldn't redirect it.
 Set up Docker for the app so we get a **dev database** and explicit control over the **dev vs. test**
@@ -114,16 +114,16 @@ with Shift+Tab — will need a detection mechanism, likely parsing the terminal 
 
 ### 8. Remove the window rounding — ✅ done
 ✅ Dropped the CSS radius/clip-path on `html`/`body`/`#root`, and the main window asks DWM not to round it
-(Windows 11 rounds frameless windows that have `shadow: true`). (commit `44b02b1`)
+(Windows 11 rounds frameless windows that have `shadow: true`). (commit `742f3ba`)
 Remove the rounded corners on the app window — Stephen wants square/straight window corners instead.
 
 ### 9. Remove rounding from the terminal cards — ✅ done
-✅ Removed the `border-radius` on `.noir-mosaic .mosaic-window`. (commit `cf66291`)
+✅ Removed the `border-radius` on `.noir-mosaic .mosaic-window`. (commit `fc5bcf9`)
 Remove the rounded corners on the agent/terminal cards too — square corners to match the squared-off window
 (see #8).
 
 ### 10. Remove dead opcode leftovers in tests and build scripts — ✅ done
-✅ Deleted `src-tauri/tests/TESTS_COMPLETE.md` and the `build:executables*` / `build:dmg` scripts. (commit `54a1e1d`)
+✅ Deleted `src-tauri/tests/TESTS_COMPLETE.md` and the `build:executables*` / `build:dmg` scripts. (commit `ab71453`)
 - `src-tauri/tests/TESTS_COMPLETE.md` is a stale opcode doc. It describes a 58-test suite (real-Claude tests,
   `claude_real.rs`, …), but none of those tests are in the tree. The only Rust tests are the unit tests in
   `src-tauri/src/commands/claude.rs`.
@@ -134,9 +134,9 @@ Remove the rounded corners on the agent/terminal cards too — square corners to
 The bottom terminal row (e.g. Claude Code's mode line) rendered on top of the card footer, depending on the
 card's size. Cause: xterm's FitAddon measures the container's border-box height but subtracts only the `.xterm`
 element's padding, so the 8px padding on `.noir-term` made it fit one row too many. The padding now lives on
-`.xterm`. Verified at several window heights. (commit `9ff06ab`) That exposed xterm's black viewport in the
+`.xterm`. Verified at several window heights. (commit `779782b`) That exposed xterm's black viewport in the
 padding as a frame around the terminal; the viewport now uses the theme background, so the card looks as before.
-(commit `f73336e`)
+(commit `a99b999`)
 
 ## New ideas (2026-12-09)
 
@@ -144,50 +144,50 @@ padding as a frame around the terminal; the viewport now uses the theme backgrou
 Re-architect the app so each top-nav view is a short composition of well-abstracted features. The plan and the
 accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw survey behind it is in
 `docs/architecture-survey/`. Three passes:
-- ✅ Pass 1: diagnosis, principles, target structure, decisions, Code view worked example (commit `31d7edc`).
-- ✅ Pass 2: every view and backend module mapped to the target, migration order set; P1–P6 accepted (commits `db51623`, `cc0235b`).
+- ✅ Pass 1: diagnosis, principles, target structure, decisions, Code view worked example (commit `f969b53`).
+- ✅ Pass 2: every view and backend module mapped to the target, migration order set; P1–P6 accepted (commits `0d96b1c`, `ba7cd7e`).
 - ✅ Pass 3: line-by-line review of each view against the design, done as part of its migration (Phase 3).
 - ✅ Phase 0, guardrails: ESLint with the architecture rules, Vitest (first 21 tests), Prettier + rustfmt passes,
-  `npm run check` = tsc + lint + tests + cargo check + cargo test, smoke checklist (commits `70b0574`..`b48e2cc`).
+  `npm run check` = tsc + lint + tests + cargo check + cargo test, smoke checklist (commits `f4436d7`..`80fe46b`).
 - ✅ Phase 1 (backend), done 2026-12-10 (`docs/architecture.md` §13):
-  - ✅ Step 4: one module tree in `lib.rs`; startup in `app/` (setup, tray, window); macOS and mobile leftovers gone (`e3cc074`).
-  - ✅ Step 1: `infra/paths.rs`, one definition of every `~/.claude` and `~/.noir` path (`0cace0b`).
-  - ✅ Step 2: every `settings.json` write goes through `infra/settings_file` (atomic, backup, key order kept, never overwrites invalid JSON) (`6061432`).
-  - ✅ Step 3: `agents.db` opens once and never panics at startup (`54694e2`).
-  - ✅ Step 5: D5 spike is a go: generated bindings via `tauri-specta`; terminal output over a per-card Channel (`59509c7`).
-  - Dev builds skip debug info for dependencies: `target/` went from ~25 GB to ~3 GB (`5af459b`).
-  - ✅ Step 10 (part): removed the dead frontend files P1 listed (`3e9fbe6`) and the 13 `claude.rs` commands only dead code
-    called, with the managed-session registry (`b67d5bc`).
+  - ✅ Step 4: one module tree in `lib.rs`; startup in `app/` (setup, tray, window); macOS and mobile leftovers gone (`8c3d9ec`).
+  - ✅ Step 1: `infra/paths.rs`, one definition of every `~/.claude` and `~/.noir` path (`ea1e9d0`).
+  - ✅ Step 2: every `settings.json` write goes through `infra/settings_file` (atomic, backup, key order kept, never overwrites invalid JSON) (`bbe53e1`).
+  - ✅ Step 3: `agents.db` opens once and never panics at startup (`49c0747`).
+  - ✅ Step 5: D5 spike is a go: generated bindings via `tauri-specta`; terminal output over a per-card Channel (`853de4e`).
+  - Dev builds skip debug info for dependencies: `target/` went from ~25 GB to ~3 GB (`c0e1ebc`).
+  - ✅ Step 10 (part): removed the dead frontend files P1 listed (`0de78c0`) and the 13 `claude.rs` commands only dead code
+    called, with the managed-session registry (`ac63c9c`).
   - ✅ Step 6: `claude.rs` split into `domain/` (projects + path decoding, claude_settings, claude_files, hooks editor and
     status hooks) with thin `commands/` adapters; file work on the blocking pool; `safe_join` on session paths
-    (`ab530a0`, `6b5645c`, `abc41aa`).
-  - ✅ Step 7: saved agents. Removed 5 dead commands (`59be98e`); A16 fixed: Windows PATH, `taskkill /T`, runs
-    unregistered when done (`bbc6c7f`); `Database` handle and Claude-binary commands split out (`529ea6a`); library, runs
-    and import/export in `domain/saved_agents` with tests (`e3177de`); Claude discovery in `domain/claude_binary`, Windows
-    only (`d29d792`). Run output stays on events, not a Channel: a viewer opened later must be able to subscribe. Wiring
+    (`a3d57a6`, `ad7ea74`, `75ea5cd`).
+  - ✅ Step 7: saved agents. Removed 5 dead commands (`cf71aa5`); A16 fixed: Windows PATH, `taskkill /T`, runs
+    unregistered when done (`9847a76`); `Database` handle and Claude-binary commands split out (`34be4f2`); library, runs
+    and import/export in `domain/saved_agents` with tests (`2af4eaf`); Claude discovery in `domain/claude_binary`, Windows
+    only (`65fdb9a`). Run output stays on events, not a Channel: a viewer opened later must be able to subscribe. Wiring
     the run viewer into the UI is frontend work, done with the saved-agents view in Phase 3.
   - ✅ Step 8: the remaining modules.
     - P5, backend half: `~/.noir/prefs.json` holds the notification prefs, proxy and Claude binary path, loaded at
-      startup and migrated from SQLite (`7c816ac`; fixes A17). Theme, colours and startup intro move in Phase 2.
-    - Status scan and usage scans off the main thread; transcripts re-read only when changed (`2c4b8cf`, `5783ae3`; A15).
-    - Storage checks column names (`0744570`); slash-command renames remove the old file, Windows namespaces
-      (`092ef42`); MCP Desktop import on Windows and sturdier list parsing (`d8e7cd2`); terminals forgotten on exit
-      (`04994f4`); structural status-hooks check (`c87504d`). 9 more dead commands removed along the way.
+      startup and migrated from SQLite (`94d4fd7`; fixes A17). Theme, colours and startup intro move in Phase 2.
+    - Status scan and usage scans off the main thread; transcripts re-read only when changed (`764dcdb`, `f471105`; A15).
+    - Storage checks column names (`5cdf14d`); slash-command renames remove the old file, Windows namespaces
+      (`591f14e`); MCP Desktop import on Windows and sturdier list parsing (`46542fb`); terminals forgotten on exit
+      (`9c16ee6`); structural status-hooks check (`2eea9d9`). 9 more dead commands removed along the way.
     - Decided: removed MCP's "Use Claude Code as MCP server" (`mcp_serve`); it started a `claude mcp serve` nothing
-      could connect to, and noir won't serve Claude Code to other apps (`73e573c`).
+      could connect to, and noir won't serve Claude Code to other apps (`085867b`).
   - ◐ Step 9: all 67 commands have generated bindings, and one list in `lib.rs` both registers them and generates
-    `src/platform/ipc/bindings.ts` (`5d27f6a`). Renames and per-window capabilities: see the open proposals below.
+    `src/platform/ipc/bindings.ts` (`236189d`). Renames and per-window capabilities: see the open proposals below.
   - Decided 2026-12-10: the `<domain>_<verb>` renames happen per domain in Phase 2/3, as each domain's frontend moves
     onto the generated bindings (renaming now would break string-based calls with no compile error). ✗ Per-window
     capabilities dropped: both windows run noir's own bundle with no remote content, and they'd need a second
     hand-kept command list in build.rs.
   - ✅ Step 10: dead dependencies gone. Rust: 6 unused crates, 4 unused plugins and their permissions, shell limited to
-    `open` (`6937115`; also lets the floating widget hide itself). npm: 20 unused packages; no `manualChunks`, so startup
-    loads 844 KB instead of ~3.2 MB (`3a5ca04`, A22).
+    `open` (`1ed8deb`; also lets the floating widget hide itself). npm: 20 unused packages; no `manualChunks`, so startup
+    loads 844 KB instead of ~3.2 MB (`dd7a08a`, A22).
 - ✅ Phase 2 (frontend platform and shell), done 2026-12-10 (`docs/architecture.md` §13):
   - ✅ Step 1: `src/platform/`: generated commands that reject with an `Error` (`ipc`), typed backend events declared in
     Rust's `events.rs` with a race-free `subscribe`, zod-checked localStorage values that migrate older shapes
-    (`storage`), and the window and folder-dialog calls (`window`) (`20a2579`).
+    (`storage`), and the window and folder-dialog calls (`window`) (`9b182e0`).
   - ✅ Step 2: the `VIEWS` registry (`app/navigation.ts`) drives the nav and `ViewHost`; `NoirShell` and `NoirTitlebar`
     are gone. One thin file per view in `src/views/` wires the stores into today's components. Shell state moved
     into stores: `shared/navigation` (current view, panel collapsed, now persisted), `features/workspaces` (selected
@@ -244,7 +244,7 @@ accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw
   - Smoke-test feedback, 2026-12-11 (notes in `docs/smoke-checklist.md`):
     - ✅ Batch 1: "+ Terminal" plain PowerShell cards; the fullscreen header keeps the screenshot button and the
       needs-you marker; Threads has a close button; hiding a project closes its open thread; crash-test steps
-      (`5d580fd`).
+      (`9ba287f`).
     - ✅ Batch 2: cards say what the agent is doing. Amber "needs you" when it's blocked on you (a permission
       prompt via the new `PermissionRequest` hook, the question tool via a `PreToolUse` hook on
       `AskUserQuestion` only, blocking notification types); blue "your turn" when it finished its turn; green
@@ -329,21 +329,21 @@ accepted decisions (D1–D11, 2026-12-09) are in `docs/architecture.md`; the raw
 The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded into pass 3.
 
 ### 13. Fix the serious defects the architecture survey found (D11) — ✅ done
-- ✅ A5: removed the `noir-web` server binary the installer shipped (open on `0.0.0.0:8080`, no auth). (commit `8f45529`)
-- ✅ A6: API calls no longer hide backend errors behind opcode's web-mode fallback, or log their params. (commit `6a68cfd`)
+- ✅ A5: removed the `noir-web` server binary the installer shipped (open on `0.0.0.0:8080`, no auth). (commit `7efa467`)
+- ✅ A6: API calls no longer hide backend errors behind opcode's web-mode fallback, or log their params. (commit `868b8c7`)
 - ✅ A1: Settings › Save sends only changed keys; the backend merges them into `settings.json` and keeps
-  `permissions.ask`/`defaultMode`/`additionalDirectories`, empty env values, and anything written meanwhile. (commit `bd1fbe2`)
+  `permissions.ask`/`defaultMode`/`additionalDirectories`, empty env values, and anything written meanwhile. (commit `a0cb308`)
 - ✅ A2: Hooks › Save merges per event, keeps events the editor doesn't know (noir's `UserPromptSubmit`) and noir's
-  own status hooks, and writes every event as matcher groups. (commit `5aa210f`)
-- ✅ A3: the Files editor never saves a file it didn't load (failed or in-flight reads). (commit `7f6dae5`)
-- ✅ A4: each view and the left panel have their own error boundary, so a crash there no longer kills every agent. (commit `7603007`)
+  own status hooks, and writes every event as matcher groups. (commit `2fed32c`)
+- ✅ A3: the Files editor never saves a file it didn't load (failed or in-flight reads). (commit `bd31bba`)
+- ✅ A4: each view and the left panel have their own error boundary, so a crash there no longer kills every agent. (commit `2579bba`)
 - ✅ Follow-ups from an independent review of the above:
-  - Settings re-syncs its rule and env lists after a save, and `settings.json` keeps its key order (serde_json `preserve_order`). (commit `da093de`)
-  - noir's hook is separated from user hooks command by command, in the merge and in uninstall, and is hidden in the editor. (commit `1c41c38`)
-  - Settings no longer re-sends a stale hooks snapshot on later saves or before the hooks load. (commit `977309f`)
-  - Backend error strings reach the UI as messages. (commit `a4709ad`)
-  - The Files editor ignores a finished save after you've switched files. (commit `c5e9ea3`)
-- ✅ A23: the 5 failing Rust tests had a test-helper bug (`/` vs `\`); `cargo test` is green. (commit `e4c4500`)
+  - Settings re-syncs its rule and env lists after a save, and `settings.json` keeps its key order (serde_json `preserve_order`). (commit `36a1c8a`)
+  - noir's hook is separated from user hooks command by command, in the merge and in uninstall, and is hidden in the editor. (commit `1f52a5b`)
+  - Settings no longer re-sends a stale hooks snapshot on later saves or before the hooks load. (commit `8223481`)
+  - Backend error strings reach the UI as messages. (commit `844bca2`)
+  - The Files editor ignores a finished save after you've switched files. (commit `1147819`)
+- ✅ A23: the 5 failing Rust tests had a test-helper bug (`/` vs `\`); `cargo test` is green. (commit `074891a`)
 
 ### 14. Editable agent names — ✅ done
 - ✅ Preferences › Agent names: the names new agent cards get, one per line. The built-in list is
@@ -375,100 +375,100 @@ The survey's remaining defects (A7–A23 in the doc's Appendix A) are folded int
 ## Code review (2026-12-14)
 
 A whole-repo review: two bug reviewers (Rust, frontend), an architecture pass, and a dead-code scan
-(`npm run knip`, `cargo machete`). Line refs are at `d7b0a7e`. "Plausible" means traced in the code but not
+(`npm run knip`, `cargo machete`). Line refs are at `9dbcec4`. "Plausible" means traced in the code but not
 reproduced.
 
 ### 17. Fix the bugs the review found
 - ✅ The hook watcher stopped for good on one non-UTF-8 byte, and the PowerShell 5.1 helper wrote such bytes
-  for any "–", accent or emoji in a prompt. (commit `e4553fd`)
+  for any "–", accent or emoji in a prompt. (commit `4bb4b24`)
 - ✅ A link clicked in a transcript replaced the whole app with that site, and getting back restarted every
-  card. Web links now open in the browser. (commit `182d567`)
-- ✅ Saved-agent Stop killed only the `cmd.exe` behind `claude.cmd`, so claude kept running. (commit `7ad378e`)
+  card. Web links now open in the browser. (commit `499b443`)
+- ✅ Saved-agent Stop killed only the `cmd.exe` behind `claude.cmd`, so claude kept running. (commit `cd2f3ce`)
 - ✅ Stop could `taskkill /T` an unrelated program through a pid an earlier run left in the database.
-  (commit `c0c05e2`)
+  (commit `5f47b11`)
 - ✅ Medium:
   - ✅ A hidden terminal (another card fullscreen, another view showing) was fitted to a bogus 100px and its
-    PTY shrunk to a few columns; Ctrl+Shift+V skipped bracketed paste. (commit `c9ca65a`)
+    PTY shrunk to a few columns; Ctrl+Shift+V skipped bracketed paste. (commit `dd3a5a4`)
   - ✅ Only one noir runs: a second launch brings the first forward (`tauri-plugin-single-instance`).
-    (commit `e8d8832`)
-  - ✅ Closed cards leave the activity map, so the tray stops counting them. (commit `47d54d9`)
+    (commit `33dbe94`)
+  - ✅ Closed cards leave the activity map, so the tray stops counting them. (commit `0c2763b`)
   - ✅ Usage ledger: only a missing ledger is empty; reads decode leniently and dedupe by key; a failed append
-    stops the delete it came before. (commit `0ade5ce`)
+    stops the delete it came before. (commit `982e163`)
   - ✅ Multi-line saved-agent prompts with an npm install: Rust refuses a newline in a `.cmd` argument (the run
-    couldn't start at all), so the task goes on stdin and the system prompt in a file. (commit `14354fd`)
-  - ✅ Resume brings forward the card already running the session. (commit `82be2d7`)
-  - ✅ Closing a card keeps the other splits' sizes. (commit `ebbeebe`)
-  - ✅ Runs left "running" or "pending" are marked failed at startup. (commit `24d2b9f`)
+    couldn't start at all), so the task goes on stdin and the system prompt in a file. (commit `1fd8bcf`)
+  - ✅ Resume brings forward the card already running the session. (commit `6cf6584`)
+  - ✅ Closing a card keeps the other splits' sizes. (commit `524693e`)
+  - ✅ Runs left "running" or "pending" are marked failed at startup. (commit `3f8f921`)
 - ✅ Low:
-  - ✅ Snips the same size as the last one are noticed (clipboard sequence number). (commit `18db6d6`)
-  - ✅ Slash-command descriptions and tools are quoted in the YAML header. (commits `1f7be3d`, `ea09587`)
+  - ✅ Snips the same size as the last one are noticed (clipboard sequence number). (commit `045fce3`)
+  - ✅ Slash-command descriptions and tools are quoted in the YAML header. (commits `e4c941d`, `e1aa934`)
   - ✅ A card notices its shell exiting: reproduced (no EOF while the ConPTY master is held), fixed by dropping
-    it when the child exits. (commit `b5ce059`)
-  - ✅ Turning the tray badge off clears it. (commit `47d54d9`)
-  - ✅ The Files editor saves in one step (temp file + rename). (commit `916175b`)
-  - ✅ Clearing a proxy field removes its variable. (commit `b021764`)
-  - ✅ The `claude` probes run off the async runtime (commit `53a51eb`); the status scan counts only the lines
-    a transcript gained (commit `e44c088`).
-  - ✅ Storage quotes table and column names. (commit `94b6ee4`)
-  - ✅ Failed queries show their error after one quick retry. (commit `e371239`)
-  - ✅ Saved agents: no endless spinner after a failed load. (commit `b3f2077`)
-  - ✅ "Delete history…" closes the open thread. (commit `fa08f79`)
-  - ✅ A rename or delete error shows only on its own thread. (commit `98e60ef`)
-  - ✅ "Try again" in the Claude binary section retries both lookups. (commit `b0eac3f`)
-  - ✅ Links in Bash output open in the browser; the localhost regex lost its `g` flag. (commit `cdac791`)
-  - ✅ A live run keeps following its newest message (`scrollMargin`). (commit `21bb129`)
+    it when the child exits. (commit `f0ab3fc`)
+  - ✅ Turning the tray badge off clears it. (commit `0c2763b`)
+  - ✅ The Files editor saves in one step (temp file + rename). (commit `753695d`)
+  - ✅ Clearing a proxy field removes its variable. (commit `0f02b5b`)
+  - ✅ The `claude` probes run off the async runtime (commit `8660c43`); the status scan counts only the lines
+    a transcript gained (commit `ecd251c`).
+  - ✅ Storage quotes table and column names. (commit `243cbe6`)
+  - ✅ Failed queries show their error after one quick retry. (commit `c96e289`)
+  - ✅ Saved agents: no endless spinner after a failed load. (commit `fd23fbb`)
+  - ✅ "Delete history…" closes the open thread. (commit `028cd17`)
+  - ✅ A rename or delete error shows only on its own thread. (commit `822f70c`)
+  - ✅ "Try again" in the Claude binary section retries both lookups. (commit `1f67c2f`)
+  - ✅ Links in Bash output open in the browser; the localhost regex lost its `g` flag. (commit `2c686bd`)
+  - ✅ A live run keeps following its newest message (`scrollMargin`). (commit `7f0ec8d`)
   - ✅ Decided: running claude in a Terminal card makes it an agent card (tied to the session its own hooks
     report, never one selected in Workspaces), and exiting claude makes it a terminal again. New
-    `SessionStart` / `SessionEnd` status hooks; `/clear` doesn't count as exiting. (commit `8afdd18`)
+    `SessionStart` / `SessionEnd` status hooks; `/clear` doesn't count as exiting. (commit `feb3483`)
   - ✅ Decided: one title rule everywhere, the Workspaces one (name, else first real prompt, else id); the
-    Dashboard's own rule is gone. (commit `595a5fa`)
+    Dashboard's own rule is gone. (commit `bd6926b`)
 
 ### 18. Readability pass: name the repeated shapes
 1. ✅ Domain logic out of the command modules: `commands/status.rs` split into `domain/status`, `app/tray` and
-   `app/status_watch` (`d1491ab`), so `app/` no longer imports from `commands/`; the Storage view's SQL in
-   `domain/storage` (`9bafe16`); every `agent_runs` status change in `domain/saved_agents/runs.rs` (`48d0fb9`).
+   `app/status_watch` (`e996738`), so `app/` no longer imports from `commands/`; the Storage view's SQL in
+   `domain/storage` (`b1bb797`); every `agent_runs` status change in `domain/saved_agents/runs.rs` (`f0ae781`).
    - Left: the saved-agent spawn, stream and monitor code is still in `commands/agents.rs`. It's
      timing-sensitive; move it behind a small sink trait when it next changes.
-2. ✅ Transcript renderer: one `toolResultText()` (`68b8779`), a `TOOL_WIDGETS` registry in place of the
-   if-chain and the second list (`eaa12fe`), the shared `getLanguage` (`255e710`), one `<Markdown>`
-   (`7a6a7a1`), `classifyToolResult` (`76b4bce`), `StreamMessage` split by message kind (`85be50a`). Checked by
+2. ✅ Transcript renderer: one `toolResultText()` (`c67c86d`), a `TOOL_WIDGETS` registry in place of the
+   if-chain and the second list (`9551ec8`), the shared `getLanguage` (`a0322d7`), one `<Markdown>`
+   (`d16d697`), `classifyToolResult` (`f7e3c21`), `StreamMessage` split by message kind (`1b5f67b`). Checked by
    rendering every message in the VM's transcripts through the old and new code: identical except the
    intended Write change.
-3. Partly: project folder and session file lookups named (`d89c488`); one title rule, Workspaces' (`595a5fa`).
+3. Partly: project folder and session file lookups named (`2ea2974`); one title rule, Workspaces' (`bd6926b`).
    - Left: one module for walking `projects/*/*.jsonl` and reading new lines from an offset (status, usage,
      projects, saved-agent runs and titles each do it their own way).
 4. ✅ Decided: errors are `AppError`. Every command returns it and the frontend gets `{ kind, message }`
-   (`0682308`).
+   (`010756d`).
    - Left: domain code still words most errors as strings, which arrive as kind `failed`; give them real
      kinds (`notFound`, `invalid`, …) as each module is touched.
-5. Partly: one `sessionTitle` everywhere (`e59dadf`).
+5. Partly: one `sessionTitle` everywhere (`f70426e`).
    - Left: the session queries, mutations and list still live in `features/workspaces`, and the sessions
      store keeps a copy of the `Session` with sync helpers. Moving them means a sessions slot in
      `WorkspacePanel` (its rename, delete and double-click flows move too); do it with a click-through in
      the VM.
-6. ✅ Shared UI pieces: `QueryState` (`fe4a0c7`), `InlineError` (`8050fcd`), `SaveButton` (`342182a`), `Field`
-   (`f549304`), `useConfirm` (`9ccb58b`), `useChange` (`ef0db8b`). A failed refetch no longer hides data
+6. ✅ Shared UI pieces: `QueryState` (`87236a0`), `InlineError` (`4b55204`), `SaveButton` (`b70eea7`), `Field`
+   (`b0e22cf`), `useConfirm` (`7280e3e`), `useChange` (`5270cc2`). A failed refetch no longer hides data
    (or unsaved edits) already on screen.
 7. Waiting on a decision: rename the 26 commands that predate `<domain>_<verb>`, say "saved agent" vs "card"
    instead of "agent" for both, and give `create_agent` / `update_agent` / `slash_command_save` one struct
    argument (and a specta `Scope` enum). No behaviour change; the compiler finds every caller.
-8. ✅ `createChannel`, and only `src/platform` imports Tauri (`f21362b`); `logError` instead of
-   `console.error` (`834e1fd`); the backend owns the `~/.claude` path (`d6471d9`); non-Windows branches gone
-   (`9b16a18`).
+8. ✅ `createChannel`, and only `src/platform` imports Tauri (`6bb042d`); `logError` instead of
+   `console.error` (`dc69a05`); the backend owns the `~/.claude` path (`e3ed93e`); non-Windows branches gone
+   (`bf412ce`).
 - Advised against: splitting `path_decode.rs` (60% of it is tests), a generic load-edit-save editor (the saves
   really differ), merging the two `JsonlEntry` structs, and helpers with only 2 call sites.
 
 ### 19. Remove the dead code the review found
 - ✅ `shared/ui` files nothing imported (`dropdown-menu`, `pagination`, `radio-group`, `scroll-area`) and their
   `@radix-ui` packages; `SimpleSelect`, `hasLinks`, `getFirstLink`; re-exports no other feature used;
-  `@types/react-syntax-highlighter` moved to devDependencies. (commit `c68adde`)
-- ✅ `onLinkDetected`, threaded through `StreamMessage` but never passed. (commit `cdac791`)
+  `@types/react-syntax-highlighter` moved to devDependencies. (commit `69ddf88`)
+- ✅ `onLinkDetected`, threaded through `StreamMessage` but never passed. (commit `2c686bd`)
 - ✅ Rust is clean: no unused crates (`cargo machete`) and no functions used only by tests.
 - ✅ Decided: delete, don't park. The `unwired/` folders (3.3k lines), the `popover`, `toast`, `tooltip` and
   `tooltip-modern` primitives, `@radix-ui/react-tooltip`, the `search_files` command and the ESLint/knip
-  settings for parked code are gone. (commit `92997f2`)
-- ✅ The last unused exports and UI parts (`07a8caa`); `npm run check` runs knip, so unused code fails the
-  check (`8abe8d1`). Still to do: make `cargo clippy` pass (mostly too-many-arguments, which #18.7 fixes)
+  settings for parked code are gone. (commit `4542aa2`)
+- ✅ The last unused exports and UI parts (`7913249`); `npm run check` runs knip, so unused code fails the
+  check (`bd84465`). Still to do: make `cargo clippy` pass (mostly too-many-arguments, which #18.7 fixes)
   and add it too.
 
 ### 20. Show a failed tool call in transcripts

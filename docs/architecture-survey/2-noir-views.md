@@ -1,4 +1,4 @@
-# Survey: noir-built views (snapshot at commit 1042c9f)
+# Survey: noir-built views (snapshot at commit 23dfd25)
 
 # noir frontend: per-destination audit (read-only, nothing modified)
 

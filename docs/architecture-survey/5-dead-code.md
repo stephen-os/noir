@@ -1,4 +1,4 @@
-# Survey: dead and unwired code (snapshot at commit 1042c9f)
+# Survey: dead and unwired code (snapshot at commit 23dfd25)
 
 ## Dead / unwired code map for noir (read-only; the working tree is still clean)
 
@@ -43,7 +43,7 @@ All scripts and outputs are in `C:\Users\NoirDev\AppData\Local\Temp\claude\9e1a5
 
 ### 2. The 45 dead files
 
-All of them came in with the initial import (commit daad6f4, inherited from opcode). None were written for noir.
+All of them came in with the initial import (commit 5bba71d, inherited from opcode). None were written for noir.
 
 Command status is shown as: **live** (has a live frontend caller), **dc** (registered, but only dead code calls it), **none** (no such command exists).
 

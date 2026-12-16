@@ -1,6 +1,6 @@
 # Noir architecture proposal
 
-> **Status:** draft v0.3, pass 2 of 3 · 2026-12-09 · based on commit `1042c9f`
+> **Status:** draft v0.3, pass 2 of 3 · 2026-12-09 · based on commit `23dfd25`
 > Decisions **[D1]**–**[D11]** were accepted on 2026-12-09 (§6), and the D11 defect fixes are done. Pass 2 (§10–§14) adds decisions **[P1]**–**[P6]**, also accepted on 2026-12-09. Phases 0–2 (guardrails, backend, frontend platform and shell) are done; the navigation regroup (P6) is done too; next is Phase 3 (§13).
 > The raw survey this draft is based on, with file:line references, is in [`architecture-survey/`](architecture-survey/). It's a snapshot and will go stale as the code changes.
 
@@ -360,7 +360,7 @@ Each decision lists the options, the trade-offs and the recommendation.
 | | Decision | Status |
 |---|---|---|
 | D1–D9 | The recommended option in each section below | Accepted 2026-12-09 |
-| D5 spike | `tauri-specta` (pinned RC) on the terminal domain, with terminal output over a per-card Channel: generated bindings work end to end. **Go.** | Done 2026-12-10 (`59509c7`) |
+| D5 spike | `tauri-specta` (pinned RC) on the terminal domain, with terminal output over a per-card Channel: generated bindings work end to end. **Go.** | Done 2026-12-10 (`853de4e`) |
 | D8, terminal theming | Option 2: the terminal stays dark on purpose; the code editor and floating widget follow the app theme | Accepted 2026-12-09 (with D8) |
 | D10 | Remove `noir-web` and the frontend's web mode | Accepted 2026-12-09 |
 | D11 | Fix A1–A6 now, as separate commits, before the rewrite | Accepted 2026-12-09 · done: A1–A6 fixed |
@@ -760,7 +760,7 @@ Pass 2 maps every view and every backend module onto the target, and sets the mi
 - **§13** is the step-by-step migration order.
 - **§14** is the checklist the pass-3 review applies to each view, plus the VM smoke tests.
 
-Line numbers refer to `1042c9f` unless they're marked otherwise.
+Line numbers refer to `23dfd25` unless they're marked otherwise.
 
 ## 10. Decisions for pass 2
 
@@ -1231,33 +1231,33 @@ Every line of the view's code is read against this list during its Phase 3 step:
 - **Confirmed:** I re-read the code myself and the defect is there.
 - **By reading:** a survey agent traced it in the code. Neither was reproduced in the running app.
 
-Line references are at `1042c9f`.
+Line references are at `23dfd25`.
 
 | # | Sev | Area | Defect | Evidence | Level |
 |---|---|---|---|---|---|
-| A1 | High | Settings › Save | Rebuilds `permissions` as `{allow, deny}` only, dropping `ask`, `defaultMode` and `additionalDirectories`. Drops env vars with empty values. Overwrites the whole file from the snapshot taken when Settings opened, so writes made by running agents in the meantime are lost. | `Settings.tsx:188-200`, `claude.rs:1140-1151` | Confirmed · ✅ fixed `bd1fbe2`, `da093de`, `977309f` |
-| A2 | High | Settings › Hooks › Save | Replaces the whole `hooks` key with the 5 events the editor knows. Removes noir's `UserPromptSubmit` status hook and any other event. Rewrites matcher groups in the wrong shape. | `claude.rs:2041`, `types/hooks.ts:16-22`, `hooks.rs:30` | Confirmed · ✅ fixed `5aa210f`, `1c41c38`, `977309f` |
-| A3 | High | Files editor | A failed read puts an error string in the editor, and Ctrl+S saves it over the real file (any non-UTF-8 file triggers this). Switching files mid-load can write file A's content into file B. | `FileEditorMain.tsx:22-61`, `claude.rs:1252` | By reading · ✅ fixed `7f6dae5`, `c5e9ea3` |
-| A4 | High | Shell | The only error boundary is at the root. A render error or chunk-load failure in any lazy view unmounts AgentGrid, and every TerminalPane cleanup kills its PTY. | `main.tsx:69-73`, `NoirShell.tsx:196-247`, `TerminalPane.tsx:156` | By reading · ✅ fixed `7603007` |
-| A5 | High | Installer | Ships `noir-web.exe`: listens on `0.0.0.0:8080`, no auth, any origin. Exposes `~/.claude` history. Its WebSocket runs `claude --dangerously-skip-permissions` in a folder the client chooses. Not started by noir.exe. | `installer.nsi:400`, `web_server.rs:776-835` | Confirmed · ✅ fixed `8f45529` |
-| A6 | High | IPC | `apiCall` catches every Rust error and retries the call as HTTP, so callers see an unrelated fetch error. It also logs every call's parameters, including file contents. | `apiAdapter.ts:134-160` | Confirmed · ✅ fixed `6a68cfd`, `a4709ad` |
+| A1 | High | Settings › Save | Rebuilds `permissions` as `{allow, deny}` only, dropping `ask`, `defaultMode` and `additionalDirectories`. Drops env vars with empty values. Overwrites the whole file from the snapshot taken when Settings opened, so writes made by running agents in the meantime are lost. | `Settings.tsx:188-200`, `claude.rs:1140-1151` | Confirmed · ✅ fixed `a0cb308`, `36a1c8a`, `8223481` |
+| A2 | High | Settings › Hooks › Save | Replaces the whole `hooks` key with the 5 events the editor knows. Removes noir's `UserPromptSubmit` status hook and any other event. Rewrites matcher groups in the wrong shape. | `claude.rs:2041`, `types/hooks.ts:16-22`, `hooks.rs:30` | Confirmed · ✅ fixed `2fed32c`, `1f52a5b`, `8223481` |
+| A3 | High | Files editor | A failed read puts an error string in the editor, and Ctrl+S saves it over the real file (any non-UTF-8 file triggers this). Switching files mid-load can write file A's content into file B. | `FileEditorMain.tsx:22-61`, `claude.rs:1252` | By reading · ✅ fixed `bd31bba`, `1147819` |
+| A4 | High | Shell | The only error boundary is at the root. A render error or chunk-load failure in any lazy view unmounts AgentGrid, and every TerminalPane cleanup kills its PTY. | `main.tsx:69-73`, `NoirShell.tsx:196-247`, `TerminalPane.tsx:156` | By reading · ✅ fixed `2579bba` |
+| A5 | High | Installer | Ships `noir-web.exe`: listens on `0.0.0.0:8080`, no auth, any origin. Exposes `~/.claude` history. Its WebSocket runs `claude --dangerously-skip-permissions` in a folder the client chooses. Not started by noir.exe. | `installer.nsi:400`, `web_server.rs:776-835` | Confirmed · ✅ fixed `7efa467` |
+| A6 | High | IPC | `apiCall` catches every Rust error and retries the call as HTTP, so callers see an unrelated fetch error. It also logs every call's parameters, including file contents. | `apiAdapter.ts:134-160` | Confirmed · ✅ fixed `868b8c7`, `844bca2` |
 | A7 | Med | Saved agents | Execute is always disabled: `projectPath` has no setter and is never passed. | `AgentExecution.tsx:91`, `CCAgents.tsx:275-281` | Confirmed · ✅ the run view picks a folder (default: the selected workspace), Phase 3 step 10 |
 | A8 | Med | Saved agents | Clicking a Recent Execution adds an invisible tab to the dead tab system. After about 19 clicks this may throw. | `AgentRunsList.tsx:45,80-88`, `TabContext.tsx:176` | By reading · ✅ Recent runs open in a run viewer, Phase 3 step 10 |
-| A9 | Med | Background | Three leftovers keep running: `OutputCacheProvider` polls `list_running_sessions` every 3 s forever, `TabContext` keeps persisting invisible tabs, and `resourceMonitor` runs a timer in both windows. | `outputCache.tsx:158-177`, `TabContext.tsx:142-168`, `main.tsx:26` | By reading · ✅ fixed `21b8127` (all three removed) |
-| A10 | Med | MCP | Claude Desktop import always fails on Windows. `claude mcp` runs in noir's own working directory, so local and project scopes hit the wrong folder. The list shows hardcoded transport, scope and "running" values. | `mcp.rs:99-108, 286-303, 472-489` | By reading · ✅ backend part `d8e7cd2`; project folder and real list data in Phase 3 step 7 |
-| A11 | Med | Commands | The view never passes a project path, so project commands are invisible. Renaming writes a new file and leaves the old one. Long lists are likely clipped and unscrollable. | `NoirShell.tsx:234`, `slash_commands.rs:370-373`, `SlashCommandsManager.tsx:303` | By reading · ✅ backend `092ef42`; project commands and scrolling in Phase 3 step 6 |
-| A12 | Med | Terminal | The `listen()` race can leak data and exit listeners when a card closes quickly. `terminal_create` with an existing id overwrites it without killing the old process. A PTY exit doesn't remove its registry entry. | `TerminalPane.tsx:104-156`, `terminal.rs:154-166` | By reading · ✅ fixed `59509c7`, `04994f4` |
-| A13 | Med | App settings | `saveSetting` never inserts new keys into SQLite (the update returns Ok on 0 rows). The localStorage mirror wins on read, so Storage › Reset doesn't reset. | `api.ts:1392-1442`, `storage.rs:279-286` | By reading · ✅ fixed `8c88ee2` (appearance moved to prefs.json; the SQLite setting helpers are gone) |
-| A14 | Med | Theme | Saved custom colours are not applied at startup (stale theme check). | `ThemeContext.tsx:88` | By reading · ✅ fixed `8c88ee2` (the last appearance is applied before the first paint) |
-| A15 | Med | Backend performance | Sync commands do heavy IO on the main thread: `get_usage_*` walks every JSONL, and `get_agent_statuses` rescans and line-counts every transcript. The status watcher repeats that scan every 4 s. | `usage.rs`, `status.rs:125-202, 282-295` | By reading · ✅ fixed `2c4b8cf`, `5783ae3` |
-| A16 | Med | Saved-agent runner | Splits PATH on `:` and appends Unix directories, which mangles the Windows PATH. Uses `kill -TERM` on timeout. | `agents.rs:1683-1694, 1039-1052` | By reading · ✅ fixed `bbc6c7f` |
-| A17 | Low | Prefs | Rust uses default prefs until the main window mounts. `card_highlight` is sent but never read. | `status.rs:72`, `NoirShell.tsx:89-91` | By reading · ✅ fixed `7c816ac` (card_highlight is now read by the frontend only, as before) |
+| A9 | Med | Background | Three leftovers keep running: `OutputCacheProvider` polls `list_running_sessions` every 3 s forever, `TabContext` keeps persisting invisible tabs, and `resourceMonitor` runs a timer in both windows. | `outputCache.tsx:158-177`, `TabContext.tsx:142-168`, `main.tsx:26` | By reading · ✅ fixed `fd377ee` (all three removed) |
+| A10 | Med | MCP | Claude Desktop import always fails on Windows. `claude mcp` runs in noir's own working directory, so local and project scopes hit the wrong folder. The list shows hardcoded transport, scope and "running" values. | `mcp.rs:99-108, 286-303, 472-489` | By reading · ✅ backend part `46542fb`; project folder and real list data in Phase 3 step 7 |
+| A11 | Med | Commands | The view never passes a project path, so project commands are invisible. Renaming writes a new file and leaves the old one. Long lists are likely clipped and unscrollable. | `NoirShell.tsx:234`, `slash_commands.rs:370-373`, `SlashCommandsManager.tsx:303` | By reading · ✅ backend `591f14e`; project commands and scrolling in Phase 3 step 6 |
+| A12 | Med | Terminal | The `listen()` race can leak data and exit listeners when a card closes quickly. `terminal_create` with an existing id overwrites it without killing the old process. A PTY exit doesn't remove its registry entry. | `TerminalPane.tsx:104-156`, `terminal.rs:154-166` | By reading · ✅ fixed `853de4e`, `9c16ee6` |
+| A13 | Med | App settings | `saveSetting` never inserts new keys into SQLite (the update returns Ok on 0 rows). The localStorage mirror wins on read, so Storage › Reset doesn't reset. | `api.ts:1392-1442`, `storage.rs:279-286` | By reading · ✅ fixed `82db854` (appearance moved to prefs.json; the SQLite setting helpers are gone) |
+| A14 | Med | Theme | Saved custom colours are not applied at startup (stale theme check). | `ThemeContext.tsx:88` | By reading · ✅ fixed `82db854` (the last appearance is applied before the first paint) |
+| A15 | Med | Backend performance | Sync commands do heavy IO on the main thread: `get_usage_*` walks every JSONL, and `get_agent_statuses` rescans and line-counts every transcript. The status watcher repeats that scan every 4 s. | `usage.rs`, `status.rs:125-202, 282-295` | By reading · ✅ fixed `764dcdb`, `f471105` |
+| A16 | Med | Saved-agent runner | Splits PATH on `:` and appends Unix directories, which mangles the Windows PATH. Uses `kill -TERM` on timeout. | `agents.rs:1683-1694, 1039-1052` | By reading · ✅ fixed `9847a76` |
+| A17 | Low | Prefs | Rust uses default prefs until the main window mounts. `card_highlight` is sent but never read. | `status.rs:72`, `NoirShell.tsx:89-91` | By reading · ✅ fixed `94d4fd7` (card_highlight is now read by the frontend only, as before) |
 | A18 | Low | Workspaces | Removing a picked folder leaves its pin behind. Session lists never refresh. A fetch error is cached as "No sessions". | `WorkspacesManager.tsx:223`, `WorkspaceSidebar.tsx:78-138` | By reading · ✅ fixed in Phase 3 step 2 (pins live in the workspaces store; session lists follow the projects poll; errors show) |
 | A19 | Low | Threads, Usage | No stale-response guard, so a fast switch can show the wrong session or date range. | `ThreadView.tsx:78-89`, `UsageDashboard.tsx:91-166` | By reading · ✅ Threads in Phase 3 step 3 (history is a query keyed by session); Usage in step 8 (a query keyed by range) |
-| A20 | Low | Dashboard | Project names are decoded lossily (`C--Users-NoirDev-dev-demo-app` shows as `demo/app`). | `DashboardView.tsx:28-32` | By reading · ✅ rows show the real folder name (`baseName(project_path)`), `fa1da14` |
-| A21 | Low | Hardening | Any window can call all 97 commands. `read_claude_md_file` and `save_claude_md_file` accept any path. `storage_*` interpolates column names into SQL, and `storage_execute_sql` runs arbitrary SQL. | `build.rs`, `claude.rs:1244-1271`, `storage.rs:250-350` | By reading · ✅ `6b5645c` (safe_join), `0744570` (column names); ✗ per-window capabilities dropped 2026-12-10 (same-bundle windows, no remote content); file reads and writes limited to `~/.claude` (`files_read` / `files_write`, Phase 3 step 5); `storage_execute_sql` running any SQL is the SQL console, by design |
-| A22 | Med | Bundle | Startup still preloads `editor-vendor` (1.7 MB) and `syntax-vendor` (636 KB), contrary to `BACKLOG.md` §3F. The likely cause is the `manualChunks` object in `vite.config.ts:49-58`, which also pins unused packages into chunks. | `dist/index.html` (built 2026-12-09) | Confirmed · ✅ fixed `3a5ca04` (startup loads 844 KB instead of ~3.2 MB) |
-| A23 | Low | Rust tests | 5 of the 31 pre-existing unit tests fail: `test_issue_465_decode_{dot_folder,hyphen,mixed_separators,underscore}_in_path` and `test_resolve_project_path_falls_back_to_filesystem_without_sessions`. Seen while fixing A1/A2. | `cargo test --bin noir` at `1042c9f` | Confirmed (fails at `1042c9f`) · ✅ fixed `e4c4500` (test helper bug; the decoder was right) |
+| A20 | Low | Dashboard | Project names are decoded lossily (`C--Users-NoirDev-dev-demo-app` shows as `demo/app`). | `DashboardView.tsx:28-32` | By reading · ✅ rows show the real folder name (`baseName(project_path)`), `4e47f33` |
+| A21 | Low | Hardening | Any window can call all 97 commands. `read_claude_md_file` and `save_claude_md_file` accept any path. `storage_*` interpolates column names into SQL, and `storage_execute_sql` runs arbitrary SQL. | `build.rs`, `claude.rs:1244-1271`, `storage.rs:250-350` | By reading · ✅ `ad7ea74` (safe_join), `5cdf14d` (column names); ✗ per-window capabilities dropped 2026-12-10 (same-bundle windows, no remote content); file reads and writes limited to `~/.claude` (`files_read` / `files_write`, Phase 3 step 5); `storage_execute_sql` running any SQL is the SQL console, by design |
+| A22 | Med | Bundle | Startup still preloads `editor-vendor` (1.7 MB) and `syntax-vendor` (636 KB), contrary to `BACKLOG.md` §3F. The likely cause is the `manualChunks` object in `vite.config.ts:49-58`, which also pins unused packages into chunks. | `dist/index.html` (built 2026-12-09) | Confirmed · ✅ fixed `dd7a08a` (startup loads 844 KB instead of ~3.2 MB) |
+| A23 | Low | Rust tests | 5 of the 31 pre-existing unit tests fail: `test_issue_465_decode_{dot_folder,hyphen,mixed_separators,underscore}_in_path` and `test_resolve_project_path_falls_back_to_filesystem_without_sessions`. Seen while fixing A1/A2. | `cargo test --bin noir` at `23dfd25` | Confirmed (fails at `23dfd25`) · ✅ fixed `074891a` (test helper bug; the decoder was right) |
 
 ---
 
@@ -1267,7 +1267,7 @@ Kept per the ground rule. Each item needs a later decision: **wire it in**, **ke
 
 **How this was measured:** a symbol-level TypeScript analysis from `main.tsx`. It follows barrel re-exports name by name, so a file only counts as live if something live uses one of its exports. "Live" means referenced from live code, not proven to run.
 
-**Where it came from:** every dead file arrived in the initial opcode import (`daad6f4`). None was written for noir.
+**Where it came from:** every dead file arrived in the initial opcode import (`5bba71d`). None was written for noir.
 
 ### B.1 Frontend files nothing reaches (45 files, ~10.2k lines)
 

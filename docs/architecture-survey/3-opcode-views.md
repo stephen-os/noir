@@ -1,4 +1,4 @@
-# Survey: opcode-inherited views (snapshot at commit 1042c9f)
+# Survey: opcode-inherited views (snapshot at commit 23dfd25)
 
 # Frontend audit: Agents, Usage, MCP, Commands, Settings
 

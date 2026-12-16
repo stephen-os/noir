@@ -1,4 +1,4 @@
-# Survey: frontend state and events (snapshot at commit 1042c9f)
+# Survey: frontend state and events (snapshot at commit 23dfd25)
 
 # noir frontend: inventory of state and cross-component communication
 
