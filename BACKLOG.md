@@ -510,8 +510,15 @@ A dedicated right-side panel: type a term and get a list of every match, each a 
 text with the term highlighted. Clicking a snippet scrolls the thread to that match; next/previous still step
 through them. This is how Word's Ctrl+F Navigation pane works (Word docks it on the left by default; noir puts
 it on the right).
+- **Ctrl+F opens it** and replaces what Ctrl+F does today: Edge's built-in find bar, which WebView2 shows
+  because nothing in noir handles the key (confirmed 2026-12-16: it opens in noir's `msedgewebview2.exe`).
+  That bar only steps through matches, and it only finds rows that are rendered.
+- **Scope:** the open thread only, and everything in it: your messages, Claude's replies, tool calls and their
+  output.
+- **Highlight every match** in the thread while the panel is open, and mark the current one differently.
 - The search has to run over the loaded messages, not the page: the transcript renders only the rows on screen,
-  so a find over the DOM (the browser's Ctrl+F) misses everything scrolled away.
+  so a find over the DOM misses everything scrolled away. Jumping to a match scrolls the virtualizer to its row
+  and opens a collapsed tool widget if the match is inside it.
 
 ---
 
