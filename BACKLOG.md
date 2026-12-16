@@ -512,7 +512,8 @@ through them. This is how Word's Ctrl+F Navigation pane works (Word docks it on 
 it on the right).
 - **Ctrl+F opens it** and replaces what Ctrl+F does today: Edge's built-in find bar, which WebView2 shows
   because nothing in noir handles the key (confirmed 2026-12-16: it opens in noir's `msedgewebview2.exe`).
-  That bar only steps through matches, and it only finds rows that are rendered.
+  That bar only steps through matches, and it only finds rows that are rendered. In every other view Ctrl+F
+  does nothing for now (decided 2026-12-16), so Edge's bar never opens; a focused terminal still gets the key.
 - **Scope:** the open thread only, and everything in it: your messages, Claude's replies, tool calls and their
   output.
 - **Highlight every match** in the thread while the panel is open, and mark the current one differently.
