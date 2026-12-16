@@ -537,6 +537,16 @@ Scrolling a thread shows tall empty gaps between some rows (about 100px, e.g. ab
 seem to sit where a tool result holds an image (a screenshot read with the Read tool), but the cause isn't
 confirmed yet. Seen 2026-12-16 while testing #22/#23.
 
+### 27. Updates announced by a Windows notification, with the release notes after
+Today (#21) noir checks at startup and asks in a dialog that shows only the two versions. Decided 2026-12-16:
+- **When:** at startup only, plus a manual **Check for updates** in Preferences. No periodic checks.
+- **How:** a Windows notification alone, "1.0.1 → 1.1.0", whose one button is **Install and restart**. Ignoring
+  it means later; the next startup asks again. (The notification plugin reports a click only while the toast
+  is on screen, not from the Action Center.)
+- **After:** the first start on the new version shows the release notes once, in a popup you close.
+- Install as today: noir closes, the installer replaces the installed copy in place, noir restarts, and the
+  cards resume their sessions.
+
 ---
 
 ## Known rough edges (reference)
