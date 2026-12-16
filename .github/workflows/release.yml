@@ -38,6 +38,9 @@ jobs:
         id: notes
         shell: bash
         run: |
+          # actions/checkout leaves the pushed tag as a lightweight tag, whose
+          # contents are the commit message: fetch the annotated tag itself.
+          git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
           notes="$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME")"
           if [ -z "$(printf '%s' "$notes" | tr -d '[:space:]')" ]; then
             notes="Release $GITHUB_REF_NAME"
