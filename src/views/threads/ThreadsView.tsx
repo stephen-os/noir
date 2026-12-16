@@ -20,7 +20,7 @@ export function ThreadsView() {
   // The mutations outlive switching sessions: show only this one's failure.
   const ownError = (m: typeof rename | typeof remove) =>
     m.variables?.sessionId === session.id ? m.error : null;
-  // Keyed by session, so switching starts at the top with nothing left over.
+  // Keyed by session, so switching starts fresh with nothing left over.
   return (
     <ThreadTranscript
       key={session.id}

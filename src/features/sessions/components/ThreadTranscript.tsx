@@ -6,7 +6,13 @@ import { InlineRename } from "@/shared/components/InlineRename";
 import { QueryState } from "@/shared/components/QueryState";
 import { ViewLayout } from "@/shared/components/ViewLayout";
 import { useConfirm } from "@/shared/hooks/useConfirm";
-import { TranscriptRows, indexTranscript, visibleMessages } from "@/shared/transcript";
+import {
+  JumpToBottom,
+  TranscriptRows,
+  indexTranscript,
+  visibleMessages,
+  type TranscriptRowsControl,
+} from "@/shared/transcript";
 import { Button } from "@/shared/ui/button";
 import { sessionTitle } from "@/shared/lib/session";
 import { toTranscript } from "../model";
@@ -42,6 +48,7 @@ export function ThreadTranscript({
   const transcript = useMemo(() => indexTranscript(messages), [messages]);
   const visible = useMemo(() => visibleMessages(messages, transcript), [messages, transcript]);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const rowsRef = useRef<TranscriptRowsControl>(null);
 
   return (
     <ViewLayout
@@ -102,7 +109,21 @@ export function ThreadTranscript({
         isEmpty={() => visible.length === 0}
         empty={{ title: "No messages in this session" }}
       >
-        {() => <TranscriptRows messages={visible} index={transcript} scrollRef={scrollRef} />}
+        {() => (
+          <>
+            <TranscriptRows
+              messages={visible}
+              index={transcript}
+              scrollRef={scrollRef}
+              startAtBottom
+              control={rowsRef}
+            />
+            <JumpToBottom
+              scrollRef={scrollRef}
+              onJump={() => rowsRef.current?.scrollToRow(visible.length - 1, "end")}
+            />
+          </>
+        )}
       </QueryState>
       {confirmDialog}
     </ViewLayout>

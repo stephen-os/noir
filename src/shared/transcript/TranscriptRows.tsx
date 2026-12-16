@@ -1,24 +1,34 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref, type RefObject } from "react";
+import { useVirtualizer, type ScrollToOptions } from "@tanstack/react-virtual";
 import type { TranscriptIndex } from "./model";
 import { StreamMessage } from "./StreamMessage";
 import type { ClaudeStreamMessage } from "./types";
 
+/** Scrolls the rows from outside: the rows are virtualized, so setting `scrollTop` can't reach a row. */
+export interface TranscriptRowsControl {
+  scrollToRow: (row: number, align: ScrollToOptions["align"]) => void;
+}
+
 /**
  * A transcript's visible messages as rows, rendering only those on screen so
  * long transcripts stay fast. `scrollRef` is the element that scrolls them.
- * With `follow`, it keeps to the newest row while you're at the bottom.
+ * With `follow`, it keeps to the newest row while you're at the bottom; with
+ * `startAtBottom`, it opens on the newest row.
  */
 export function TranscriptRows({
   messages,
   index,
   scrollRef,
   follow = false,
+  startAtBottom = false,
+  control,
 }: {
   messages: ClaudeStreamMessage[];
   index: TranscriptIndex;
   scrollRef: RefObject<HTMLDivElement | null>;
   follow?: boolean;
+  startAtBottom?: boolean;
+  control?: Ref<TranscriptRowsControl>;
 }) {
   // Where the rows start inside the scrolling element. Whatever sits above them
   // there (a run's form) shifts every row; without it, following the newest row
@@ -46,6 +56,17 @@ export function TranscriptRows({
     overscan: 6,
     scrollMargin,
   });
+
+  useImperativeHandle(control, () => ({
+    scrollToRow: (row, align) => rows.scrollToIndex(row, { align }),
+  }));
+
+  useEffect(() => {
+    if (startAtBottom && messages.length > 0) {
+      rows.scrollToIndex(messages.length - 1, { align: "end" });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on mount; `follow` handles later rows
+  }, []);
 
   useEffect(() => {
     const el = scrollRef.current;
