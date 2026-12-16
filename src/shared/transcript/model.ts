@@ -6,6 +6,23 @@ export interface TranscriptIndex {
   results: Map<string, any>;
 }
 
+/** The kinds of line `StreamMessage` draws. */
+export type MessageKind = "summary" | "init" | "assistant" | "user" | "result";
+
+/**
+ * What a transcript line is drawn as, or null when it isn't drawn: a session's
+ * JSONL also holds Claude Code's bookkeeping (titles, attachments, API request
+ * records, hook and turn summaries…), which gets no row.
+ */
+export function messageKind(m: ClaudeStreamMessage): MessageKind | null {
+  if (m.leafUuid && m.summary && (m as any).type === "summary") return "summary";
+  if (m.type === "system" && m.subtype === "init") return "init";
+  if (m.type === "assistant" && m.message) return "assistant";
+  if (m.type === "user") return "user";
+  if (m.type === "result") return "result";
+  return null;
+}
+
 /** Indexes a transcript once, so each message can find its tool call or result. */
 export function indexTranscript(messages: ClaudeStreamMessage[]): TranscriptIndex {
   const index: TranscriptIndex = { calls: new Map(), results: new Map() };

@@ -1,7 +1,7 @@
 import React from "react";
 import { ErrorBoundary } from "@/shared/components/ErrorBoundary";
 import { AssistantMessage } from "./AssistantMessage";
-import type { TranscriptIndex } from "./model";
+import { messageKind, type TranscriptIndex } from "./model";
 import { ResultMessage } from "./ResultMessage";
 import type { ClaudeStreamMessage } from "./types";
 import { UserMessage } from "./UserMessage";
@@ -20,35 +20,27 @@ const StreamMessageComponent: React.FC<StreamMessageProps> = ({ message, transcr
     return null;
   }
 
-  if (message.leafUuid && message.summary && (message as any).type === "summary") {
-    return <SummaryWidget summary={message.summary} leafUuid={message.leafUuid} />;
+  switch (messageKind(message)) {
+    case "summary":
+      return <SummaryWidget summary={message.summary} leafUuid={message.leafUuid} />;
+    case "init":
+      return (
+        <SystemInitializedWidget
+          sessionId={message.session_id}
+          model={message.model}
+          cwd={message.cwd}
+          tools={message.tools}
+        />
+      );
+    case "assistant":
+      return <AssistantMessage message={message.message!} transcript={transcript} />;
+    case "user":
+      return <UserMessage message={message} transcript={transcript} />;
+    case "result":
+      return <ResultMessage message={message} />;
+    default:
+      return null;
   }
-
-  if (message.type === "system" && message.subtype === "init") {
-    return (
-      <SystemInitializedWidget
-        sessionId={message.session_id}
-        model={message.model}
-        cwd={message.cwd}
-        tools={message.tools}
-      />
-    );
-  }
-
-  if (message.type === "assistant" && message.message) {
-    return <AssistantMessage message={message.message} transcript={transcript} />;
-  }
-
-  if (message.type === "user") {
-    return <UserMessage message={message} transcript={transcript} />;
-  }
-
-  if (message.type === "result") {
-    return <ResultMessage message={message} />;
-  }
-
-  // Skip rendering if no meaningful content
-  return null;
 };
 
 /** One transcript message. A message that fails to render shows an error in its place. */
