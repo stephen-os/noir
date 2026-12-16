@@ -3,6 +3,7 @@ import { FileText, ChevronRight } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { useSyntaxTheme } from "@/shared/theme";
+import { useRevealed } from "../reveal";
 import { getLanguage } from "./getLanguage";
 
 /**
@@ -12,7 +13,9 @@ export const ReadResultWidget: React.FC<{ content: string; filePath?: string }> 
   content,
   filePath,
 }) => {
-  const [isExpanded, setIsExpanded] = useState(false);
+  const revealed = useRevealed(content);
+  const [expanded, setIsExpanded] = useState(false);
+  const isExpanded = expanded || revealed;
   const syntaxTheme = useSyntaxTheme();
 
   // Parse content to separate line numbers from code

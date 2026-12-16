@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { ChevronRight, Sparkles, Bot } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
+import { useRevealed } from "../reveal";
 
 /**
  * Widget for displaying AI thinking/reasoning content
@@ -10,7 +11,9 @@ export const ThinkingWidget: React.FC<{
   thinking: string;
   signature?: string;
 }> = ({ thinking }) => {
-  const [isExpanded, setIsExpanded] = useState(false);
+  const revealed = useRevealed(thinking);
+  const [expanded, setIsExpanded] = useState(false);
+  const isExpanded = expanded || revealed;
 
   // Strip whitespace from thinking content
   const trimmedThinking = thinking.trim();

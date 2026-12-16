@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { toolResultText } from "../model";
+import { useRevealed } from "../reveal";
 
 /**
  * Widget for Grep tool
@@ -24,9 +25,11 @@ export const GrepWidget: React.FC<{
   exclude?: string;
   result?: any;
 }> = ({ pattern, include, path, exclude, result }) => {
-  const [isExpanded, setIsExpanded] = useState(true);
+  const [expanded, setIsExpanded] = useState(true);
 
   const resultContent = toolResultText(result);
+  const revealed = useRevealed(resultContent);
+  const isExpanded = expanded || revealed;
   const isError = result?.is_error || false;
 
   // Parse grep results to extract file paths and matches

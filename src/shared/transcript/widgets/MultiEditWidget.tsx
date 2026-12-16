@@ -4,6 +4,7 @@ import { cn } from "@/shared/lib/utils";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import * as Diff from "diff";
 import { useSyntaxTheme } from "@/shared/theme";
+import { useRevealed } from "../reveal";
 import { getLanguage } from "./getLanguage";
 
 /**
@@ -14,7 +15,9 @@ export const MultiEditWidget: React.FC<{
   edits: Array<{ old_string: string; new_string: string }>;
   result?: any;
 }> = ({ file_path, edits }) => {
-  const [isExpanded, setIsExpanded] = useState(false);
+  const revealed = useRevealed(edits.map((e) => `${e.old_string}\n${e.new_string}`).join("\n"));
+  const [expanded, setIsExpanded] = useState(false);
+  const isExpanded = expanded || revealed;
   const language = getLanguage(file_path);
   const syntaxTheme = useSyntaxTheme();
 

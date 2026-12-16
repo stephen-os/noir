@@ -7,6 +7,7 @@ import {
   useApplyAppearance,
 } from "@/features/app-settings";
 import { checkForUpdate } from "@/platform/updater";
+import { isFindKey } from "@/shared/lib/keys";
 import { logError } from "@/shared/lib/logError";
 import { ThemeModeProvider } from "@/shared/theme";
 import { queryClient } from "./queryClient";
@@ -25,6 +26,15 @@ export function App() {
   }, []);
   useEffect(() => {
     checkForUpdate().catch(logError("check for update"));
+  }, []);
+  // Ctrl+F is noir's: Threads opens its search, and elsewhere it does nothing, so
+  // WebView2's own find bar never opens. A focused terminal takes the key first.
+  useEffect(() => {
+    const swallowFind = (e: KeyboardEvent) => {
+      if (isFindKey(e)) e.preventDefault();
+    };
+    window.addEventListener("keydown", swallowFind);
+    return () => window.removeEventListener("keydown", swallowFind);
   }, []);
 
   // New agent cards take their names from Preferences.

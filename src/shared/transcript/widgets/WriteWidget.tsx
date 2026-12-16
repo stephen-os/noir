@@ -5,6 +5,7 @@ import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { Button } from "@/shared/ui/button";
 import { createPortal } from "react-dom";
 import { useSyntaxTheme } from "@/shared/theme";
+import { useRevealed } from "../reveal";
 import { getLanguage } from "./getLanguage";
 
 /**
@@ -18,7 +19,9 @@ export const WriteWidget: React.FC<{ filePath: string; content: string; result?:
   const syntaxTheme = useSyntaxTheme();
 
   const language = getLanguage(filePath);
-  const isLargeContent = content.length > 1000;
+  // Shown whole while the current search result is in it, so the match is on screen.
+  const revealed = useRevealed(content);
+  const isLargeContent = content.length > 1000 && !revealed;
   const displayContent = isLargeContent ? content.substring(0, 1000) + "\n..." : content;
 
   // Maximized view as a modal

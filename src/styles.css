@@ -82,6 +82,15 @@ html {
 }
 
 /* Dark theme configuration */
+/* Thread search (#25, useSearchHighlights): every match, and the one you're on. */
+::highlight(noir-search) {
+  background-color: color-mix(in oklch, var(--color-warning) 35%, transparent);
+}
+::highlight(noir-search-current) {
+  background-color: var(--color-warning);
+  color: var(--color-background);
+}
+
 @theme {
   /* Colors */
   --color-background: oklch(0.1 0.01 240);

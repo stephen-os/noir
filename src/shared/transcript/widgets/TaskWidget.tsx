@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { ChevronRight, Sparkles, Bot, Zap } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
+import { useRevealed } from "../reveal";
 
 /**
  * Widget for Task tool - displays sub-agent task information
@@ -10,7 +11,9 @@ export const TaskWidget: React.FC<{
   prompt?: string;
   result?: any;
 }> = ({ description, prompt }) => {
-  const [isExpanded, setIsExpanded] = useState(false);
+  const revealed = useRevealed(prompt);
+  const [expanded, setIsExpanded] = useState(false);
+  const isExpanded = expanded || revealed;
 
   return (
     <div className="space-y-2">

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { User } from "lucide-react";
 import { Card, CardContent } from "@/shared/ui/card";
-import { withoutPasteTags, type TranscriptIndex } from "./model";
+import { classifyStringTurn, withoutPasteTags, type TranscriptIndex } from "./model";
 import { widgetShowsResult } from "./toolWidgets";
 import { ToolResult } from "./ToolResult";
 import type { ClaudeStreamMessage } from "./types";
@@ -71,22 +71,16 @@ function userPart(part: any, key: number, transcript: TranscriptIndex): ReactNod
 
 /** A turn given as one string: a slash command, a command's output, or plain text. */
 function StringTurn({ text }: { text: string }) {
-  const command = text.match(
-    /<command-name>(.+?)<\/command-name>[\s\S]*?<command-message>(.+?)<\/command-message>[\s\S]*?<command-args>(.*?)<\/command-args>/,
-  );
-  if (command) {
-    const [, commandName, commandMessage, commandArgs] = command;
+  const turn = classifyStringTurn(text);
+  if (turn.kind === "command") {
     return (
       <CommandWidget
-        commandName={commandName.trim()}
-        commandMessage={commandMessage.trim()}
-        commandArgs={commandArgs?.trim()}
+        commandName={turn.name}
+        commandMessage={turn.message}
+        commandArgs={turn.args}
       />
     );
   }
-
-  const stdout = text.match(/<local-command-stdout>([\s\S]*?)<\/local-command-stdout>/);
-  if (stdout) return <CommandOutputWidget output={stdout[1]} />;
-
-  return <div className="text-sm">{withoutPasteTags(text)}</div>;
+  if (turn.kind === "stdout") return <CommandOutputWidget output={turn.output} />;
+  return <div className="text-sm">{turn.text}</div>;
 }

@@ -49,6 +49,25 @@ export function withoutPasteTags(text: string): string {
   return text.replace(/<\/?pasted_content\b[^>]*>/g, "");
 }
 
+/** What a user turn given as one string is: a slash command, a command's output, or plain text. */
+export type StringTurnView =
+  | { kind: "command"; name: string; message: string; args: string }
+  | { kind: "stdout"; output: string }
+  | { kind: "text"; text: string };
+
+export function classifyStringTurn(text: string): StringTurnView {
+  const command = text.match(
+    /<command-name>(.+?)<\/command-name>[\s\S]*?<command-message>(.+?)<\/command-message>[\s\S]*?<command-args>(.*?)<\/command-args>/,
+  );
+  if (command) {
+    const [, name, message, args] = command;
+    return { kind: "command", name: name.trim(), message: message.trim(), args: args.trim() };
+  }
+  const stdout = text.match(/<local-command-stdout>([\s\S]*?)<\/local-command-stdout>/);
+  if (stdout) return { kind: "stdout", output: stdout[1] };
+  return { kind: "text", text: withoutPasteTags(text) };
+}
+
 /** How a tool result shown on its own is drawn. */
 export type ToolResultView =
   | { kind: "reminder"; before: string; reminder: string; after: string }

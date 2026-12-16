@@ -80,6 +80,14 @@ export function widgetShowsResult(call: ToolUse | undefined): boolean {
   return !!call && toolWidget(call) !== null;
 }
 
+/** The tools whose widget draws the result as well as the call. The others draw only the call (#20). */
+const DRAWS_RESULT = new Set(["bash", "glob", "grep", "ls", "read", "todoread", "webfetch", "websearch"]);
+
+/** Whether a tool call's widget draws its result. When it doesn't, the result isn't shown anywhere. */
+export function widgetDrawsResult(call: ToolUse | undefined): boolean {
+  return widgetShowsResult(call) && DRAWS_RESULT.has(call!.name!.toLowerCase());
+}
+
 /** A tool call: its tool's widget, or the tool's name and input as JSON. */
 export function ToolCall({ call, result }: { call: ToolUse; result?: unknown }) {
   const widget = toolWidget(call, result);

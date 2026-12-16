@@ -12,6 +12,7 @@ import { cn } from "@/shared/lib/utils";
 import { openUrl } from "@/platform/shell";
 import { logError } from "@/shared/lib/logError";
 import { toolResultText } from "../model";
+import { useRevealed } from "../reveal";
 
 /**
  * Widget for WebFetch tool - displays URL fetching with optional prompts
@@ -21,10 +22,14 @@ export const WebFetchWidget: React.FC<{
   prompt?: string;
   result?: any;
 }> = ({ url, prompt, result }) => {
-  const [isExpanded, setIsExpanded] = useState(false);
-  const [showFullContent, setShowFullContent] = useState(false);
+  const [expanded, setIsExpanded] = useState(false);
+  const [fullContent, setShowFullContent] = useState(false);
 
   const fetchedContent = toolResultText(result);
+  const revealedPrompt = useRevealed(prompt);
+  const revealedContent = useRevealed(fetchedContent);
+  const isExpanded = expanded || revealedPrompt;
+  const showFullContent = fullContent || revealedContent;
   const isLoading = !result;
   const hasError =
     result?.is_error ||

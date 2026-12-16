@@ -8,8 +8,10 @@ import { ViewLayout } from "@/shared/components/ViewLayout";
 import { useConfirm } from "@/shared/hooks/useConfirm";
 import {
   JumpToBottom,
+  SearchPanel,
   TranscriptRows,
   indexTranscript,
+  useTranscriptSearch,
   visibleMessages,
   type TranscriptRowsControl,
 } from "@/shared/transcript";
@@ -21,8 +23,8 @@ import { useSessionHistory } from "../sessions.queries";
 /**
  * A session's whole conversation, rendered with the shared transcript widgets,
  * with buttons to resume it in an agent card, delete it or close it; click the
- * name to rename it. Only the rows on screen are rendered, so long sessions stay
- * fast.
+ * name to rename it, and Ctrl+F to search it. Only the rows on screen are
+ * rendered, so long sessions stay fast.
  */
 export function ThreadTranscript({
   session,
@@ -49,9 +51,23 @@ export function ThreadTranscript({
   const visible = useMemo(() => visibleMessages(messages, transcript), [messages, transcript]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const rowsRef = useRef<TranscriptRowsControl>(null);
+  const search = useTranscriptSearch(visible, transcript, scrollRef, rowsRef);
 
   return (
     <ViewLayout
+      aside={
+        search.open && (
+          <SearchPanel
+            inputRef={search.inputRef}
+            term={search.term}
+            onTermChange={search.setTerm}
+            hits={search.hits}
+            current={search.current}
+            onGoTo={search.goTo}
+            onClose={search.close}
+          />
+        )
+      }
       title={
         renaming ? (
           <InlineRename
@@ -117,6 +133,7 @@ export function ThreadTranscript({
               scrollRef={scrollRef}
               startAtBottom
               control={rowsRef}
+              reveal={search.reveal}
             />
             <JumpToBottom
               scrollRef={scrollRef}

@@ -1,6 +1,7 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref, type RefObject } from "react";
 import { useVirtualizer, type ScrollToOptions } from "@tanstack/react-virtual";
 import type { TranscriptIndex } from "./model";
+import { RevealContext } from "./reveal";
 import { StreamMessage } from "./StreamMessage";
 import type { ClaudeStreamMessage } from "./types";
 
@@ -13,7 +14,8 @@ export interface TranscriptRowsControl {
  * A transcript's visible messages as rows, rendering only those on screen so
  * long transcripts stay fast. `scrollRef` is the element that scrolls them.
  * With `follow`, it keeps to the newest row while you're at the bottom; with
- * `startAtBottom`, it opens on the newest row.
+ * `startAtBottom`, it opens on the newest row. `reveal` opens the collapsed
+ * widgets holding a search term in one row (see `useRevealed`).
  */
 export function TranscriptRows({
   messages,
@@ -22,6 +24,7 @@ export function TranscriptRows({
   follow = false,
   startAtBottom = false,
   control,
+  reveal,
 }: {
   messages: ClaudeStreamMessage[];
   index: TranscriptIndex;
@@ -29,6 +32,7 @@ export function TranscriptRows({
   follow?: boolean;
   startAtBottom?: boolean;
   control?: Ref<TranscriptRowsControl>;
+  reveal?: { row: number; term: string } | null;
 }) {
   // Where the rows start inside the scrolling element. Whatever sits above them
   // there (a run's form) shifts every row; without it, following the newest row
@@ -85,7 +89,9 @@ export function TranscriptRows({
           className="absolute inset-x-0 pb-3"
           style={{ top: row.start - scrollMargin }}
         >
-          <StreamMessage message={messages[row.index]} transcript={index} />
+          <RevealContext.Provider value={reveal?.row === row.index ? reveal.term : ""}>
+            <StreamMessage message={messages[row.index]} transcript={index} />
+          </RevealContext.Provider>
         </div>
       ))}
     </div>

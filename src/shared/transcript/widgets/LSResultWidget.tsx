@@ -1,12 +1,14 @@
 import React, { useState } from "react";
 import { FolderOpen, FileText, Terminal, ChevronRight, FileCode, Folder } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
+import { useRevealed } from "../reveal";
 
 /**
  * Widget for LS tool result - displays directory tree structure
  */
 export const LSResultWidget: React.FC<{ content: string }> = ({ content }) => {
   const [expandedDirs, setExpandedDirs] = useState<Set<string>>(new Set());
+  const revealed = useRevealed(content);
 
   // Parse the directory tree structure
   const parseDirectoryTree = (rawContent: string) => {
@@ -93,7 +95,7 @@ export const LSResultWidget: React.FC<{ content: string }> = ({ content }) => {
     const hasChildren =
       entry.type === "directory" &&
       entries.some((e) => e.path.startsWith(entry.path + "/") && e.level === entry.level + 1);
-    const isExpanded = expandedDirs.has(entry.path) || isRoot;
+    const isExpanded = expandedDirs.has(entry.path) || isRoot || revealed;
 
     const getIcon = () => {
       if (entry.type === "directory") {

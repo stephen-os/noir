@@ -4,6 +4,7 @@ import ReactMarkdown from "react-markdown";
 import { openUrl } from "@/platform/shell";
 import { logError } from "@/shared/lib/logError";
 import { toolResultText } from "../model";
+import { useRevealed } from "../reveal";
 
 /**
  * Widget for WebSearch tool - displays web search query and results
@@ -13,6 +14,7 @@ export const WebSearchWidget: React.FC<{
   result?: any;
 }> = ({ query, result }) => {
   const [expandedSections, setExpandedSections] = useState<Set<number>>(new Set());
+  const revealed = useRevealed(toolResultText(result));
 
   // Parse the result to extract all links sections and build a structured representation
   const parseSearchResult = (resultContent: string) => {
@@ -128,7 +130,7 @@ export const WebSearchWidget: React.FC<{
                   );
                 } else if (section.type === "links" && Array.isArray(section.content)) {
                   const links = section.content;
-                  const isExpanded = expandedSections.has(idx);
+                  const isExpanded = expandedSections.has(idx) || revealed;
 
                   return (
                     <div key={idx} className="space-y-1.5">

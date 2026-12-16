@@ -1,11 +1,15 @@
 import type { ReactNode, Ref } from "react";
 
-/** A view's page: a compact header (title, description, actions) above a scrolling body. */
+/**
+ * A view's page: a compact header (title, description, actions) above a
+ * scrolling body, with an optional side panel (`aside`) to the body's right.
+ */
 export function ViewLayout({
   title,
   description,
   actions,
   scrollRef,
+  aside,
   children,
 }: {
   title: ReactNode;
@@ -13,6 +17,7 @@ export function ViewLayout({
   actions?: ReactNode;
   /** The scrolling element, for a virtualized list inside. */
   scrollRef?: Ref<HTMLDivElement>;
+  aside?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -24,8 +29,11 @@ export function ViewLayout({
         </div>
         {actions}
       </header>
-      <div ref={scrollRef} className="flex-1 overflow-y-auto">
-        <div className="max-w-4xl mx-auto p-4 space-y-4">{children}</div>
+      <div className="flex-1 min-h-0 flex">
+        <div ref={scrollRef} className="flex-1 min-w-0 overflow-y-auto">
+          <div className="max-w-4xl mx-auto p-4 space-y-4">{children}</div>
+        </div>
+        {aside}
       </div>
     </div>
   );
