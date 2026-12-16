@@ -488,6 +488,31 @@ Updates are verified against an embedded minisign public key (private key only i
 - The installer is still unsigned for SmartScreen — Authenticode is a separate paid step (see §3 code-signing,
   won't-do).
 
+## New ideas (2026-12-16)
+
+### 22. Open a thread at the bottom of the conversation
+Opening a thread starts at the first message; it should start at the newest, like the conversation does in a
+card. `ThreadsView` keys `ThreadTranscript` by session, so each thread mounts fresh at the top. The rows are
+virtualized (`TranscriptRows`), so this means scrolling the virtualizer to the last row once the history has
+loaded (as `follow` already does for runs), not setting `scrollTop`.
+
+### 23. Jump-to-bottom button in threads
+While you're scrolled up in a thread, show a button that jumps back to the newest message. Hide it when you're
+already at the bottom.
+
+### 24. Bug: pasted text shows raw `<pasted_content>` tags in transcripts
+Claude Code stores a pasted block in the user message as `<pasted_content id="…">…</pasted_content id="…">`.
+`UserMessage` already handles the `<command-name>` and `<local-command-stdout>` wrappers but not this one, so
+threads show the tags and their random id as text. Render the pasted text without the tags.
+
+### 25. Thread search as a side panel with results in context (like Word's Navigation pane)
+A dedicated right-side panel: type a term and get a list of every match, each a snippet of the surrounding
+text with the term highlighted. Clicking a snippet scrolls the thread to that match; next/previous still step
+through them. This is how Word's Ctrl+F Navigation pane works (Word docks it on the left by default; noir puts
+it on the right).
+- The search has to run over the loaded messages, not the page: the transcript renders only the rows on screen,
+  so a find over the DOM (the browser's Ctrl+F) misses everything scrolled away.
+
 ---
 
 ## Known rough edges (reference)
