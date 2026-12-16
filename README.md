@@ -64,7 +64,9 @@ first launch — choose **More info → Run anyway**.
 ## Updates
 
 noir updates itself from its GitHub releases. On launch it checks for a newer version and, if
-one is available, asks before installing — it won't interrupt running agents without your say.
+one is available, says so with a Windows notification ("1.0.1 → 1.1.0"). It installs only when you
+click **Install and restart**, so it won't interrupt running agents without your say. After the
+update, noir shows that release's notes once. You can also check from Preferences › Updates.
 Nothing to configure.
 
 ## Build from source

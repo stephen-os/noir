@@ -7,6 +7,7 @@ import {
   ProxySection,
   StorageSection,
 } from "@/features/app-settings";
+import { UpdatesSection } from "@/features/updates";
 import { ViewLayout } from "@/shared/components/ViewLayout";
 
 /** noir's own preferences, kept in ~/.noir/prefs.json; plus the saved-agents database. */
@@ -18,6 +19,7 @@ export function PreferencesView() {
       <AgentNamesSection defaults={AGENT_NAMES} />
       <ClaudeBinarySection />
       <ProxySection />
+      <UpdatesSection />
       <StorageSection />
     </ViewLayout>
   );

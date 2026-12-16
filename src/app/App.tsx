@@ -6,7 +6,7 @@ import {
   useAppearance,
   useApplyAppearance,
 } from "@/features/app-settings";
-import { checkForUpdate } from "@/platform/updater";
+import { ReleaseNotesDialog, announceUpdate } from "@/features/updates";
 import { isFindKey } from "@/shared/lib/keys";
 import { logError } from "@/shared/lib/logError";
 import { ThemeModeProvider } from "@/shared/theme";
@@ -25,7 +25,7 @@ export function App() {
     migrateLegacyNotificationPrefs(queryClient).catch(logError("migrate notification prefs"));
   }, []);
   useEffect(() => {
-    checkForUpdate().catch(logError("check for update"));
+    announceUpdate().catch(logError("check for update"));
   }, []);
   // Ctrl+F is noir's: Threads opens its search, and elsewhere it does nothing, so
   // WebView2's own find bar never opens. A focused terminal takes the key first.
@@ -48,10 +48,12 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, []);
 
+  const introShowing = startupIntro && !introOver;
   return (
     <ThemeModeProvider theme={theme}>
       <Shell />
-      <StartupIntro visible={startupIntro && !introOver} />
+      <StartupIntro visible={introShowing} />
+      {!introShowing && <ReleaseNotesDialog />}
     </ThemeModeProvider>
   );
 }

@@ -1,28 +1,20 @@
-import { ask } from "@tauri-apps/plugin-dialog";
+import { getVersion } from "@tauri-apps/api/app";
 import { relaunch } from "@tauri-apps/plugin-process";
-import { check } from "@tauri-apps/plugin-updater";
+import { check, type Update } from "@tauri-apps/plugin-updater";
+
+export type { Update };
+
+/** The version of noir that's running. */
+export const appVersion = (): Promise<string> => getVersion();
+
+/** A newer signed release on GitHub (its version, notes, and how to install it), or null. */
+export const findUpdate = (): Promise<Update | null> => check();
 
 /**
- * Checks GitHub for a newer release and, if one exists, asks before installing.
- * We prompt rather than auto-install: installing relaunches noir, which closes
- * every running agent terminal, so the user gets to pick the moment.
+ * Downloads and installs an update, then restarts into it. noir closes while
+ * the installer replaces it, which ends every agent card's terminal.
  */
-export async function checkForUpdate(): Promise<void> {
-  const update = await check();
-  if (!update) return;
-
-  const confirmed = await ask(
-    `noir ${update.version} is available — you have ${update.currentVersion}.\n\n` +
-      "Install now? noir will restart and any running agents will close.",
-    {
-      title: "Update available",
-      kind: "info",
-      okLabel: "Install and restart",
-      cancelLabel: "Later",
-    },
-  );
-  if (!confirmed) return;
-
+export async function installAndRestart(update: Update): Promise<void> {
   await update.downloadAndInstall();
   await relaunch();
 }
