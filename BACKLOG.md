@@ -490,22 +490,22 @@ Updates are verified against an embedded minisign public key (private key only i
 
 ## New ideas (2026-12-16)
 
-### 22. Open a thread at the bottom of the conversation
+### 22. Open a thread at the bottom of the conversation — ✅ done
 Opening a thread starts at the first message; it should start at the newest, like the conversation does in a
 card. `ThreadsView` keys `ThreadTranscript` by session, so each thread mounts fresh at the top. The rows are
 virtualized (`TranscriptRows`), so this means scrolling the virtualizer to the last row once the history has
-loaded (as `follow` already does for runs), not setting `scrollTop`.
+loaded (as `follow` already does for runs), not setting `scrollTop`. (commit `09be64e`)
 
-### 23. Jump-to-bottom button in threads
+### 23. Jump-to-bottom button in threads — ✅ done
 While you're scrolled up in a thread, show a button that jumps back to the newest message. Hide it when you're
-already at the bottom.
+already at the bottom. (commit `09be64e`)
 
-### 24. Bug: pasted text shows raw `<pasted_content>` tags in transcripts
+### 24. Bug: pasted text shows raw `<pasted_content>` tags in transcripts — ✅ fixed
 Claude Code stores a pasted block in the user message as `<pasted_content id="…">…</pasted_content id="…">`.
 `UserMessage` already handles the `<command-name>` and `<local-command-stdout>` wrappers but not this one, so
-threads show the tags and their random id as text. Render the pasted text without the tags.
+threads show the tags and their random id as text. Render the pasted text without the tags. (commit `22b63a4`)
 
-### 25. Thread search as a side panel with results in context (like Word's Navigation pane)
+### 25. Thread search as a side panel with results in context (like Word's Navigation pane) — ✅ done
 A dedicated right-side panel: type a term and get a list of every match, each a snippet of the surrounding
 text with the term highlighted. Clicking a snippet scrolls the thread to that match; next/previous still step
 through them. This is how Word's Ctrl+F Navigation pane works (Word docks it on the left by default; noir puts
@@ -520,6 +520,22 @@ it on the right).
 - The search has to run over the loaded messages, not the page: the transcript renders only the rows on screen,
   so a find over the DOM misses everything scrolled away. Jumping to a match scrolls the virtualizer to its row
   and opens a collapsed tool widget if the match is inside it.
+- Shipped in `913423b`: `searchTranscript` (search over the rows, tested), `SearchPanel`, highlights with the
+  CSS Custom Highlight API (`useSearchHighlights`), and `useRevealed` in nine collapsible widgets. Typing
+  doesn't jump; Enter/↓ starts at the first match and Shift+Enter/↑ at the last. At most 1000 matches.
+- Known limits: a match split across elements (a word half in bold, a token split by syntax colouring) is listed
+  but not highlighted. When a widget draws text a different number of times than the transcript holds it (a
+  file path in a header and the body), the "current" mark can land on a neighbouring match in the same row.
+  TodoRead (a tool Claude Code no longer has) and the session-start row don't take part. In a narrow window the
+  320px panel leaves the thread little room.
+- Gotcha found on the way: WebView2's `scrollIntoView()` returns a Promise (TypeScript still says `void`), so a
+  one-line effect `useEffect(() => el.scrollIntoView())` hands React a Promise as its cleanup and crashes the
+  view on the next change. Write such effects with braces.
+
+### 26. Bug: some rows draw as blank space in threads
+Scrolling a thread shows tall empty gaps between some rows (about 100px, e.g. above a "Thinking…" row). They
+seem to sit where a tool result holds an image (a screenshot read with the Read tool), but the cause isn't
+confirmed yet. Seen 2026-12-16 while testing #22/#23.
 
 ---
 
