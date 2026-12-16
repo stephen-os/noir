@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyToolResult, indexTranscript, toolResultText } from "./model";
+import { classifyToolResult, indexTranscript, toolResultText, withoutPasteTags } from "./model";
 import type { ClaudeStreamMessage } from "./types";
 
 const call = (id: string, name: string): ClaudeStreamMessage => ({
@@ -97,5 +97,16 @@ describe("classifyToolResult", () => {
       text: "boom",
       isError: true,
     });
+  });
+});
+
+describe("withoutPasteTags", () => {
+  it("keeps the pasted text and drops the tags around it", () => {
+    const prompt = 'see this:\n<pasted_content id="9bb4">\nthe log\n</pasted_content id="9bb4">\nthanks';
+    expect(withoutPasteTags(prompt)).toBe("see this:\n\nthe log\n\nthanks");
+  });
+
+  it("leaves a prompt without pastes as it is", () => {
+    expect(withoutPasteTags("plain <b>text</b>")).toBe("plain <b>text</b>");
   });
 });

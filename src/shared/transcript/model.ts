@@ -41,6 +41,14 @@ export function toolResultText(result: { content?: unknown } | null | undefined)
   return JSON.stringify(content, null, 2);
 }
 
+/**
+ * A prompt's text without the tags Claude Code wraps around pasted text
+ * (`<pasted_content id="…">…</pasted_content id="…">`), keeping what was pasted.
+ */
+export function withoutPasteTags(text: string): string {
+  return text.replace(/<\/?pasted_content\b[^>]*>/g, "");
+}
+
 /** How a tool result shown on its own is drawn. */
 export type ToolResultView =
   | { kind: "reminder"; before: string; reminder: string; after: string }

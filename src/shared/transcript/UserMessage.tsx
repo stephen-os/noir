@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { User } from "lucide-react";
 import { Card, CardContent } from "@/shared/ui/card";
-import type { TranscriptIndex } from "./model";
+import { withoutPasteTags, type TranscriptIndex } from "./model";
 import { widgetShowsResult } from "./toolWidgets";
 import { ToolResult } from "./ToolResult";
 import type { ClaudeStreamMessage } from "./types";
@@ -62,7 +62,7 @@ function userPart(part: any, key: number, transcript: TranscriptIndex): ReactNod
       typeof part.text === "string" ? part.text : part.text?.text || JSON.stringify(part.text);
     return (
       <div key={key} className="text-sm">
-        {text}
+        {withoutPasteTags(text)}
       </div>
     );
   }
@@ -88,5 +88,5 @@ function StringTurn({ text }: { text: string }) {
   const stdout = text.match(/<local-command-stdout>([\s\S]*?)<\/local-command-stdout>/);
   if (stdout) return <CommandOutputWidget output={stdout[1]} />;
 
-  return <div className="text-sm">{text}</div>;
+  return <div className="text-sm">{withoutPasteTags(text)}</div>;
 }
