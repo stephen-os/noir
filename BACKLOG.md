@@ -532,10 +532,15 @@ it on the right).
   one-line effect `useEffect(() => el.scrollIntoView())` hands React a Promise as its cleanup and crashes the
   view on the next change. Write such effects with braces.
 
-### 26. Bug: some rows draw as blank space in threads
+### 26. Bug: some rows draw as blank space in threads — ✅ fixed
 Scrolling a thread shows tall empty gaps between some rows (about 100px, e.g. above a "Thinking…" row). They
 seem to sit where a tool result holds an image (a screenshot read with the Read tool), but the cause isn't
 confirmed yet. Seen 2026-12-16 while testing #22/#23.
+- Cause: not images. A session's JSONL is mostly Claude Code's bookkeeping (`custom-title`, `agent-name`,
+  `mode`, `attachment`, `api-request`, `data-flow-records`, hook and turn summaries…): 2,098 of one long
+  session's 3,256 rows. `StreamMessage` drew nothing for them, but each still got a row and its 12px padding,
+  so runs of up to 36 made gaps of up to ~430px. `messageKind()` is now the one rule for what is drawn and
+  what gets a row. (commit `eb46393`)
 
 ### 27. Updates announced by a Windows notification, with the release notes after — ✅ done
 Today (#21) noir checks at startup and asks in a dialog that shows only the two versions. Decided 2026-12-16:
