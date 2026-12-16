@@ -537,7 +537,7 @@ Scrolling a thread shows tall empty gaps between some rows (about 100px, e.g. ab
 seem to sit where a tool result holds an image (a screenshot read with the Read tool), but the cause isn't
 confirmed yet. Seen 2026-12-16 while testing #22/#23.
 
-### 27. Updates announced by a Windows notification, with the release notes after
+### 27. Updates announced by a Windows notification, with the release notes after — ✅ done
 Today (#21) noir checks at startup and asks in a dialog that shows only the two versions. Decided 2026-12-16:
 - **When:** at startup only, plus a manual **Check for updates** in Preferences. No periodic checks.
 - **How:** a Windows notification alone, "1.0.1 → 1.1.0", whose one button is **Install and restart**. Ignoring
@@ -546,6 +546,12 @@ Today (#21) noir checks at startup and asks in a dialog that shows only the two 
 - **After:** the first start on the new version shows the release notes once, in a popup you close.
 - Install as today: noir closes, the installer replaces the installed copy in place, noir restarts, and the
   cards resume their sessions.
+- Shipped in `491e5a0` (`features/updates`; `platform/notifications` wraps the one-button notification). The
+  notes travel in localStorage (`noir:releaseNotes`), which every installed version shares.
+- Tested in the VM 2026-12-16: the real 1.0.1 → 1.1.0 update through the old dialog (installed in place, one
+  install entry, restarted in ~6s). Then this flow with the dev build set to 1.0.9: notification, its button,
+  install, restart; release notes once on the next 1.1.0 start; both results of the manual check. A dev build's
+  notification says "Windows PowerShell" as its sender; the installed app's says Noir.
 
 ---
 
