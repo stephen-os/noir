@@ -1,13 +1,20 @@
-import { ThreadTranscript, retitleSession, selectSession, useSessions } from "@/features/sessions";
-import { useDeleteSession, useRenameSession } from "@/features/workspaces";
+import {
+  ThreadTranscript,
+  selectSession,
+  useDeleteSession,
+  useRenameSession,
+  useSession,
+  useSessions,
+} from "@/features/sessions";
 import { EmptyState } from "@/shared/components/EmptyState";
 import { resumeInCard } from "../actions";
 
 /** The conversation picked in the workspace panel. */
 export function ThreadsView() {
-  const session = useSessions((s) => s.selected);
+  const { data: session, isLoading } = useSession(useSessions((s) => s.selected));
   const rename = useRenameSession();
   const remove = useDeleteSession();
+  if (isLoading) return null;
   if (!session) {
     return (
       <EmptyState
@@ -27,9 +34,7 @@ export function ThreadsView() {
       session={session}
       onResume={() => resumeInCard(session)}
       onClose={() => selectSession(null)}
-      onRename={(title) =>
-        rename.mutate({ ...ids, title }, { onSuccess: () => retitleSession(session.id, title) })
-      }
+      onRename={(title) => rename.mutate({ ...ids, title })}
       onDelete={() => remove.mutate(ids, { onSuccess: () => selectSession(null) })}
       error={ownError(rename) ?? ownError(remove)}
     />

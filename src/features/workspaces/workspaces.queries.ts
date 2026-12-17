@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ipc, type Project } from "@/platform/ipc";
 import { useChange } from "@/shared/hooks/useChange";
 import { unhideProject } from "./workspaces.store";
@@ -33,45 +33,10 @@ export function useMissingFolders(paths: string[]): Set<string> {
   return useMemo(() => new Set(data?.checked.filter((p) => !data.found.has(p)) ?? []), [data]);
 }
 
-/**
- * A project's sessions (for an expanded row). They're read again whenever the
- * project's sessions change.
- */
-export function useProjectSessions(project: Project) {
-  return useQuery({
-    queryKey: ["sessions", project.id, project.sessions.length, project.most_recent_session],
-    queryFn: () => ipc.sessionsList(project.id),
-    placeholderData: keepPreviousData,
-  });
-}
-
 /** Deletes a project's whole history from ~/.claude. */
 export function useDeleteProject() {
   return useChange(PROJECTS, (project: Project) => ipc.projectsDelete(project.id), {
     // Drop the now-stale hide; it would otherwise hide the folder's next history.
     onSuccess: (_, project) => unhideProject(project.id),
-  });
-}
-
-/** Deletes one session's transcript. */
-export function useDeleteSession() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (v: { projectId: string; sessionId: string }) =>
-      ipc.sessionsDelete(v.projectId, v.sessionId),
-    onSettled: (_, __, v) => {
-      void queryClient.invalidateQueries({ queryKey: ["sessions", v.projectId] });
-      void queryClient.invalidateQueries({ queryKey: PROJECTS });
-    },
-  });
-}
-
-/** Names a session the way Claude Code's rename does (shown by `claude --resume` too). */
-export function useRenameSession() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (v: { projectId: string; sessionId: string; title: string }) =>
-      ipc.sessionsRename(v.projectId, v.sessionId, v.title),
-    onSettled: (_, __, v) => queryClient.invalidateQueries({ queryKey: ["sessions", v.projectId] }),
   });
 }

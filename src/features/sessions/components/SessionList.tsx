@@ -1,6 +1,10 @@
+import { useState } from "react";
 import { MessageSquare, Plus } from "lucide-react";
 import type { Project, Session } from "@/platform/ipc";
+import { InlineError } from "@/shared/components/InlineError";
 import { InlineRename } from "@/shared/components/InlineRename";
+import { useClickOrDoubleClick } from "@/shared/hooks/useClickOrDoubleClick";
+import { useConfirm } from "@/shared/hooks/useConfirm";
 import { sessionTitle } from "@/shared/lib/session";
 import { cn } from "@/shared/lib/utils";
 import {
@@ -10,43 +14,52 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/shared/ui/context-menu";
-import { useProjectSessions } from "../workspaces.queries";
-
-export interface SessionActions {
-  /** Single click (open the thread) and double-click (resume it in a card). */
-  clicks: (session: Session) => { onClick: () => void; onDoubleClick: () => void };
-  onOpen: (session: Session) => void;
-  onResume: (session: Session) => void;
-  onStartRename: (session: Session) => void;
-  onRename: (session: Session, title: string) => void;
-  onDelete: (session: Session) => void;
-}
+import { useDeleteSession, useProjectSessions, useRenameSession } from "../sessions.queries";
 
 /**
- * A project's sessions under its expanded row, each with a right-click menu,
- * then a "New thread" row. Shows loading, a failed read and an empty project as such.
+ * A project's sessions under its expanded row, then a "New thread" row. A
+ * click opens a session and a double-click resumes it; its right-click menu
+ * also renames and deletes it. Shows loading, a failed read and an empty
+ * project as such.
  */
 export function SessionList({
   project,
   activeSessionId,
-  renamingId,
-  onRenameDone,
-  actions,
+  onOpen,
+  onResume,
   onNewThread,
+  onDeleted,
 }: {
   project: Project;
   activeSessionId?: string;
-  /** The session whose name is being edited. */
-  renamingId?: string;
-  onRenameDone: () => void;
-  actions: SessionActions;
+  onOpen: (session: Session) => void;
+  onResume: (session: Session) => void;
   /** Omitted when the folder is gone. */
   onNewThread?: () => void;
+  onDeleted?: (sessionId: string) => void;
 }) {
   const sessions = useProjectSessions(project);
+  const [renamingId, setRenamingId] = useState<string>();
+  const [confirm, confirmDialog] = useConfirm();
+  const clicks = useClickOrDoubleClick();
+  const rename = useRenameSession();
+  const remove = useDeleteSession();
+
+  const confirmDelete = (s: Session) =>
+    confirm({
+      title: "Delete conversation?",
+      description: `“${sessionTitle(s)}” will be permanently removed. This can’t be undone.`,
+      confirmLabel: "Delete conversation",
+      onConfirm: () =>
+        remove.mutate(
+          { projectId: s.project_id, sessionId: s.id },
+          { onSuccess: () => onDeleted?.(s.id) },
+        ),
+    });
 
   return (
     <>
+      <InlineError error={rename.error ?? remove.error} className="px-2 py-1" />
       {sessions.isPending ? (
         <Hint>Loading…</Hint>
       ) : sessions.isError ? (
@@ -68,12 +81,18 @@ export function SessionList({
                   <InlineRename
                     value={sessionTitle(s)}
                     editing
-                    onSave={(title) => actions.onRename(s, title)}
-                    onDone={onRenameDone}
+                    onSave={(title) =>
+                      rename.mutate({ projectId: s.project_id, sessionId: s.id, title })
+                    }
+                    onDone={() => setRenamingId(undefined)}
                   />
                 ) : (
                   <button
-                    {...actions.clicks(s)}
+                    {...clicks(
+                      `session:${s.id}`,
+                      () => onOpen(s),
+                      () => onResume(s),
+                    )}
                     title={`${s.id}\n(double-click: resume in a card; right-click: more)`}
                     className="flex-1 min-w-0 truncate text-left"
                   >
@@ -83,13 +102,11 @@ export function SessionList({
               </div>
             </ContextMenuTrigger>
             <ContextMenuContent>
-              <ContextMenuItem onSelect={() => actions.onOpen(s)}>Open</ContextMenuItem>
-              <ContextMenuItem onSelect={() => actions.onResume(s)}>
-                Resume in a card
-              </ContextMenuItem>
-              <ContextMenuItem onSelect={() => actions.onStartRename(s)}>Rename</ContextMenuItem>
+              <ContextMenuItem onSelect={() => onOpen(s)}>Open</ContextMenuItem>
+              <ContextMenuItem onSelect={() => onResume(s)}>Resume in a card</ContextMenuItem>
+              <ContextMenuItem onSelect={() => setRenamingId(s.id)}>Rename</ContextMenuItem>
               <ContextMenuSeparator />
-              <ContextMenuItem destructive onSelect={() => actions.onDelete(s)}>
+              <ContextMenuItem destructive onSelect={() => confirmDelete(s)}>
                 Delete…
               </ContextMenuItem>
             </ContextMenuContent>
@@ -104,6 +121,7 @@ export function SessionList({
           <Plus size={11} className="shrink-0" /> New thread
         </button>
       )}
+      {confirmDialog}
     </>
   );
 }

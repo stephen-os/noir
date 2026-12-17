@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Eye, Plus, Search, Star, X } from "lucide-react";
-import type { Project, Session } from "@/platform/ipc";
+import type { Project } from "@/platform/ipc";
 import { InlineError } from "@/shared/components/InlineError";
 import { PanelLayout } from "@/shared/components/PanelLayout";
 import { useClickOrDoubleClick } from "@/shared/hooks/useClickOrDoubleClick";
@@ -8,16 +8,9 @@ import { useConfirm } from "@/shared/hooks/useConfirm";
 import { logError } from "@/shared/lib/logError";
 import { baseName } from "@/shared/lib/paths";
 import { cn } from "@/shared/lib/utils";
-import { sessionTitle } from "@/shared/lib/session";
 import { isHidden, isPinned, mergeWorkspaces, panelWorkspaces } from "../model";
 import { addPickedFolder } from "../pickFolder";
-import {
-  useDeleteProject,
-  useDeleteSession,
-  useMissingFolders,
-  useProjects,
-  useRenameSession,
-} from "../workspaces.queries";
+import { useDeleteProject, useMissingFolders, useProjects } from "../workspaces.queries";
 import {
   removeFolder,
   selectWorkspace,
@@ -25,36 +18,26 @@ import {
   togglePin,
   useWorkspaces,
 } from "../workspaces.store";
-import { SessionList, type SessionActions } from "./SessionList";
 import { WorkspaceRow } from "./WorkspaceRow";
 
 /**
  * The workspace list beside Code and Threads: picked folders and ~/.claude
- * projects, which expand to their sessions and a "New thread" row. A single
- * click selects (a workspace) or opens (a session); a double-click opens a card
- * there or resumes the session. The star pins; everything else (hide, remove,
- * rename, delete) is in the right-click menus. Hidden projects and missing
- * folders show only with the eye toggle.
+ * projects, which expand to show `renderSessions` (their sessions). A single
+ * click selects a workspace; a double-click opens a card there. The star pins;
+ * everything else (hide, remove, delete history) is in the right-click menu.
+ * Hidden projects and missing folders show only with the eye toggle.
  */
 export function WorkspacePanel({
-  activeSessionId,
-  onOpenSession,
-  onResumeSession,
+  renderSessions,
   onNewThread,
   onFolderAdded,
-  onSessionRenamed,
-  onSessionDeleted,
   onProjectHidden,
 }: {
-  activeSessionId?: string;
-  onOpenSession: (session: Session, workspacePath: string) => void;
-  onResumeSession: (session: Session, workspacePath: string) => void;
+  /** What an expanded project shows under its row. `gone` when its folder no longer exists. */
+  renderSessions: (project: Project, workspacePath: string, gone: boolean) => ReactNode;
   /** Start a new conversation: an agent card in that folder. */
   onNewThread: (workspacePath: string) => void;
   onFolderAdded?: (path: string) => void;
-  /** So whatever shows the session (Threads) can follow. */
-  onSessionRenamed?: (session: Session, title: string) => void;
-  onSessionDeleted?: (sessionId: string) => void;
   /** A project was hidden or its history deleted. */
   onProjectHidden?: (projectId: string) => void;
 }) {
@@ -71,13 +54,9 @@ export function WorkspacePanel({
   const [query, setQuery] = useState("");
   const [pinnedOnly, setPinnedOnly] = useState(false);
   const [showHidden, setShowHidden] = useState(false);
-  const [renamingId, setRenamingId] = useState<string>();
   const [confirm, confirmDialog] = useConfirm();
   const clicks = useClickOrDoubleClick();
   const deleteProject = useDeleteProject();
-  const deleteSession = useDeleteSession();
-  const renameSession = useRenameSession();
-  const failure = deleteProject.error ?? deleteSession.error ?? renameSession.error;
 
   const rows = panelWorkspaces(all, {
     missing,
@@ -112,34 +91,6 @@ export function WorkspacePanel({
         deleteProject.mutate(project, { onSuccess: () => onProjectHidden?.(project.id) }),
     });
   };
-
-  const sessionActions = (path: string): SessionActions => ({
-    clicks: (s) =>
-      clicks(
-        `session:${s.id}`,
-        () => onOpenSession(s, path),
-        () => onResumeSession(s, path),
-      ),
-    onOpen: (s) => onOpenSession(s, path),
-    onResume: (s) => onResumeSession(s, path),
-    onStartRename: (s) => setRenamingId(s.id),
-    onRename: (s, title) =>
-      renameSession.mutate(
-        { projectId: s.project_id, sessionId: s.id, title },
-        { onSuccess: () => onSessionRenamed?.(s, title) },
-      ),
-    onDelete: (s) =>
-      confirm({
-        title: "Delete conversation?",
-        description: `“${sessionTitle(s)}” will be permanently removed. This can’t be undone.`,
-        confirmLabel: "Delete conversation",
-        onConfirm: () =>
-          deleteSession.mutate(
-            { projectId: s.project_id, sessionId: s.id },
-            { onSuccess: () => onSessionDeleted?.(s.id) },
-          ),
-      }),
-  });
 
   const actions = (
     <>
@@ -207,7 +158,7 @@ export function WorkspacePanel({
 
   return (
     <PanelLayout title="Workspaces" actions={actions} toolbar={toolbar}>
-      <InlineError error={failure} className="px-2 py-1" />
+      <InlineError error={deleteProject.error} className="px-2 py-1" />
       {!projects.data && (
         <InlineError
           error={projects.error}
@@ -262,14 +213,7 @@ export function WorkspacePanel({
             />
             {open && (
               <div className="ml-4 border-l border-border/40 pl-1">
-                <SessionList
-                  project={project}
-                  activeSessionId={activeSessionId}
-                  renamingId={renamingId}
-                  onRenameDone={() => setRenamingId(undefined)}
-                  actions={sessionActions(w.path)}
-                  onNewThread={gone ? undefined : () => onNewThread(w.path)}
-                />
+                {renderSessions(project, w.path, gone)}
               </div>
             )}
           </div>
