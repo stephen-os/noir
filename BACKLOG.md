@@ -28,7 +28,7 @@ Prioritized; details in chat. Top of list:
 
 ### A. Orphaned inherited features
 - ✅ Wired into the shell: **Usage/cost dashboard**, **MCP server manager**, **slash-commands manager**, **CLAUDE.md editor** (all via the sidebar footer), and the **saved-agent runner** (CCAgents is now the "Agent" top-nav mode — create / manage / run saved agents via its own inline execution view).
-  - ⚠ Correction (2026-12-09): the runner's Execute button can never be enabled, because no project path is ever set (A7 in `docs/architecture.md`).
+  - ⚠ Correction (2026-12-09): the runner's Execute button can never be enabled, because no project path is ever set (A7 in `docs/architecture.md`). ✅ Fixed in the architecture rewrite: the run view picks a folder, the selected workspace by default (A7, Phase 3 step 10).
 - ✗ **Checkpoints / timeline + diff** — WON'T DO (Stephen's call). opcode recorded these via its managed-session streaming (`track_session_messages`); noir's raw-PTY model has no stream to checkpoint. And Claude Code now has native checkpoint/rewind (double-Esc / `/rewind`) that restores conversation *and* file edits, so reimplementing it in noir would be redundant. Dropped.
 - ✅/n/a: "back-less views need back/title headers" — obsoleted by the IA redesign. The top icon-nav is always visible and highlights the active destination, so it IS the exit mechanism; the inherited views keep their own headers/back buttons. No change needed.
 - ✅ **Theming-consistency pass** — noir's own components (shell, titlebar, agent grid, workspace + file panels, thread view) hardcoded near-black hex that ignored the theme; now mapped to the semantic tokens (`bg-background`/`bg-card`) the inherited views use, so the whole app follows the dark/gray/light theme setting. (commit `fd12f9a`) The inherited views keep opcode's theme tokens — which Stephen likes — so they're consistent by construction now.
@@ -428,30 +428,32 @@ reproduced.
    `app/status_watch` (`e996738`), so `app/` no longer imports from `commands/`; the Storage view's SQL in
    `domain/storage` (`b1bb797`); every `agent_runs` status change in `domain/saved_agents/runs.rs` (`f0ae781`).
    - Left: the saved-agent spawn, stream and monitor code is still in `commands/agents.rs`. It's
-     timing-sensitive; move it behind a small sink trait when it next changes.
+     timing-sensitive; move it behind a small sink trait when it next changes. (Decided again 2026-12-16 to
+     leave it until then. Its three long argument lists carry an `allow(too_many_arguments)` until then.)
 2. ✅ Transcript renderer: one `toolResultText()` (`c67c86d`), a `TOOL_WIDGETS` registry in place of the
    if-chain and the second list (`9551ec8`), the shared `getLanguage` (`a0322d7`), one `<Markdown>`
    (`d16d697`), `classifyToolResult` (`f7e3c21`), `StreamMessage` split by message kind (`1b5f67b`). Checked by
    rendering every message in the VM's transcripts through the old and new code: identical except the
    intended Write change.
-3. Partly: project folder and session file lookups named (`2ea2974`); one title rule, Workspaces' (`bd6926b`).
-   - Left: one module for walking `projects/*/*.jsonl` and reading new lines from an offset (status, usage,
-     projects, saved-agent runs and titles each do it their own way).
+3. ✅ Project folder and session file lookups named (`2ea2974`); one title rule, Workspaces' (`bd6926b`);
+   `domain/transcripts` walks `projects/*/*.jsonl` and reads new lines from an offset for status, usage,
+   projects, saved-agent runs and titles alike (`2b1c603`).
 4. ✅ Decided: errors are `AppError`. Every command returns it and the frontend gets `{ kind, message }`
    (`010756d`).
    - Left: domain code still words most errors as strings, which arrive as kind `failed`; give them real
-     kinds (`notFound`, `invalid`, …) as each module is touched.
-5. Partly: one `sessionTitle` everywhere (`f70426e`).
-   - Left: the session queries, mutations and list still live in `features/workspaces`, and the sessions
-     store keeps a copy of the `Session` with sync helpers. Moving them means a sessions slot in
-     `WorkspacePanel` (its rename, delete and double-click flows move too); do it with a click-through in
-     the VM.
+     kinds (`notFound`, `invalid`, …) as each module is touched. (Decided again 2026-12-16: as touched, not
+     all at once.)
+5. ✅ One `sessionTitle` everywhere (`f70426e`). The session queries, mutations and `SessionList` live in
+   `features/sessions`; `WorkspacePanel` takes a `renderSessions` slot; the sessions store keeps only which
+   session is open, so `retitleSession` is gone (`1a8ffe9`). Clicked through in the VM: open, rename from the
+   header and the panel, delete (closes the open thread), double-click to resume.
 6. ✅ Shared UI pieces: `QueryState` (`87236a0`), `InlineError` (`4b55204`), `SaveButton` (`b70eea7`), `Field`
    (`b0e22cf`), `useConfirm` (`7280e3e`), `useChange` (`5270cc2`). A failed refetch no longer hides data
    (or unsaved edits) already on screen.
-7. Waiting on a decision: rename the 26 commands that predate `<domain>_<verb>`, say "saved agent" vs "card"
-   instead of "agent" for both, and give `create_agent` / `update_agent` / `slash_command_save` one struct
-   argument (and a specta `Scope` enum). No behaviour change; the compiler finds every caller.
+7. ✅ Decided 2026-12-16: all three. `create_agent` / `update_agent` / `slash_command_save` take one struct
+   (`AgentFields`, `CommandDraft` with a `Scope` enum) (`f8722b4`); the older commands are `<domain>_<verb>`,
+   e.g. `claude_settings_get`, `files_list`, `window_minimize` (`bf35307`); the saved-agent commands are
+   `saved_agents_*` / `saved_agent_runs_*` and the card one `cards_register` (`1d01ff1`).
 8. ✅ `createChannel`, and only `src/platform` imports Tauri (`6bb042d`); `logError` instead of
    `console.error` (`dc69a05`); the backend owns the `~/.claude` path (`e3ed93e`); non-Windows branches gone
    (`bf412ce`).
@@ -468,13 +470,14 @@ reproduced.
   `tooltip-modern` primitives, `@radix-ui/react-tooltip`, the `search_files` command and the ESLint/knip
   settings for parked code are gone. (commit `4542aa2`)
 - ✅ The last unused exports and UI parts (`7913249`); `npm run check` runs knip, so unused code fails the
-  check (`bd84465`). Still to do: make `cargo clippy` pass (mostly too-many-arguments, which #18.7 fixes)
-  and add it too.
+  check (`bd84465`).
+- ✅ `cargo clippy` passes and `npm run check` runs it with warnings as errors, in place of `cargo check`;
+  `terminal_create` takes a `TerminalSpec` (`b7bceaa`).
 
-### 20. Show a failed tool call in transcripts
+### 20. Show a failed tool call in transcripts — ✅ fixed
 The Task, Edit, MultiEdit, MCP, TodoWrite and Write widgets hide their tool's result, because they draw the
 call themselves. So a failed Edit or Write looks as if it worked. Show the result when it's an error (found
-during #18.2).
+during #18.2). Now a failed result shows under the widget, and thread search finds it (`d8aeb26`).
 
 ### 21. Automatic updates — ✅ done
 noir self-updates from its GitHub releases, no server beyond GitHub needed. `tauri-plugin-updater` checks
