@@ -16,7 +16,8 @@ import {
   WebSearchWidget,
   WriteWidget,
 } from "./widgets";
-import type { ToolUse } from "./types";
+import { ToolResult } from "./ToolResult";
+import type { ToolResultBlock, ToolUse } from "./types";
 
 /** Draws a tool's call and its result, or returns null when the input doesn't fit the widget. */
 type ToolWidget = (input: any, result: unknown) => ReactNode | null;
@@ -81,17 +82,47 @@ export function widgetShowsResult(call: ToolUse | undefined): boolean {
 }
 
 /** The tools whose widget draws the result as well as the call. The others draw only the call (#20). */
-const DRAWS_RESULT = new Set(["bash", "glob", "grep", "ls", "read", "todoread", "webfetch", "websearch"]);
+const DRAWS_RESULT = new Set([
+  "bash",
+  "glob",
+  "grep",
+  "ls",
+  "read",
+  "todoread",
+  "webfetch",
+  "websearch",
+]);
 
-/** Whether a tool call's widget draws its result. When it doesn't, the result isn't shown anywhere. */
+/** Whether a tool call's widget draws its result. When it doesn't, only a failure is shown. */
 export function widgetDrawsResult(call: ToolUse | undefined): boolean {
   return widgetShowsResult(call) && DRAWS_RESULT.has(call!.name!.toLowerCase());
 }
 
-/** A tool call: its tool's widget, or the tool's name and input as JSON. */
+/**
+ * Whether a call's failed result shows under its widget: the widget draws only
+ * the call, so without this a failed Edit or Write would look as if it worked.
+ */
+export function failureShownUnderWidget(call: ToolUse | undefined, result: unknown): boolean {
+  return (
+    widgetShowsResult(call) &&
+    !widgetDrawsResult(call) &&
+    (result as ToolResultBlock | undefined)?.is_error === true
+  );
+}
+
+/** A tool call: its tool's widget (with the result under it if it failed), or the tool's name and input as JSON. */
 export function ToolCall({ call, result }: { call: ToolUse; result?: unknown }) {
   const widget = toolWidget(call, result);
-  if (widget) return <div>{widget}</div>;
+  if (widget) {
+    return (
+      <div className="space-y-2">
+        {widget}
+        {failureShownUnderWidget(call, result) && (
+          <ToolResult result={result as ToolResultBlock} call={call} />
+        )}
+      </div>
+    );
+  }
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">

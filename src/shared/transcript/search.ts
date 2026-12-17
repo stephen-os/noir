@@ -4,7 +4,7 @@ import {
   withoutPasteTags,
   type TranscriptIndex,
 } from "./model";
-import { widgetDrawsResult, widgetShowsResult } from "./toolWidgets";
+import { failureShownUnderWidget, widgetDrawsResult, widgetShowsResult } from "./toolWidgets";
 import type { ClaudeStreamMessage } from "./types";
 
 /** One place a search term turns up, with the text around it. */
@@ -84,8 +84,9 @@ function assistantTexts(part: any, index: TranscriptIndex): LabelledText[] {
     case "tool_use": {
       const name = part.name ?? "Tool";
       const texts = [{ label: name, text: inputText(part.input) }];
-      if (widgetDrawsResult(part)) {
-        texts.push({ label: `${name} output`, text: toolResultText(index.results.get(part.id)) });
+      const result = index.results.get(part.id);
+      if (widgetDrawsResult(part) || failureShownUnderWidget(part, result)) {
+        texts.push({ label: `${name} output`, text: toolResultText(result) });
       }
       return texts;
     }

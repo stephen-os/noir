@@ -54,6 +54,23 @@ describe("searchTranscript", () => {
     expect(search(rows, "updated")).toEqual([]);
   });
 
+  it("searches a failed result, which shows under a widget that hides the others (#20)", () => {
+    const rows = [
+      assistant({ type: "tool_use", id: "e", name: "Edit", input: { file_path: "a.ts" } }),
+      user([
+        {
+          type: "tool_result",
+          tool_use_id: "e",
+          is_error: true,
+          content: "String to replace not found",
+        },
+      ]),
+    ];
+    expect(search(rows, "not found").map(({ row, label }) => [row, label])).toEqual([
+      [0, "Edit output"],
+    ]);
+  });
+
   it("finds a result shown in its own row when the tool has no widget", () => {
     const rows = [
       assistant({ type: "tool_use", id: "p", name: "PowerShell", input: { command: "ls" } }),
@@ -66,7 +83,9 @@ describe("searchTranscript", () => {
 
   it("reads slash commands and pasted text as the thread shows them", () => {
     const rows = [
-      user("<command-name>/clear</command-name><command-message>clear</command-message><command-args></command-args>"),
+      user(
+        "<command-name>/clear</command-name><command-message>clear</command-message><command-args></command-args>",
+      ),
       user('<pasted_content id="1">the log</pasted_content id="1">'),
     ];
     expect(search(rows, "command")).toEqual([]);
