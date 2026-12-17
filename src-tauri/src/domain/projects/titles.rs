@@ -4,9 +4,11 @@
 
 use std::collections::HashMap;
 use std::fs::{self, File, OpenOptions};
-use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
+
+use crate::domain::transcripts::read_new_lines;
 
 /// How far each transcript has been read, and the last name found so far.
 type TitleCache = HashMap<PathBuf, (u64, Option<String>)>;
@@ -17,31 +19,14 @@ static TITLES: OnceLock<Mutex<TitleCache>> = OnceLock::new();
 pub fn custom_title(transcript: &Path) -> Option<String> {
     let len = fs::metadata(transcript).ok()?.len();
     let cache = TITLES.get_or_init(Default::default);
-    let (start, mut title) = match cache.lock().ok()?.get(transcript) {
+    let (mut read, mut title) = match cache.lock().ok()?.get(transcript) {
         Some((read, title)) if *read <= len => (*read, title.clone()),
         // New to us, or rewritten shorter: read it all.
         _ => (0, None),
     };
-    let mut read = start;
-    if start < len {
-        if let Ok(mut file) = File::open(transcript) {
-            if file.seek(SeekFrom::Start(start)).is_ok() {
-                let mut lines = BufReader::new(file.take(len - start));
-                let mut line = Vec::new();
-                loop {
-                    line.clear();
-                    match lines.read_until(b'\n', &mut line) {
-                        // A line without its newline is still being written.
-                        Ok(n) if n > 0 && line.ends_with(b"\n") => {
-                            read += n as u64;
-                            if let Some(t) = title_in(&line) {
-                                title = Some(t);
-                            }
-                        }
-                        _ => break,
-                    }
-                }
-            }
+    if let Some(lines) = read_new_lines(transcript, &mut read) {
+        if let Some(t) = lines.lines().filter_map(title_in).last() {
+            title = Some(t);
         }
     }
     cache
@@ -52,8 +37,7 @@ pub fn custom_title(transcript: &Path) -> Option<String> {
 }
 
 /// The name in one transcript line, if it's a `custom-title` line.
-fn title_in(line: &[u8]) -> Option<String> {
-    let text = std::str::from_utf8(line).ok()?;
+fn title_in(text: &str) -> Option<String> {
     if !text.contains("\"custom-title\"") {
         return None;
     }

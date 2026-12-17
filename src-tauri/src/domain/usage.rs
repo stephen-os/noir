@@ -12,6 +12,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
+use crate::domain::transcripts;
 use crate::infra::paths;
 
 /// One API response's usage as the ledger keeps it: tokens, not cost, so a price
@@ -388,18 +389,16 @@ fn get_all_usage_entries(claude_path: &Path) -> Vec<LedgerEntry> {
     let projects_dir = claude_path.join("projects");
 
     let mut files_to_process: Vec<(PathBuf, String)> = Vec::new();
-    if let Ok(projects) = fs::read_dir(&projects_dir) {
-        for project in projects.flatten() {
-            if project.file_type().map(|t| t.is_dir()).unwrap_or(false) {
-                let project_name = project.file_name().to_string_lossy().to_string();
-                walkdir::WalkDir::new(project.path())
-                    .into_iter()
-                    .filter_map(Result::ok)
-                    .filter(|e| e.path().extension().and_then(|s| s.to_str()) == Some("jsonl"))
-                    .for_each(|entry| {
-                        files_to_process.push((entry.path().to_path_buf(), project_name.clone()));
-                    });
-            }
+    if let Ok(projects) = transcripts::project_dirs(&projects_dir) {
+        for (project_name, project_dir) in projects {
+            // Recursively: subagents' transcripts sit in folders under the project's.
+            walkdir::WalkDir::new(project_dir)
+                .into_iter()
+                .filter_map(Result::ok)
+                .filter(|e| e.path().extension().and_then(|s| s.to_str()) == Some("jsonl"))
+                .for_each(|entry| {
+                    files_to_process.push((entry.path().to_path_buf(), project_name.clone()));
+                });
         }
     }
 

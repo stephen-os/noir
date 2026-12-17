@@ -17,6 +17,7 @@ use crate::domain::activity::{self, Activity, SessionChange};
 use crate::domain::projects::first_prompt;
 use crate::domain::projects::path_decode::resolve_project_path;
 use crate::domain::projects::titles::custom_title;
+use crate::domain::transcripts;
 use crate::infra::paths;
 
 /// A transcript written to within this long counts as active.
@@ -224,28 +225,6 @@ pub fn now_ms() -> u64 {
         .unwrap_or(0)
 }
 
-/// The complete lines added to `path` since `offset`, moving `offset` past them.
-/// A last line without its newline is still being written, so it waits for the
-/// next call. Bytes that aren't UTF-8 are replaced, so one bad line can't stop
-/// the reading.
-pub fn read_new_lines(path: &Path, offset: &mut u64) -> Option<String> {
-    let len = std::fs::metadata(path).ok()?.len();
-    if len < *offset {
-        // Truncated or replaced: start again from the top.
-        *offset = 0;
-    }
-    if len == *offset {
-        return None;
-    }
-    let mut f = std::fs::File::open(path).ok()?;
-    f.seek(SeekFrom::Start(*offset)).ok()?;
-    let mut bytes = Vec::new();
-    f.take(len - *offset).read_to_end(&mut bytes).ok()?;
-    let end = bytes.iter().rposition(|&b| b == b'\n')? + 1;
-    *offset += end as u64;
-    Some(String::from_utf8_lossy(&bytes[..end]).into_owned())
-}
-
 /// The number of complete lines between byte `from` and byte `to` of `path`.
 fn count_lines(path: &Path, from: u64, to: u64) -> usize {
     let Ok(mut file) = std::fs::File::open(path) else {
@@ -266,34 +245,18 @@ fn count_lines(path: &Path, from: u64, to: u64) -> usize {
 fn scan_projects(projects: &Path, cache: &Mutex<ScanCache>) -> Vec<SessionStatus> {
     let mut out = Vec::new();
     let now = now_ms();
-    let Ok(entries) = std::fs::read_dir(projects) else {
+    let Ok(project_dirs) = transcripts::project_dirs(projects) else {
         return out;
     };
     let mut cache = lock(cache);
     let mut seen = ScanCache::new();
-    for proj in entries.flatten() {
-        let proj_path = proj.path();
-        if !proj_path.is_dir() {
-            continue;
-        }
-        let project_name = proj_path
-            .file_name()
-            .map(|n| n.to_string_lossy().to_string())
-            .unwrap_or_default();
+    for (project_name, proj_path) in project_dirs {
         let project_path = resolve_project_path(&proj_path, &project_name);
-        let Ok(files) = std::fs::read_dir(&proj_path) else {
+        let Ok(files) = transcripts::session_files(&proj_path) else {
             continue;
         };
-        for f in files.flatten() {
-            let p = f.path();
-            if p.extension().and_then(|e| e.to_str()) != Some("jsonl") {
-                continue;
-            }
-            let session_id = p
-                .file_stem()
-                .map(|s| s.to_string_lossy().to_string())
-                .unwrap_or_default();
-            let meta = f.metadata().ok();
+        for (session_id, p) in files {
+            let meta = std::fs::metadata(&p).ok();
             let len = meta.as_ref().map(|m| m.len()).unwrap_or(0);
             let modified_ms = meta
                 .as_ref()
@@ -392,39 +355,6 @@ mod tests {
         // No prompt yet: the session id, as Workspaces shows it.
         write_session(&proj, &["{}"]);
         assert_eq!(scan_projects(tmp.path(), &cache)[0].title, "s1");
-    }
-
-    #[test]
-    fn new_lines_survive_bad_bytes_and_wait_for_whole_lines() {
-        let tmp = tempfile::TempDir::new().unwrap();
-        let path = tmp.path().join("hook-events.jsonl");
-        let append = |bytes: &[u8]| {
-            let mut f = std::fs::OpenOptions::new()
-                .create(true)
-                .append(true)
-                .open(&path)
-                .unwrap();
-            f.write_all(bytes).unwrap();
-        };
-        let mut offset = 0;
-
-        // Not UTF-8 (a "–" written in cp1252), then a good line: both come through.
-        append(b"{\"prompt\":\"1\x96 3\"}\n{\"session_id\":\"a\"}\n");
-        let lines = read_new_lines(&path, &mut offset).unwrap();
-        assert_eq!(lines.lines().nth(1), Some(r#"{"session_id":"a"}"#));
-
-        // A line still being written waits until its newline arrives.
-        append(b"{\"session_id\":");
-        assert_eq!(read_new_lines(&path, &mut offset), None);
-        append(b"\"b\"}\n");
-        assert_eq!(
-            read_new_lines(&path, &mut offset).as_deref(),
-            Some("{\"session_id\":\"b\"}\n")
-        );
-
-        // A truncated file is read again from the top.
-        std::fs::write(&path, "{}\n").unwrap();
-        assert_eq!(read_new_lines(&path, &mut offset).as_deref(), Some("{}\n"));
     }
 
     #[test]

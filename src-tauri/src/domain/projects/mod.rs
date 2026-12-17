@@ -10,6 +10,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
+use crate::domain::transcripts;
 use crate::infra::paths;
 use path_decode::resolve_project_path;
 
@@ -109,65 +110,43 @@ pub fn list() -> Result<Vec<Project>, String> {
 
     let mut projects = Vec::new();
 
-    // Read all directories in the projects folder
-    let entries = fs::read_dir(&projects_dir)
+    let project_dirs = transcripts::project_dirs(&projects_dir)
         .map_err(|e| format!("Failed to read projects directory: {}", e))?;
 
-    for entry in entries {
-        let entry = entry.map_err(|e| format!("Failed to read directory entry: {}", e))?;
-        let path = entry.path();
+    for (dir_name, path) in project_dirs {
+        // Get directory creation time
+        let metadata =
+            fs::metadata(&path).map_err(|e| format!("Failed to read directory metadata: {}", e))?;
 
-        if path.is_dir() {
-            let dir_name = path
-                .file_name()
-                .and_then(|n| n.to_str())
-                .ok_or_else(|| "Invalid directory name".to_string())?;
+        let created_at = epoch_secs(metadata.created().or_else(|_| metadata.modified()));
 
-            // Get directory creation time
-            let metadata = fs::metadata(&path)
-                .map_err(|e| format!("Failed to read directory metadata: {}", e))?;
+        // Resolve the real project path (session cwd, then filesystem match)
+        let project_path = resolve_project_path(&path, &dir_name);
 
-            let created_at = epoch_secs(metadata.created().or_else(|_| metadata.modified()));
+        // The sessions in this project, and when the latest one last changed
+        let mut sessions = Vec::new();
+        let mut most_recent_session: Option<u64> = None;
 
-            // Resolve the real project path (session cwd, then filesystem match)
-            let project_path = resolve_project_path(&path, dir_name);
-
-            // List all JSONL files (sessions) in this project directory
-            let mut sessions = Vec::new();
-            let mut most_recent_session: Option<u64> = None;
-
-            if let Ok(session_entries) = fs::read_dir(&path) {
-                for session_entry in session_entries.flatten() {
-                    let session_path = session_entry.path();
-                    if session_path.is_file()
-                        && session_path.extension().and_then(|s| s.to_str()) == Some("jsonl")
-                    {
-                        if let Some(session_id) = session_path.file_stem().and_then(|s| s.to_str())
-                        {
-                            sessions.push(session_id.to_string());
-
-                            // Track the most recent session timestamp
-                            if let Ok(metadata) = fs::metadata(&session_path) {
-                                let modified = epoch_secs(metadata.modified());
-
-                                most_recent_session = Some(match most_recent_session {
-                                    Some(current) => current.max(modified),
-                                    None => modified,
-                                });
-                            }
-                        }
-                    }
+        if let Ok(files) = transcripts::session_files(&path) {
+            for (session_id, session_path) in files {
+                sessions.push(session_id);
+                if let Ok(metadata) = fs::metadata(&session_path) {
+                    let modified = epoch_secs(metadata.modified());
+                    most_recent_session = Some(match most_recent_session {
+                        Some(current) => current.max(modified),
+                        None => modified,
+                    });
                 }
             }
-
-            projects.push(Project {
-                id: dir_name.to_string(),
-                path: project_path,
-                sessions,
-                created_at,
-                most_recent_session,
-            });
         }
+
+        projects.push(Project {
+            id: dir_name,
+            path: project_path,
+            sessions,
+            created_at,
+            most_recent_session,
+        });
     }
 
     // Sort projects by most recent session activity, then by creation time
@@ -201,47 +180,39 @@ pub fn sessions(project_id: String) -> Result<Vec<Session>, String> {
 
     let mut sessions = Vec::new();
 
-    // Read all JSONL files in the project directory
-    let entries = fs::read_dir(&project_dir)
+    let files = transcripts::session_files(&project_dir)
         .map_err(|e| format!("Failed to read project directory: {}", e))?;
 
-    for entry in entries {
-        let entry = entry.map_err(|e| format!("Failed to read directory entry: {}", e))?;
-        let path = entry.path();
+    for (session_id, path) in files {
+        // Get file creation time
+        let metadata =
+            fs::metadata(&path).map_err(|e| format!("Failed to read file metadata: {}", e))?;
 
-        if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("jsonl") {
-            if let Some(session_id) = path.file_stem().and_then(|s| s.to_str()) {
-                // Get file creation time
-                let metadata = fs::metadata(&path)
-                    .map_err(|e| format!("Failed to read file metadata: {}", e))?;
+        let created_at = epoch_secs(metadata.created().or_else(|_| metadata.modified()));
 
-                let created_at = epoch_secs(metadata.created().or_else(|_| metadata.modified()));
+        // Extract first user message and timestamp
+        let (first_message, message_timestamp) = first_prompt(&path);
 
-                // Extract first user message and timestamp
-                let (first_message, message_timestamp) = first_prompt(&path);
+        // Try to load associated todo data
+        let todo_path = todos_dir.join(format!("{}.json", session_id));
+        let todo_data = if todo_path.exists() {
+            fs::read_to_string(&todo_path)
+                .ok()
+                .and_then(|content| serde_json::from_str(&content).ok())
+        } else {
+            None
+        };
 
-                // Try to load associated todo data
-                let todo_path = todos_dir.join(format!("{}.json", session_id));
-                let todo_data = if todo_path.exists() {
-                    fs::read_to_string(&todo_path)
-                        .ok()
-                        .and_then(|content| serde_json::from_str(&content).ok())
-                } else {
-                    None
-                };
-
-                sessions.push(Session {
-                    id: session_id.to_string(),
-                    project_id: project_id.clone(),
-                    project_path: project_path.clone(),
-                    todo_data,
-                    created_at,
-                    title: titles::custom_title(&path),
-                    first_message,
-                    message_timestamp,
-                });
-            }
-        }
+        sessions.push(Session {
+            id: session_id,
+            project_id: project_id.clone(),
+            project_path: project_path.clone(),
+            todo_data,
+            created_at,
+            title: titles::custom_title(&path),
+            first_message,
+            message_timestamp,
+        });
     }
 
     // Sort sessions by creation time (newest first)

@@ -1,5 +1,6 @@
 use crate::domain::saved_agents::runs::{self, RunEnd};
 use crate::domain::saved_agents::{self, Agent, AgentRun};
+use crate::domain::transcripts;
 use crate::error::AppError;
 use crate::infra::db::{self, Database};
 use crate::infra::{paths, process, settings_file};
@@ -565,36 +566,9 @@ pub async fn get_session_output(
         ));
     }
 
-    // Search for the session file in all project directories
-    let mut session_file_path = None;
-    log::info!(
-        "Searching for session file {} in all project directories",
-        run.session_id
-    );
-
-    if let Ok(entries) = std::fs::read_dir(&projects_dir) {
-        for entry in entries.filter_map(Result::ok) {
-            let path = entry.path();
-            if path.is_dir() {
-                let dir_name = path.file_name().unwrap_or_default().to_string_lossy();
-                log::debug!("Checking project directory: {}", dir_name);
-
-                let potential_session_file = path.join(format!("{}.jsonl", run.session_id));
-                if potential_session_file.exists() {
-                    log::info!("Found session file at: {:?}", potential_session_file);
-                    session_file_path = Some(potential_session_file);
-                    break;
-                } else {
-                    log::debug!("Session file not found in: {}", dir_name);
-                }
-            }
-        }
-    } else {
-        log::error!("Failed to read projects directory");
-    }
-
     // If we found the session file, read it
-    if let Some(session_path) = session_file_path {
+    if let Some(session_path) = transcripts::find_session(&projects_dir, &run.session_id) {
+        log::info!("Found session file at: {:?}", session_path);
         match tokio::fs::read_to_string(&session_path).await {
             Ok(content) => Ok(content),
             Err(e) => {

@@ -7,6 +7,8 @@ use std::io::{BufRead, BufReader};
 use std::path::PathBuf;
 use std::time::SystemTime;
 
+use crate::domain::transcripts;
+
 /// Maximum number of lines inspected per session file when looking for `cwd`.
 ///
 /// Newer Claude Code session files can start with several entries that carry
@@ -98,20 +100,12 @@ fn find_cwd_in_session_file(path: &std::path::Path) -> Option<String> {
 /// Gets the actual project path by reading the cwd from the JSONL entries
 fn get_project_path_from_sessions(project_dir: &PathBuf) -> Result<String, String> {
     // Try the JSONL files in the directory until one yields a cwd
-    let entries = fs::read_dir(project_dir)
+    let files = transcripts::session_files(project_dir)
         .map_err(|e| format!("Failed to read project directory: {}", e))?;
 
-    let mut files_tried = 0;
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("jsonl") {
-            if let Some(cwd) = find_cwd_in_session_file(&path) {
-                return Ok(cwd);
-            }
-            files_tried += 1;
-            if files_tried >= MAX_CWD_SCAN_FILES {
-                break;
-            }
+    for (_, path) in files.take(MAX_CWD_SCAN_FILES) {
+        if let Some(cwd) = find_cwd_in_session_file(&path) {
+            return Ok(cwd);
         }
     }
 

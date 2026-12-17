@@ -12,7 +12,8 @@ use tauri_specta::Event;
 use super::tray::refresh_tray;
 use crate::domain::activity::Activity;
 use crate::domain::prefs::SharedPrefs;
-use crate::domain::status::{now_ms, read_new_lines, SessionStatus, StatusState};
+use crate::domain::status::{now_ms, SessionStatus, StatusState};
+use crate::domain::transcripts::read_new_lines;
 use crate::events::{AgentActivity, AgentSession, AgentSessionEnded, StatusUpdate};
 use crate::infra::paths;
 
