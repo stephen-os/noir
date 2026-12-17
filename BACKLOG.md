@@ -611,6 +611,36 @@ Decided 2026-12-17:
   terminal re-fits, so Claude redraws at the new width.
 - Not Ctrl+= / Ctrl+−: Ctrl+− reaches Claude Code as Ctrl+_, its undo. No renderer choice for now.
 
+### 31. Cards resume their conversation without noir's status hooks
+Resuming is core, so it shouldn't need an opt-in that edits `~/.claude/settings.json`. Today a card learns its
+session id only from the status hooks; without them it never records one, and after a restart it opens a fresh
+`claude` in its folder, which starts a new thread as soon as you type. noir already keeps the card → session
+mapping (`noir:agents`) and knows each card's shell process; only learning the id is handed to the hooks.
+Agreed 2026-12-17: noir finds out the id itself.
+- **New agent card:** noir picks a UUID and starts `claude --session-id <uuid>` (a documented flag), saving the id
+  at once. On relaunch, `claude --resume <id>`; if the card was never used (no transcript yet), `--session-id
+  <id>` again.
+- **Follow `/clear`** (and claude typed by hand in a Terminal card): each running claude writes
+  `~/.claude/sessions/<pid>.json` with its `pid` and `sessionId`. Read the files, pick the one whose `pid` is a
+  claude under the card's shell (any descendant: an npm install runs `node.exe` under `claude.cmd`), save its
+  `sessionId`. Check about once a second, and once more on a normal quit before the cards close.
+- **The hooks become optional,** for live status only (working, needs you, your turn). If installed, they're a
+  second source for the session id.
+- **Fail-safes for bad or mismatched state:**
+  - A missing or unreadable sessions file, or a renamed field, keeps the id noir has, with no error.
+  - Match on the `pid` field, not the file name. Accept `sessionId` or `session_id`.
+  - Before `--resume`, check the transcript exists.
+  - Keep each card's earlier ids, such as the conversation from before a `/clear`, to offer when a resume fails.
+  - A test built from a real sample of the file.
+- Found in the VM (Claude Code 2.1.332):
+  - `/clear` keeps claude's process, switches its session id, rewrites the sessions file at once and creates
+    the new transcript at once.
+  - A claude's sessions file is gone after it exits.
+- Risk: `~/.claude/sessions/` is internal and undocumented. If Claude Code changes it, only following `/clear`
+  breaks. The card then resumes the conversation from before the `/clear`, not a blank claude.
+- The only gap is a crash within about a second of a `/clear`; that card resumes the conversation from before the
+  `/clear`.
+
 ---
 
 ## Known rough edges (reference)
