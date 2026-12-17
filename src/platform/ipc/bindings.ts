@@ -119,7 +119,7 @@ export const commands = {
 	/** Save the proxy settings and apply them to noir and every process it starts */
 	proxySave: (settings: ProxySettings, options?: InvokeOptions) => __TAURI_INVOKE<null>("proxy_save", { settings }, options),
 	/** Spawn a new PTY terminal. If `command` is None, PowerShell is used. */
-	terminalCreate: (id: string, cwd: string | null, command: string | null, args: string[] | null, initCommand: string | null, noirAgentId: string | null, cols: number | null, rows: number | null, onEvent: Channel<TerminalEvent>, options?: InvokeOptions) => __TAURI_INVOKE<null>("terminal_create", { id, cwd, command, args, initCommand, noirAgentId, cols, rows, onEvent }, options),
+	terminalCreate: (id: string, spec: TerminalSpec, onEvent: Channel<TerminalEvent>, options?: InvokeOptions) => __TAURI_INVOKE<null>("terminal_create", { id, spec, onEvent }, options),
 	/** Write user input (keystrokes) to a terminal. */
 	terminalWrite: (id: string, data: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("terminal_write", { id, data }, options),
 	/** Resize a terminal's PTY to match the frontend viewport. */
@@ -599,6 +599,19 @@ export type TerminalEvent =
 { kind: "data"; data: string } | 
 /**  The process exited. */
 { kind: "exit" };
+
+/**  What a terminal runs, where, and at what size. Without `command` it's PowerShell. */
+export type TerminalSpec = {
+	cwd?: string | null,
+	command?: string | null,
+	args?: string[] | null,
+	/**  Typed into the shell once it starts. */
+	init_command?: string | null,
+	/**  Set as `NOIR_AGENT_ID`, so the status hooks can tell which card an event is from. */
+	noir_agent_id?: string | null,
+	cols?: number | null,
+	rows?: number | null,
+};
 
 /**  The colour theme. `Custom` uses `Appearance::custom_colors`. */
 export type Theme = "dark" | "gray" | "light" | "custom";

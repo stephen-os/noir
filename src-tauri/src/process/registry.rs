@@ -42,6 +42,7 @@ impl ProcessRegistry {
     }
 
     /// Register a new running agent process
+    #[allow(clippy::too_many_arguments)] // Part of the saved-agent run code that #18.1 reshapes.
     pub fn register_process(
         &self,
         run_id: i64,

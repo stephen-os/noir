@@ -216,7 +216,7 @@ pub fn sessions(project_id: String) -> Result<Vec<Session>, String> {
     }
 
     // Sort sessions by creation time (newest first)
-    sessions.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+    sessions.sort_by_key(|s| std::cmp::Reverse(s.created_at));
 
     log::info!(
         "Found {} sessions for project {}",
@@ -246,13 +246,13 @@ fn session_file(project_id: &str, session_id: &str) -> Result<PathBuf, String> {
     safe_join(&project_dir(project_id)?, &format!("{session_id}.jsonl"))
 }
 
-fn safe_join(base: &PathBuf, name: &str) -> Result<PathBuf, String> {
+fn safe_join(base: &Path, name: &str) -> Result<PathBuf, String> {
     if name.is_empty() || name == "." || name == ".." || name.contains('/') || name.contains('\\') {
         return Err(format!("Invalid name: {name}"));
     }
     let joined = base.join(name);
     // Defense in depth: the joined path must sit directly inside `base`.
-    if joined.parent() != Some(base.as_path()) {
+    if joined.parent() != Some(base) {
         return Err(format!("Path escapes base directory: {name}"));
     }
     Ok(joined)

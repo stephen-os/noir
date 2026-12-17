@@ -75,6 +75,8 @@ pub async fn read_session_jsonl(session_id: &str, project_path: &str) -> Result<
 
 /// Execute a CC agent with streaming output
 #[tauri::command]
+// Tauri passes the app, channel and states as arguments; the run code gets a smaller shape in #18.1.
+#[allow(clippy::too_many_arguments)]
 pub async fn saved_agents_run(
     app: AppHandle,
     agent_id: i64,
@@ -211,6 +213,7 @@ fn create_agent_system_command(
 }
 
 /// Spawn agent using system binary command
+#[allow(clippy::too_many_arguments)] // Until #18.1 moves the run code behind a small sink trait.
 async fn spawn_agent_system(
     app: AppHandle,
     run_id: i64,

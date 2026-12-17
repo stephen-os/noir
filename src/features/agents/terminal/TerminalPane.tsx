@@ -118,13 +118,15 @@ export function TerminalPane({
     ipc
       .terminalCreate(
         id,
-        cwd ?? null,
-        command ?? null,
-        args ?? null,
-        initCommand ?? null,
-        noirAgentId ?? null,
-        term.cols,
-        term.rows,
+        {
+          cwd: cwd ?? null,
+          command: command ?? null,
+          args: args ?? null,
+          init_command: initCommand ?? null,
+          noir_agent_id: noirAgentId ?? null,
+          cols: term.cols,
+          rows: term.rows,
+        },
         channel,
       )
       .catch((e) => term.write(`\r\n\x1b[31mfailed to start terminal: ${e}\x1b[0m\r\n`));

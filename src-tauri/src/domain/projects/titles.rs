@@ -25,7 +25,7 @@ pub fn custom_title(transcript: &Path) -> Option<String> {
         _ => (0, None),
     };
     if let Some(lines) = read_new_lines(transcript, &mut read) {
-        if let Some(t) = lines.lines().filter_map(title_in).last() {
+        if let Some(t) = lines.lines().filter_map(title_in).next_back() {
             title = Some(t);
         }
     }

@@ -43,20 +43,37 @@ pub enum TerminalEvent {
     Exit,
 }
 
+/// What a terminal runs, where, and at what size. Without `command` it's PowerShell.
+#[derive(Debug, serde::Deserialize, specta::Type)]
+pub struct TerminalSpec {
+    pub cwd: Option<String>,
+    pub command: Option<String>,
+    pub args: Option<Vec<String>>,
+    /// Typed into the shell once it starts.
+    pub init_command: Option<String>,
+    /// Set as `NOIR_AGENT_ID`, so the status hooks can tell which card an event is from.
+    pub noir_agent_id: Option<String>,
+    pub cols: Option<u16>,
+    pub rows: Option<u16>,
+}
+
 /// Spawn a new PTY terminal. If `command` is None, PowerShell is used.
 #[tauri::command]
 pub fn terminal_create(
     registry: State<'_, TerminalRegistry>,
     id: String,
-    cwd: Option<String>,
-    command: Option<String>,
-    args: Option<Vec<String>>,
-    init_command: Option<String>,
-    noir_agent_id: Option<String>,
-    cols: Option<u16>,
-    rows: Option<u16>,
+    spec: TerminalSpec,
     on_event: Channel<TerminalEvent>,
 ) -> Result<(), AppError> {
+    let TerminalSpec {
+        cwd,
+        command,
+        args,
+        init_command,
+        noir_agent_id,
+        cols,
+        rows,
+    } = spec;
     let pty_system = native_pty_system();
     let size = PtySize {
         rows: rows.unwrap_or(24),

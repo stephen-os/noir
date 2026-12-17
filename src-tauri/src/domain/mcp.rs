@@ -179,9 +179,12 @@ pub fn connection_summary(get_output: &str) -> String {
     }
 }
 
+/// A server's name, and its config as `claude mcp add-json` takes it or why it can't be imported.
+pub type DesktopServer = (String, Result<String, String>);
+
 /// Each server in a Claude Desktop config, as `claude mcp add-json` takes it, or
 /// why it can't be imported.
-pub fn desktop_servers(config_text: &str) -> Result<Vec<(String, Result<String, String>)>, String> {
+pub fn desktop_servers(config_text: &str) -> Result<Vec<DesktopServer>, String> {
     let config: Value = serde_json::from_str(config_text)
         .map_err(|e| format!("Failed to parse Claude Desktop config: {e}"))?;
     let servers = config

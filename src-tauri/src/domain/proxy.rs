@@ -4,7 +4,7 @@
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, specta::Type)]
+#[derive(Debug, Default, Serialize, Deserialize, Clone, PartialEq, specta::Type)]
 #[serde(default)]
 pub struct ProxySettings {
     pub http_proxy: Option<String>,
@@ -12,18 +12,6 @@ pub struct ProxySettings {
     pub no_proxy: Option<String>,
     pub all_proxy: Option<String>,
     pub enabled: bool,
-}
-
-impl Default for ProxySettings {
-    fn default() -> Self {
-        Self {
-            http_proxy: None,
-            https_proxy: None,
-            no_proxy: None,
-            all_proxy: None,
-            enabled: false,
-        }
-    }
 }
 
 /// Reads the proxy settings from SQLite `app_settings`, where they lived before

@@ -296,7 +296,7 @@ mod tests {
     #[test]
     fn split_treats_non_group_entries_as_the_users() {
         let flat = cmd("echo legacy");
-        let (user, noir) = split_noir_groups(&[flat.clone()]);
+        let (user, noir) = split_noir_groups(std::slice::from_ref(&flat));
         assert_eq!(user, vec![flat]);
         assert!(noir.is_empty());
     }

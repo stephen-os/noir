@@ -4,7 +4,7 @@
 
 use std::fs;
 use std::io::{BufRead, BufReader};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use crate::domain::transcripts;
@@ -98,7 +98,7 @@ fn find_cwd_in_session_file(path: &std::path::Path) -> Option<String> {
 }
 
 /// Gets the actual project path by reading the cwd from the JSONL entries
-fn get_project_path_from_sessions(project_dir: &PathBuf) -> Result<String, String> {
+fn get_project_path_from_sessions(project_dir: &Path) -> Result<String, String> {
     // Try the JSONL files in the directory until one yields a cwd
     let files = transcripts::session_files(project_dir)
         .map_err(|e| format!("Failed to read project directory: {}", e))?;
@@ -362,7 +362,7 @@ mod tests {
 
     /// Helper function to create a test session file
     fn create_test_session_file(
-        dir: &PathBuf,
+        dir: &Path,
         filename: &str,
         content: &str,
     ) -> Result<(), std::io::Error> {
