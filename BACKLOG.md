@@ -440,9 +440,10 @@ reproduced.
    projects, saved-agent runs and titles alike (`2b1c603`).
 4. ✅ Decided: errors are `AppError`. Every command returns it and the frontend gets `{ kind, message }`
    (`010756d`).
-   - Left: domain code still words most errors as strings, which arrive as kind `failed`; give them real
-     kinds (`notFound`, `invalid`, …) as each module is touched. (Decided again 2026-12-16: as touched, not
-     all at once.)
+   - ✗ Won't-do until a feature needs it (decided 2026-12-16): domain code still words most errors as strings
+     (53 functions), which arrive as kind `failed`. Nothing in the frontend branches on `kind`, so converting
+     them changes nothing visible. When a feature wants to tell errors apart (say, a calm "this session is gone"
+     instead of a red error), give that module's errors real kinds (`notFound`, `invalid`, …) then.
 5. ✅ One `sessionTitle` everywhere (`f70426e`). The session queries, mutations and `SessionList` live in
    `features/sessions`; `WorkspacePanel` takes a `renderSessions` slot; the sessions store keeps only which
    session is open, so `retitleSession` is gone (`1a8ffe9`). Clicked through in the VM: open, rename from the
