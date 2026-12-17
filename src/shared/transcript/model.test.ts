@@ -102,7 +102,8 @@ describe("classifyToolResult", () => {
 
 describe("withoutPasteTags", () => {
   it("keeps the pasted text and drops the tags around it", () => {
-    const prompt = 'see this:\n<pasted_content id="9bb4">\nthe log\n</pasted_content id="9bb4">\nthanks';
+    const prompt =
+      'see this:\n<pasted_content id="9bb4">\nthe log\n</pasted_content id="9bb4">\nthanks';
     expect(withoutPasteTags(prompt)).toBe("see this:\n\nthe log\n\nthanks");
   });
 

@@ -39,7 +39,11 @@ describe("visibleMessages", () => {
       { type: "assistant", message: { content: [{ type: "text", text: "hello" }] } },
       { type: "system", subtype: "init", session_id: "s" },
       { type: "result", subtype: "success" },
-      { type: "summary", summary: "Fixed the bug", leafUuid: "u1" } as unknown as ClaudeStreamMessage,
+      {
+        type: "summary",
+        summary: "Fixed the bug",
+        leafUuid: "u1",
+      } as unknown as ClaudeStreamMessage,
     ];
     // Claude Code's bookkeeping lines, as they appear in a session's JSONL.
     const bookkeeping = [

@@ -1,13 +1,7 @@
 import { useMemo, useState } from "react";
 import { Markdown } from "@/shared/transcript";
 import { Button } from "@/shared/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/shared/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { dismissReleaseNotes, releaseNotesFor } from "../releaseNotes";
 import { useAppVersion } from "../updates.queries";
 
