@@ -8,19 +8,16 @@ mod events;
 mod infra;
 mod process;
 
-use app::window::{minimize_main_window, toggle_floating};
+use app::window::{floating_toggle, window_minimize};
 use commands::agents::{
     create_agent, delete_agent, execute_agent, export_agent_to_file, get_session_output,
     import_agent_from_file, kill_agent_session, list_agent_runs, list_agents, update_agent,
 };
-use commands::claude_binary::{
-    get_claude_binary_path, list_claude_installations, set_claude_binary_path,
-};
-use commands::claude_files::{files_read, files_root, files_write, list_directory_contents};
-use commands::claude_settings::{get_claude_settings, save_claude_settings};
+use commands::claude_binary::{claude_binary_get, claude_binary_set, claude_installations_list};
+use commands::claude_files::{files_list, files_read, files_root, files_write};
+use commands::claude_settings::{claude_settings_get, claude_settings_save};
 use commands::hooks::{
-    get_hooks_config, status_hooks_install, status_hooks_installed, status_hooks_uninstall,
-    update_hooks_config,
+    hooks_get, hooks_save, status_hooks_install, status_hooks_installed, status_hooks_uninstall,
 };
 use commands::mcp::{
     mcp_add, mcp_add_from_claude_desktop, mcp_add_json, mcp_list, mcp_remove, mcp_test_connection,
@@ -30,11 +27,11 @@ use commands::prefs::{
     notifications_set,
 };
 use commands::projects::{
-    folders_existing, get_home_directory, projects_delete, projects_list, sessions_delete,
+    folders_existing, home_directory_get, projects_delete, projects_list, sessions_delete,
     sessions_history, sessions_list, sessions_rename,
 };
-use commands::proxy::{get_proxy_settings, save_proxy_settings};
-use commands::screenshot::capture_snip;
+use commands::proxy::{proxy_get, proxy_save};
+use commands::screenshot::snip_capture;
 use commands::status::{register_agents, status_list};
 use commands::storage::{
     storage_delete_row, storage_execute_sql, storage_insert_row, storage_list_tables,
@@ -83,16 +80,16 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             sessions_list,
             sessions_delete,
             sessions_rename,
-            get_home_directory,
-            get_claude_settings,
-            save_claude_settings,
+            home_directory_get,
+            claude_settings_get,
+            claude_settings_save,
             files_root,
             files_read,
             files_write,
             sessions_history,
-            list_directory_contents,
-            get_hooks_config,
-            update_hooks_config,
+            files_list,
+            hooks_get,
+            hooks_save,
             // Agent Management
             list_agents,
             create_agent,
@@ -102,9 +99,9 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             list_agent_runs,
             kill_agent_session,
             get_session_output,
-            get_claude_binary_path,
-            set_claude_binary_path,
-            list_claude_installations,
+            claude_binary_get,
+            claude_binary_set,
+            claude_installations_list,
             export_agent_to_file,
             import_agent_from_file,
             // Usage & Analytics
@@ -129,8 +126,8 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             commands::slash_commands::slash_command_save,
             commands::slash_commands::slash_command_delete,
             // Proxy Settings
-            get_proxy_settings,
-            save_proxy_settings,
+            proxy_get,
+            proxy_save,
             // Terminals (PTY-backed)
             terminal_create,
             terminal_write,
@@ -144,9 +141,9 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             status_hooks_uninstall,
             status_hooks_installed,
             // Window controls
-            minimize_main_window,
+            window_minimize,
             // Floating status widget
-            toggle_floating,
+            floating_toggle,
             // noir's preferences (prefs.json)
             appearance_get,
             appearance_set,
@@ -155,7 +152,7 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             agent_names_get,
             agent_names_set,
             // Screenshot snip
-            capture_snip,
+            snip_capture,
         ])
         .events(tauri_specta::collect_events![
             events::StatusUpdate,

@@ -67,7 +67,7 @@ pub fn show_main_window(app: &AppHandle) {
 /// restore); otherwise fall back to a normal taskbar minimize, so the window is
 /// never stranded with no way to bring it back.
 #[tauri::command]
-pub fn minimize_main_window(app: AppHandle) {
+pub fn window_minimize(app: AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         if app.tray_by_id(super::tray::TRAY_ID).is_some() {
             let _ = window.hide();
@@ -129,7 +129,7 @@ pub fn toggle_floating_window(app: &AppHandle) {
 }
 
 #[tauri::command]
-pub fn toggle_floating(app: AppHandle) -> Result<(), AppError> {
+pub fn floating_toggle(app: AppHandle) -> Result<(), AppError> {
     toggle_floating_window(&app);
     Ok(())
 }

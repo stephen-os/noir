@@ -6,7 +6,7 @@ use crate::error::AppError;
 
 /// Gets hooks configuration from settings at specified scope
 #[tauri::command]
-pub async fn get_hooks_config(
+pub async fn hooks_get(
     scope: String,
     project_path: Option<String>,
 ) -> Result<serde_json::Value, AppError> {
@@ -15,7 +15,7 @@ pub async fn get_hooks_config(
 
 /// Updates hooks configuration in settings at specified scope
 #[tauri::command]
-pub async fn update_hooks_config(
+pub async fn hooks_save(
     scope: String,
     hooks: serde_json::Map<String, serde_json::Value>,
     project_path: Option<String>,

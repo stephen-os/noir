@@ -11,7 +11,7 @@ const SETTINGS = ["claude-settings"];
 export function useClaudeSettings() {
   return useQuery({
     queryKey: SETTINGS,
-    queryFn: async () => asSettings(await ipc.getClaudeSettings()),
+    queryFn: async () => asSettings(await ipc.claudeSettingsGet()),
     refetchOnWindowFocus: false,
   });
 }
@@ -20,7 +20,7 @@ export function useClaudeSettings() {
 export function useSaveClaudeSettings() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (patch: Patch) => ipc.saveClaudeSettings(patch),
+    mutationFn: (patch: Patch) => ipc.claudeSettingsSave(patch),
     onSuccess: (written) => queryClient.setQueryData(SETTINGS, asSettings(written)),
   });
 }

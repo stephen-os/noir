@@ -7,31 +7,31 @@ const PROXY_KEY = ["proxy"];
 
 /** The `claude` executable chosen for saved agents and MCP; `null` means auto-detect. */
 export function useClaudeBinaryPath() {
-  return useQuery({ queryKey: BINARY_KEY, queryFn: () => ipc.getClaudeBinaryPath() });
+  return useQuery({ queryKey: BINARY_KEY, queryFn: () => ipc.claudeBinaryGet() });
 }
 
 /** The `claude` executables found on this machine, the preferred one first. */
 export function useClaudeInstallations() {
   return useQuery({
     queryKey: [...BINARY_KEY, "installations"],
-    queryFn: () => ipc.listClaudeInstallations(),
+    queryFn: () => ipc.claudeInstallationsList(),
     staleTime: Infinity,
   });
 }
 
 export function useSetClaudeBinaryPath() {
-  return useChange(BINARY_KEY, (path: string) => ipc.setClaudeBinaryPath(path));
+  return useChange(BINARY_KEY, (path: string) => ipc.claudeBinarySet(path));
 }
 
 export function useProxySettings() {
-  return useQuery({ queryKey: PROXY_KEY, queryFn: () => ipc.getProxySettings() });
+  return useQuery({ queryKey: PROXY_KEY, queryFn: () => ipc.proxyGet() });
 }
 
 /** Saves the proxy; the backend applies it to noir and every process it starts. */
 export function useSaveProxySettings() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (settings: ProxySettings) => ipc.saveProxySettings(settings),
+    mutationFn: (settings: ProxySettings) => ipc.proxySave(settings),
     onSuccess: (_, settings) => queryClient.setQueryData(PROXY_KEY, settings),
   });
 }

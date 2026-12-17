@@ -5,7 +5,7 @@ import { ipc } from "@/platform/ipc";
 export function useHomeDirectory(): string | undefined {
   return useQuery({
     queryKey: ["home-directory"],
-    queryFn: () => ipc.getHomeDirectory(),
+    queryFn: () => ipc.homeDirectoryGet(),
     staleTime: Infinity,
   }).data;
 }

@@ -11,7 +11,7 @@ export function isFloatingWindow(): boolean {
 
 /** Minimizes the main window, or hides it to the tray when the tray is on. */
 export function minimizeMainWindow(): Promise<void> {
-  return ipc.minimizeMainWindow();
+  return ipc.windowMinimize();
 }
 
 export async function toggleMaximize(): Promise<void> {
@@ -38,7 +38,7 @@ export function hideWindow(): Promise<void> {
 }
 
 export function toggleFloatingWidget(): Promise<null> {
-  return ipc.toggleFloating();
+  return ipc.floatingToggle();
 }
 
 /** Asks the user for a folder; `null` when they cancel. */

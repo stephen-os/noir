@@ -8,7 +8,7 @@ use crate::infra::paths;
 
 /// Gets the user's home directory path
 #[tauri::command]
-pub async fn get_home_directory() -> Result<String, AppError> {
+pub async fn home_directory_get() -> Result<String, AppError> {
     Ok(paths::home()?.to_string_lossy().into_owned())
 }
 

@@ -17,7 +17,7 @@ export function useClaudeDir() {
 export function useDirectory(path: string) {
   return useQuery({
     queryKey: ["claude-files", "dir", path],
-    queryFn: () => ipc.listDirectoryContents(path),
+    queryFn: () => ipc.filesList(path),
   });
 }
 

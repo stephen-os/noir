@@ -6,7 +6,7 @@ use crate::error::AppError;
 
 /// Reads the Claude settings file
 #[tauri::command]
-pub async fn get_claude_settings() -> Result<ClaudeSettings, AppError> {
+pub async fn claude_settings_get() -> Result<ClaudeSettings, AppError> {
     blocking("read settings", claude_settings::read).await
 }
 
@@ -14,7 +14,7 @@ pub async fn get_claude_settings() -> Result<ClaudeSettings, AppError> {
 /// merged settings. The file is re-read first, so changes made since the editor
 /// loaded it (by Claude Code or noir's hooks) are kept.
 #[tauri::command]
-pub async fn save_claude_settings(
+pub async fn claude_settings_save(
     patch: serde_json::Map<String, serde_json::Value>,
 ) -> Result<serde_json::Value, AppError> {
     blocking("save settings", move || claude_settings::save(patch)).await

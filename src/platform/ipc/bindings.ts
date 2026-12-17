@@ -28,15 +28,15 @@ export const commands = {
 	/** Names a session the way Claude Code's rename does, so `claude --resume` shows it too. */
 	sessionsRename: (projectId: string, sessionId: string, title: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("sessions_rename", { projectId, sessionId, title }, options),
 	/** Gets the user's home directory path */
-	getHomeDirectory: (options?: InvokeOptions) => __TAURI_INVOKE<string>("get_home_directory", undefined, options),
+	homeDirectoryGet: (options?: InvokeOptions) => __TAURI_INVOKE<string>("home_directory_get", undefined, options),
 	/** Reads the Claude settings file */
-	getClaudeSettings: (options?: InvokeOptions) => __TAURI_INVOKE<ClaudeSettings>("get_claude_settings", undefined, options),
+	claudeSettingsGet: (options?: InvokeOptions) => __TAURI_INVOKE<ClaudeSettings>("claude_settings_get", undefined, options),
 	/**
 	 * Merges the keys the user changed into ~/.claude/settings.json and returns the
 	 * merged settings. The file is re-read first, so changes made since the editor
 	 * loaded it (by Claude Code or noir's hooks) are kept.
 	 */
-	saveClaudeSettings: (patch: { [key in string]: Value }, options?: InvokeOptions) => __TAURI_INVOKE<Value>("save_claude_settings", { patch }, options),
+	claudeSettingsSave: (patch: { [key in string]: Value }, options?: InvokeOptions) => __TAURI_INVOKE<Value>("claude_settings_save", { patch }, options),
 	/** `~/.claude`, the root of the Files view. */
 	filesRoot: (options?: InvokeOptions) => __TAURI_INVOKE<string>("files_root", undefined, options),
 	/** Reads a text file inside `~/.claude`. */
@@ -46,11 +46,11 @@ export const commands = {
 	/** Loads the JSONL history for a specific session */
 	sessionsHistory: (sessionId: string, projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<Value[]>("sessions_history", { sessionId, projectId }, options),
 	/** Lists files and directories in a given path */
-	listDirectoryContents: (directoryPath: string, options?: InvokeOptions) => __TAURI_INVOKE<FileEntry[]>("list_directory_contents", { directoryPath }, options),
+	filesList: (directoryPath: string, options?: InvokeOptions) => __TAURI_INVOKE<FileEntry[]>("files_list", { directoryPath }, options),
 	/** Gets hooks configuration from settings at specified scope */
-	getHooksConfig: (scope: string, projectPath: string | null, options?: InvokeOptions) => __TAURI_INVOKE<Value>("get_hooks_config", { scope, projectPath }, options),
+	hooksGet: (scope: string, projectPath: string | null, options?: InvokeOptions) => __TAURI_INVOKE<Value>("hooks_get", { scope, projectPath }, options),
 	/** Updates hooks configuration in settings at specified scope */
-	updateHooksConfig: (scope: string, hooks: { [key in string]: Value }, projectPath: string | null, options?: InvokeOptions) => __TAURI_INVOKE<string>("update_hooks_config", { scope, hooks, projectPath }, options),
+	hooksSave: (scope: string, hooks: { [key in string]: Value }, projectPath: string | null, options?: InvokeOptions) => __TAURI_INVOKE<string>("hooks_save", { scope, hooks, projectPath }, options),
 	/** List all agents */
 	listAgents: (options?: InvokeOptions) => __TAURI_INVOKE<Agent[]>("list_agents", undefined, options),
 	/** Create a new agent */
@@ -68,14 +68,14 @@ export const commands = {
 	/** Get real-time output for a running session by reading its JSONL file with live output fallback */
 	getSessionOutput: (runId: number, options?: InvokeOptions) => __TAURI_INVOKE<string>("get_session_output", { runId }, options),
 	/** Get the stored Claude binary path from settings */
-	getClaudeBinaryPath: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("get_claude_binary_path", undefined, options),
+	claudeBinaryGet: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("claude_binary_get", undefined, options),
 	/** Set the Claude binary path in settings */
-	setClaudeBinaryPath: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_claude_binary_path", { path }, options),
+	claudeBinarySet: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("claude_binary_set", { path }, options),
 	/**
 	 * List all available Claude installations on the system. Discovery runs `where`
 	 * and `claude --version` for each one, so it runs off the async runtime.
 	 */
-	listClaudeInstallations: (options?: InvokeOptions) => __TAURI_INVOKE<ClaudeInstallation[]>("list_claude_installations", undefined, options),
+	claudeInstallationsList: (options?: InvokeOptions) => __TAURI_INVOKE<ClaudeInstallation[]>("claude_installations_list", undefined, options),
 	/** Export agent to file with native dialog */
 	exportAgentToFile: (id: number, filePath: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("export_agent_to_file", { id, filePath }, options),
 	/** Import agent from file */
@@ -115,9 +115,9 @@ export const commands = {
 	/** Deletes a command's file and the namespace folders it leaves empty. */
 	slashCommandDelete: (commandId: string, projectPath: string | null, options?: InvokeOptions) => __TAURI_INVOKE<string>("slash_command_delete", { commandId, projectPath }, options),
 	/** Get the proxy settings */
-	getProxySettings: (options?: InvokeOptions) => __TAURI_INVOKE<ProxySettings>("get_proxy_settings", undefined, options),
+	proxyGet: (options?: InvokeOptions) => __TAURI_INVOKE<ProxySettings>("proxy_get", undefined, options),
 	/** Save the proxy settings and apply them to noir and every process it starts */
-	saveProxySettings: (settings: ProxySettings, options?: InvokeOptions) => __TAURI_INVOKE<null>("save_proxy_settings", { settings }, options),
+	proxySave: (settings: ProxySettings, options?: InvokeOptions) => __TAURI_INVOKE<null>("proxy_save", { settings }, options),
 	/** Spawn a new PTY terminal. If `command` is None, PowerShell is used. */
 	terminalCreate: (id: string, cwd: string | null, command: string | null, args: string[] | null, initCommand: string | null, noirAgentId: string | null, cols: number | null, rows: number | null, onEvent: Channel<TerminalEvent>, options?: InvokeOptions) => __TAURI_INVOKE<null>("terminal_create", { id, cwd, command, args, initCommand, noirAgentId, cols, rows, onEvent }, options),
 	/** Write user input (keystrokes) to a terminal. */
@@ -145,8 +145,8 @@ export const commands = {
 	 * restore); otherwise fall back to a normal taskbar minimize, so the window is
 	 * never stranded with no way to bring it back.
 	 */
-	minimizeMainWindow: (options?: InvokeOptions) => __TAURI_INVOKE<void>("minimize_main_window", undefined, options),
-	toggleFloating: (options?: InvokeOptions) => __TAURI_INVOKE<null>("toggle_floating", undefined, options),
+	windowMinimize: (options?: InvokeOptions) => __TAURI_INVOKE<void>("window_minimize", undefined, options),
+	floatingToggle: (options?: InvokeOptions) => __TAURI_INVOKE<null>("floating_toggle", undefined, options),
 	/** The theme, custom colours and startup intro. */
 	appearanceGet: (options?: InvokeOptions) => __TAURI_INVOKE<Appearance>("appearance_get", undefined, options),
 	/** Saves the appearance and tells every window. */
@@ -162,7 +162,7 @@ export const commands = {
 	agentNamesGet: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("agent_names_get", undefined, options),
 	/** Saves the agent names (trimmed, without blanks or repeats) and returns them as saved. */
 	agentNamesSet: (names: string[], options?: InvokeOptions) => __TAURI_INVOKE<string[]>("agent_names_set", { names }, options),
-	captureSnip: (options?: InvokeOptions) => __TAURI_INVOKE<string>("capture_snip", undefined, options),
+	snipCapture: (options?: InvokeOptions) => __TAURI_INVOKE<string>("snip_capture", undefined, options),
 };
 
 /** Events */

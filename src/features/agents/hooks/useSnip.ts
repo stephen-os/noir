@@ -18,7 +18,7 @@ export function useSnip() {
     setSnippingKey(card.key);
     setNote(`Snipping for ${card.name}…`);
     try {
-      const path = await ipc.captureSnip();
+      const path = await ipc.snipCapture();
       await ipc.terminalWrite(card.id, `${path} `);
       setNote(`Inserted the screenshot into ${card.name}`);
     } catch (e) {

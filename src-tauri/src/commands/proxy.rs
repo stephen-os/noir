@@ -8,13 +8,13 @@ use crate::domain::proxy::{self, ProxySettings};
 
 /// Get the proxy settings
 #[tauri::command]
-pub async fn get_proxy_settings(prefs: State<'_, SharedPrefs>) -> Result<ProxySettings, AppError> {
+pub async fn proxy_get(prefs: State<'_, SharedPrefs>) -> Result<ProxySettings, AppError> {
     Ok(prefs.get().proxy)
 }
 
 /// Save the proxy settings and apply them to noir and every process it starts
 #[tauri::command]
-pub async fn save_proxy_settings(
+pub async fn proxy_save(
     prefs: State<'_, SharedPrefs>,
     settings: ProxySettings,
 ) -> Result<(), AppError> {

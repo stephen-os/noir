@@ -11,7 +11,7 @@ const key = (scope: HookScope, projectPath: string | null) => ["hooks", scope, p
 export function useHooksConfig(scope: HookScope, projectPath: string | null) {
   return useQuery({
     queryKey: key(scope, projectPath),
-    queryFn: () => ipc.getHooksConfig(scope, projectPath),
+    queryFn: () => ipc.hooksGet(scope, projectPath),
     enabled: scope === "user" || !!projectPath,
     refetchOnWindowFocus: false,
   });
@@ -22,7 +22,7 @@ export function useSaveHooks(scope: HookScope, projectPath: string | null) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (hooks: Record<HookEvent, HookMatcher[]>) =>
-      ipc.updateHooksConfig(scope, hooks as unknown as Record<string, Value>, projectPath),
+      ipc.hooksSave(scope, hooks as unknown as Record<string, Value>, projectPath),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: key(scope, projectPath) }),
   });
 }

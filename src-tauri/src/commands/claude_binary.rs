@@ -8,15 +8,13 @@ use crate::domain::prefs::SharedPrefs;
 
 /// Get the stored Claude binary path from settings
 #[tauri::command]
-pub async fn get_claude_binary_path(
-    prefs: State<'_, SharedPrefs>,
-) -> Result<Option<String>, AppError> {
+pub async fn claude_binary_get(prefs: State<'_, SharedPrefs>) -> Result<Option<String>, AppError> {
     Ok(prefs.get().claude_binary_path)
 }
 
 /// Set the Claude binary path in settings
 #[tauri::command]
-pub async fn set_claude_binary_path(
+pub async fn claude_binary_set(
     prefs: State<'_, SharedPrefs>,
     path: String,
 ) -> Result<(), AppError> {
@@ -30,7 +28,7 @@ pub async fn set_claude_binary_path(
 /// List all available Claude installations on the system. Discovery runs `where`
 /// and `claude --version` for each one, so it runs off the async runtime.
 #[tauri::command]
-pub async fn list_claude_installations() -> Result<Vec<ClaudeInstallation>, AppError> {
+pub async fn claude_installations_list() -> Result<Vec<ClaudeInstallation>, AppError> {
     let installations = super::blocking("find Claude installations", || {
         Ok(claude_binary::discover_claude_installations())
     })

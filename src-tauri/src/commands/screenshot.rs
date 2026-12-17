@@ -21,7 +21,7 @@ fn clipboard_sequence() -> u32 {
 }
 
 #[tauri::command]
-pub async fn capture_snip() -> Result<String, AppError> {
+pub async fn snip_capture() -> Result<String, AppError> {
     use arboard::Clipboard;
 
     // The clipboard as it was before the snip, so we can tell when the new one arrives.

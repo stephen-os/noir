@@ -25,7 +25,7 @@ pub async fn files_write(path: String, content: String) -> Result<(), AppError> 
 
 /// Lists files and directories in a given path
 #[tauri::command]
-pub async fn list_directory_contents(directory_path: String) -> Result<Vec<FileEntry>, AppError> {
+pub async fn files_list(directory_path: String) -> Result<Vec<FileEntry>, AppError> {
     blocking("list folder", move || {
         claude_files::list_directory(directory_path)
     })
