@@ -592,7 +592,14 @@ contents but not its path. Options:
 ### 30. Terminal text size and font
 Card terminals are fixed at 13px, line height 1.3, and the first installed font of "JetBrains Mono", Cascadia
 Code, Consolas, … (only Inter is bundled), drawn by xterm.js's default renderer. Make size and font adjustable.
-The design is being worked out (2026-12-17).
+Decided 2026-12-17:
+- **Preferences › Terminal** holds the defaults for every card: font (a list of common monospace fonts, plus
+  one you type in), size (− / + buttons), line spacing (compact · normal · relaxed) and weight (regular ·
+  medium), with a live preview drawn by a real terminal. It's saved in `~/.noir/prefs.json`.
+- **Zoom one card:** Ctrl+mouse wheel over a card changes that card's size only, and the card keeps it across
+  restarts. Ctrl+0 puts it back to the default. The card header shows the size briefly while it changes. The
+  terminal re-fits, so Claude redraws at the new width.
+- Not Ctrl+= / Ctrl+−: Ctrl+− reaches Claude Code as Ctrl+_, its undo. No renderer choice for now.
 
 ---
 
