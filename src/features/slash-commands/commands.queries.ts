@@ -18,17 +18,17 @@ export function useSaveCommand(projectPath: string | null) {
   return useChange(
     COMMANDS,
     ({ form, previous }: { form: CommandForm; previous: SlashCommand | null }) =>
-      ipc.slashCommandSave(
-        form.scope,
-        form.name.trim(),
-        form.namespace.trim() || null,
-        form.content,
-        form.description.trim() || null,
-        form.allowedTools,
+      ipc.slashCommandSave({
+        scope: form.scope,
+        name: form.name.trim(),
+        namespace: form.namespace.trim() || null,
+        content: form.content,
+        description: form.description.trim() || null,
+        allowed_tools: form.allowedTools,
         // Always sent: a project command moved to user scope is found through it.
-        projectPath,
-        previous?.id ?? null,
-      ),
+        project_path: projectPath,
+        previous_id: previous?.id ?? null,
+      }),
   );
 }
 

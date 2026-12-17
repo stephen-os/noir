@@ -339,19 +339,52 @@ fn frontmatter(description: Option<&str>, allowed_tools: &[String]) -> String {
     header
 }
 
-/// Create or update a slash command. `previous_id` is the command being edited:
-/// if its file moved (new name, namespace or scope), the old file is removed.
-#[allow(clippy::too_many_arguments)]
-pub fn save(
-    scope: String,
-    name: String,
-    namespace: Option<String>,
-    content: String,
-    description: Option<String>,
-    allowed_tools: Vec<String>,
-    project_path: Option<String>,
-    previous_id: Option<String>,
-) -> Result<SlashCommand, String> {
+/// Where a command is saved: your `~/.claude/commands`, or the project's `.claude/commands`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "lowercase")]
+pub enum Scope {
+    User,
+    Project,
+}
+
+impl Scope {
+    fn as_str(self) -> &'static str {
+        match self {
+            Scope::User => "user",
+            Scope::Project => "project",
+        }
+    }
+}
+
+/// A command as the editor saves it. `project_path` is the open project (needed
+/// for a project command, and to find a project command moved to user scope);
+/// `previous_id` is the command being edited, so a rename moves its file.
+#[derive(Debug, Deserialize, specta::Type)]
+pub struct CommandDraft {
+    pub scope: Scope,
+    pub name: String,
+    pub namespace: Option<String>,
+    pub content: String,
+    pub description: Option<String>,
+    pub allowed_tools: Vec<String>,
+    pub project_path: Option<String>,
+    pub previous_id: Option<String>,
+}
+
+/// Create or update a slash command. If the command being edited moved (new
+/// name, namespace or scope), its old file is removed.
+pub fn save(draft: CommandDraft) -> Result<SlashCommand, String> {
+    let CommandDraft {
+        scope,
+        name,
+        namespace,
+        content,
+        description,
+        allowed_tools,
+        project_path,
+        previous_id,
+    } = draft;
+    let scope = scope.as_str();
     info!("Saving slash command: {} in scope: {}", name, scope);
 
     // Validate inputs
@@ -366,7 +399,7 @@ pub fn save(
         ));
     }
 
-    let base_dir = commands_dir(&scope, project_path.as_deref())?;
+    let base_dir = commands_dir(scope, project_path.as_deref())?;
 
     // Build file path
     let mut file_path = base_dir.clone();
@@ -408,7 +441,7 @@ pub fn save(
     }
 
     // Load and return the saved command
-    load_command_from_file(&file_path, &base_dir, &scope)
+    load_command_from_file(&file_path, &base_dir, scope)
         .map_err(|e| format!("Failed to load saved command: {}", e))
 }
 

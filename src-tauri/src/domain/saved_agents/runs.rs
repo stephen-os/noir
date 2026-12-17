@@ -102,19 +102,13 @@ mod tests {
     fn db_with_agent() -> (Connection, Agent) {
         let conn = Connection::open_in_memory().unwrap();
         crate::infra::db::migrate(&conn).unwrap();
-        let agent = super::super::create(
-            &conn,
-            "Reviewer".into(),
-            "bot".into(),
-            "You review code.".into(),
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-        )
-        .unwrap();
+        let fields = super::super::AgentFields {
+            name: "Reviewer".into(),
+            icon: "bot".into(),
+            system_prompt: "You review code.".into(),
+            ..Default::default()
+        };
+        let agent = super::super::create(&conn, fields).unwrap();
         (conn, agent)
     }
 

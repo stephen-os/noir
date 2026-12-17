@@ -54,9 +54,9 @@ export const commands = {
 	/** List all agents */
 	listAgents: (options?: InvokeOptions) => __TAURI_INVOKE<Agent[]>("list_agents", undefined, options),
 	/** Create a new agent */
-	createAgent: (name: string, icon: string, systemPrompt: string, defaultTask: string | null, model: string | null, enableFileRead: boolean | null, enableFileWrite: boolean | null, enableNetwork: boolean | null, hooks: string | null, options?: InvokeOptions) => __TAURI_INVOKE<Agent>("create_agent", { name, icon, systemPrompt, defaultTask, model, enableFileRead, enableFileWrite, enableNetwork, hooks }, options),
+	createAgent: (agent: AgentFields, options?: InvokeOptions) => __TAURI_INVOKE<Agent>("create_agent", { agent }, options),
 	/** Update an existing agent */
-	updateAgent: (id: number, name: string, icon: string, systemPrompt: string, defaultTask: string | null, model: string | null, enableFileRead: boolean | null, enableFileWrite: boolean | null, enableNetwork: boolean | null, hooks: string | null, options?: InvokeOptions) => __TAURI_INVOKE<Agent>("update_agent", { id, name, icon, systemPrompt, defaultTask, model, enableFileRead, enableFileWrite, enableNetwork, hooks }, options),
+	updateAgent: (id: number, agent: AgentFields, options?: InvokeOptions) => __TAURI_INVOKE<Agent>("update_agent", { id, agent }, options),
 	/** Delete an agent */
 	deleteAgent: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_agent", { id }, options),
 	/** Execute a CC agent with streaming output */
@@ -111,7 +111,7 @@ export const commands = {
 	/** The built-in, user and (with `project_path`) project commands. */
 	slashCommandsList: (projectPath: string | null, options?: InvokeOptions) => __TAURI_INVOKE<SlashCommand[]>("slash_commands_list", { projectPath }, options),
 	/** Creates or updates a command; `previous_id` is the command being edited. */
-	slashCommandSave: (scope: string, name: string, namespace: string | null, content: string, description: string | null, allowedTools: string[], projectPath: string | null, previousId: string | null, options?: InvokeOptions) => __TAURI_INVOKE<SlashCommand>("slash_command_save", { scope, name, namespace, content, description, allowedTools, projectPath, previousId }, options),
+	slashCommandSave: (command: CommandDraft, options?: InvokeOptions) => __TAURI_INVOKE<SlashCommand>("slash_command_save", { command }, options),
 	/** Deletes a command's file and the namespace folders it leaves empty. */
 	slashCommandDelete: (commandId: string, projectPath: string | null, options?: InvokeOptions) => __TAURI_INVOKE<string>("slash_command_delete", { commandId, projectPath }, options),
 	/** Get the proxy settings */
@@ -240,6 +240,23 @@ export type AgentActivity = {
 	activity: Activity,
 };
 
+/**
+ *  What a saved agent is made of, as the editor saves it. An unset model is
+ *  sonnet. Unset permissions are file read and write on and network off for a
+ *  new agent, and stay as they are for an existing one.
+ */
+export type AgentFields = {
+	name: string,
+	icon: string,
+	system_prompt: string,
+	default_task?: string | null,
+	model?: string | null,
+	enable_file_read?: boolean | null,
+	enable_file_write?: boolean | null,
+	enable_network?: boolean | null,
+	hooks?: string | null,
+};
+
 export type AgentInfo = {
 	id: string,
 	name: string,
@@ -323,6 +340,22 @@ export type ColumnInfo = {
 	notnull: boolean,
 	dflt_value?: string | null,
 	pk: boolean,
+};
+
+/**
+ *  A command as the editor saves it. `project_path` is the open project (needed
+ *  for a project command, and to find a project command moved to user scope);
+ *  `previous_id` is the command being edited, so a rename moves its file.
+ */
+export type CommandDraft = {
+	scope: Scope,
+	name: string,
+	namespace?: string | null,
+	content: string,
+	description?: string | null,
+	allowed_tools: string[],
+	project_path?: string | null,
+	previous_id?: string | null,
 };
 
 export type DailyUsage = {
@@ -470,6 +503,9 @@ export type RunEvent =
 { kind: "error"; line: string } | 
 /**  The run ended: `completed`, `failed` or `cancelled`. */
 { kind: "finished"; status: string };
+
+/**  Where a command is saved: your `~/.claude/commands`, or the project's `.claude/commands`. */
+export type Scope = "user" | "project";
 
 /**  Represents a session with its metadata */
 export type Session = {

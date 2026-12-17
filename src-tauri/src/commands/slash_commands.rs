@@ -1,7 +1,7 @@
 //! Commands for Claude Code's custom slash commands (the Commands view).
 
 use super::blocking;
-use crate::domain::slash_commands::{self, SlashCommand};
+use crate::domain::slash_commands::{self, CommandDraft, SlashCommand};
 use crate::error::AppError;
 
 /// The built-in, user and (with `project_path`) project commands.
@@ -17,30 +17,8 @@ pub async fn slash_commands_list(
 
 /// Creates or updates a command; `previous_id` is the command being edited.
 #[tauri::command]
-#[allow(clippy::too_many_arguments)]
-pub async fn slash_command_save(
-    scope: String,
-    name: String,
-    namespace: Option<String>,
-    content: String,
-    description: Option<String>,
-    allowed_tools: Vec<String>,
-    project_path: Option<String>,
-    previous_id: Option<String>,
-) -> Result<SlashCommand, AppError> {
-    blocking("save command", move || {
-        slash_commands::save(
-            scope,
-            name,
-            namespace,
-            content,
-            description,
-            allowed_tools,
-            project_path,
-            previous_id,
-        )
-    })
-    .await
+pub async fn slash_command_save(command: CommandDraft) -> Result<SlashCommand, AppError> {
+    blocking("save command", move || slash_commands::save(command)).await
 }
 
 /// Deletes a command's file and the namespace folders it leaves empty.

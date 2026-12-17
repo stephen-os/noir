@@ -1,5 +1,5 @@
 use crate::domain::saved_agents::runs::{self, RunEnd};
-use crate::domain::saved_agents::{self, Agent, AgentRun};
+use crate::domain::saved_agents::{self, Agent, AgentFields, AgentRun};
 use crate::domain::transcripts;
 use crate::error::AppError;
 use crate::infra::db::{self, Database};
@@ -649,64 +649,20 @@ pub async fn list_agents(db: State<'_, Database>) -> Result<Vec<Agent>, AppError
 
 /// Create a new agent
 #[tauri::command]
-#[allow(clippy::too_many_arguments)]
-pub async fn create_agent(
-    db: State<'_, Database>,
-    name: String,
-    icon: String,
-    system_prompt: String,
-    default_task: Option<String>,
-    model: Option<String>,
-    enable_file_read: Option<bool>,
-    enable_file_write: Option<bool>,
-    enable_network: Option<bool>,
-    hooks: Option<String>,
-) -> Result<Agent, AppError> {
+pub async fn create_agent(db: State<'_, Database>, agent: AgentFields) -> Result<Agent, AppError> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    Ok(saved_agents::create(
-        &conn,
-        name,
-        icon,
-        system_prompt,
-        default_task,
-        model,
-        enable_file_read,
-        enable_file_write,
-        enable_network,
-        hooks,
-    )?)
+    Ok(saved_agents::create(&conn, agent)?)
 }
 
 /// Update an existing agent
 #[tauri::command]
-#[allow(clippy::too_many_arguments)]
 pub async fn update_agent(
     db: State<'_, Database>,
     id: i64,
-    name: String,
-    icon: String,
-    system_prompt: String,
-    default_task: Option<String>,
-    model: Option<String>,
-    enable_file_read: Option<bool>,
-    enable_file_write: Option<bool>,
-    enable_network: Option<bool>,
-    hooks: Option<String>,
+    agent: AgentFields,
 ) -> Result<Agent, AppError> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
-    Ok(saved_agents::update(
-        &conn,
-        id,
-        name,
-        icon,
-        system_prompt,
-        default_task,
-        model,
-        enable_file_read,
-        enable_file_write,
-        enable_network,
-        hooks,
-    )?)
+    Ok(saved_agents::update(&conn, id, agent)?)
 }
 
 /// Delete an agent

@@ -94,19 +94,35 @@ pub fn list(conn: &Connection) -> Result<Vec<Agent>, String> {
     Ok(agents)
 }
 
+/// What a saved agent is made of, as the editor saves it. An unset model is
+/// sonnet. Unset permissions are file read and write on and network off for a
+/// new agent, and stay as they are for an existing one.
+#[derive(Debug, Default, Deserialize, specta::Type)]
+pub struct AgentFields {
+    pub name: String,
+    pub icon: String,
+    pub system_prompt: String,
+    pub default_task: Option<String>,
+    pub model: Option<String>,
+    pub enable_file_read: Option<bool>,
+    pub enable_file_write: Option<bool>,
+    pub enable_network: Option<bool>,
+    pub hooks: Option<String>,
+}
+
 /// Create a new agent
-pub fn create(
-    conn: &Connection,
-    name: String,
-    icon: String,
-    system_prompt: String,
-    default_task: Option<String>,
-    model: Option<String>,
-    enable_file_read: Option<bool>,
-    enable_file_write: Option<bool>,
-    enable_network: Option<bool>,
-    hooks: Option<String>,
-) -> Result<Agent, String> {
+pub fn create(conn: &Connection, agent: AgentFields) -> Result<Agent, String> {
+    let AgentFields {
+        name,
+        icon,
+        system_prompt,
+        default_task,
+        model,
+        enable_file_read,
+        enable_file_write,
+        enable_network,
+        hooks,
+    } = agent;
     let model = model.unwrap_or_else(|| "sonnet".to_string());
     let enable_file_read = enable_file_read.unwrap_or(true);
     let enable_file_write = enable_file_write.unwrap_or(true);
@@ -148,19 +164,18 @@ pub fn create(
 }
 
 /// Update an existing agent
-pub fn update(
-    conn: &Connection,
-    id: i64,
-    name: String,
-    icon: String,
-    system_prompt: String,
-    default_task: Option<String>,
-    model: Option<String>,
-    enable_file_read: Option<bool>,
-    enable_file_write: Option<bool>,
-    enable_network: Option<bool>,
-    hooks: Option<String>,
-) -> Result<Agent, String> {
+pub fn update(conn: &Connection, id: i64, agent: AgentFields) -> Result<Agent, String> {
+    let AgentFields {
+        name,
+        icon,
+        system_prompt,
+        default_task,
+        model,
+        enable_file_read,
+        enable_file_write,
+        enable_network,
+        hooks,
+    } = agent;
     let model = model.unwrap_or_else(|| "sonnet".to_string());
 
     // Build dynamic query based on provided parameters
@@ -462,19 +477,14 @@ mod tests {
     }
 
     fn add(conn: &Connection, name: &str) -> Agent {
-        create(
-            conn,
-            name.into(),
-            "bot".into(),
-            "You review code.".into(),
-            Some("Review the diff".into()),
-            None,
-            None,
-            None,
-            None,
-            None,
-        )
-        .unwrap()
+        let agent = AgentFields {
+            name: name.into(),
+            icon: "bot".into(),
+            system_prompt: "You review code.".into(),
+            default_task: Some("Review the diff".into()),
+            ..Default::default()
+        };
+        create(conn, agent).unwrap()
     }
 
     #[test]
@@ -491,20 +501,14 @@ mod tests {
     fn update_changes_the_agent() {
         let conn = db();
         let id = add(&conn, "Reviewer").id.unwrap();
-        let updated = update(
-            &conn,
-            id,
-            "Strict reviewer".into(),
-            "shield".into(),
-            "Be strict.".into(),
-            None,
-            Some("opus".into()),
-            None,
-            None,
-            None,
-            None,
-        )
-        .unwrap();
+        let agent = AgentFields {
+            name: "Strict reviewer".into(),
+            icon: "shield".into(),
+            system_prompt: "Be strict.".into(),
+            model: Some("opus".into()),
+            ..Default::default()
+        };
+        let updated = update(&conn, id, agent).unwrap();
         assert_eq!(updated.name, "Strict reviewer");
         assert_eq!(get(&conn, id).unwrap().model, "opus");
     }

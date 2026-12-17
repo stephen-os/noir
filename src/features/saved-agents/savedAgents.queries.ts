@@ -46,31 +46,28 @@ export interface AgentDraft {
 /** Creates an agent, or updates `existing`, keeping the settings the editor doesn't show. */
 export function useSaveAgent() {
   return useChange(AGENTS, ({ draft, existing }: { draft: AgentDraft; existing: Agent | null }) => {
-    const task = draft.defaultTask.trim() || null;
+    const fields = {
+      name: draft.name.trim(),
+      icon: draft.icon,
+      system_prompt: draft.systemPrompt,
+      default_task: draft.defaultTask.trim() || null,
+      model: draft.model,
+    };
     return existing?.id != null
-      ? ipc.updateAgent(
-          existing.id,
-          draft.name.trim(),
-          draft.icon,
-          draft.systemPrompt,
-          task,
-          draft.model,
-          existing.enable_file_read,
-          existing.enable_file_write,
-          existing.enable_network,
-          existing.hooks ?? null,
-        )
-      : ipc.createAgent(
-          draft.name.trim(),
-          draft.icon,
-          draft.systemPrompt,
-          task,
-          draft.model,
-          null,
-          null,
-          null,
-          null,
-        );
+      ? ipc.updateAgent(existing.id, {
+          ...fields,
+          enable_file_read: existing.enable_file_read,
+          enable_file_write: existing.enable_file_write,
+          enable_network: existing.enable_network,
+          hooks: existing.hooks ?? null,
+        })
+      : ipc.createAgent({
+          ...fields,
+          enable_file_read: null,
+          enable_file_write: null,
+          enable_network: null,
+          hooks: null,
+        });
   });
 }
 
