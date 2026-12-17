@@ -564,7 +564,7 @@ Today (#21) noir checks at startup and asks in a dialog that shows only the two 
 
 ## New ideas (2026-12-17)
 
-### 28. Bug: after a restart a card opens a blank claude instead of resuming its conversation
+### 28. Bug: after a restart a card opens a blank claude instead of resuming its conversation — ✅ done
 Reported 2026-12-17: close noir or restart the computer, and an agent card that had a conversation comes back
 as a fresh `claude`. A card resumes only if it recorded its session. noir learns a card's session from its
 status hooks (their events carry the card's `NOIR_AGENT_ID`); the card then reopens with
@@ -576,6 +576,16 @@ status hooks (their events carry the card's `NOIR_AGENT_ID`); the card then reop
 - What the card holds in `noir:agents` (`sessionId`, `initCommand`) before and after the restart.
 - Possibly don't depend on the hooks alone, e.g. fall back to `claude --continue` (the folder's latest
   conversation), which is wrong when several cards share a folder.
+- Found in the VM: claude ends its session with reason `other` whenever it's closed from outside (noir
+  quitting, a webview reload, Windows shutting down), and `/exit` with `prompt_input_exit`. noir treated every
+  `SessionEnd` as "you left claude", so if it read that event before going down, the card became a terminal and
+  lost its session. A hard kill of noir didn't lose it (noir was already gone when claude wrote the event).
+- Fix: only leaving claude yourself (`prompt_input_exit`, `logout`) ends a card's session. Closed from outside
+  (`other`, or no reason), the card loses its highlight and keeps its session (`agent:session-closed`). The
+  Hooks view and the Dashboard banner now say resuming needs the hooks, and list all seven events.
+  (commit `4bab7f8`)
+- Tested in the VM: with a closed-from-outside event in the log, the card resumed its conversation after a
+  restart, and its "needs you" highlight cleared. Without the status hooks installed, cards still can't resume.
 
 ### 29. Drop images and files onto a card's terminal
 Dropping a file on a card should type its path into that terminal, as Claude Code's own terminal drop does (an
