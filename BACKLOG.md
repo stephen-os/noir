@@ -562,6 +562,38 @@ Today (#21) noir checks at startup and asks in a dialog that shows only the two 
   install, restart; release notes once on the next 1.1.0 start; both results of the manual check. A dev build's
   notification says "Windows PowerShell" as its sender; the installed app's says Noir.
 
+## New ideas (2026-12-17)
+
+### 28. Bug: after a restart a card opens a blank claude instead of resuming its conversation
+Reported 2026-12-17: close noir or restart the computer, and an agent card that had a conversation comes back
+as a fresh `claude`. A card resumes only if it recorded its session. noir learns a card's session from its
+status hooks (their events carry the card's `NOIR_AGENT_ID`); the card then reopens with
+`claude --resume <id>`, otherwise with plain `claude`. Leads to check:
+- Are noir's status hooks installed on that machine? Without them no card records a session, so every
+  restart is blank. (That's the dev VM today.)
+- Shutdown: if killing the PTYs makes claude's `SessionEnd` hook fire while noir is still running,
+  `endCardSession` drops the card's session. (That would reopen it as a plain terminal, though, not a claude.)
+- What the card holds in `noir:agents` (`sessionId`, `initCommand`) before and after the restart.
+- Possibly don't depend on the hooks alone, e.g. fall back to `claude --continue` (the folder's latest
+  conversation), which is wrong when several cards share a folder.
+
+### 29. Drop images and files onto a card's terminal
+Dropping a file on a card should type its path into that terminal, as Claude Code's own terminal drop does (an
+image path becomes an attachment). Today noir has `dragDropEnabled: false` in `tauri.conf.json`, which Windows
+needs for the HTML drag and drop that rearranges card tiles. With it off, a drop on the page gives the file's
+contents but not its path. Options:
+- Turn native drops on (`tauri://drag-drop` gives the paths and the drop position; the event is already in
+  the bindings) and find another way to drag tiles. Check what react-mosaic needs.
+- Keep it off and get the real path from WebView2: `chrome.webview.postMessageWithAdditionalObjects` hands the
+  host `CoreWebView2File`s, which carry their paths. That needs Rust-side WebView2 code.
+- Keep it off and save the dropped bytes to `~/.noir/drops/`, then type that path, as snips do. That's fine for
+  images, but wrong for a file you want Claude to edit in place.
+
+### 30. Terminal text size and font
+Card terminals are fixed at 13px, line height 1.3, and the first installed font of "JetBrains Mono", Cascadia
+Code, Consolas, … (only Inter is bundled), drawn by xterm.js's default renderer. Make size and font adjustable.
+The design is being worked out (2026-12-17).
+
 ---
 
 ## Known rough edges (reference)
