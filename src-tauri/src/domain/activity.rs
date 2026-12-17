@@ -50,8 +50,12 @@ pub fn activity_for(event: &Value) -> Option<Activity> {
 /// any other event.
 #[derive(Debug, PartialEq)]
 pub enum SessionChange {
-    /// claude exited: its card goes back to being a plain terminal.
+    /// You left claude (`/exit`, Ctrl+C at the prompt, `/logout`): its card goes
+    /// back to being a plain terminal.
     Ended,
+    /// claude was closed from outside: noir quitting, Windows shutting down, a
+    /// crash. The card keeps its session, to resume it next time (#28).
+    Closed,
     /// `/clear` ends one session and starts another in the same claude, so the
     /// card stays an agent; the next session's events link it.
     Cleared,
@@ -63,7 +67,9 @@ pub fn session_change(event: &Value) -> Option<SessionChange> {
     }
     match event.get("reason").and_then(Value::as_str) {
         Some("clear") => Some(SessionChange::Cleared),
-        _ => Some(SessionChange::Ended),
+        Some("prompt_input_exit" | "logout") => Some(SessionChange::Ended),
+        // "other", or no reason: losing the session would be worse than keeping one.
+        _ => Some(SessionChange::Closed),
     }
 }
 
@@ -96,6 +102,10 @@ mod tests {
         );
         assert_eq!(session_change(&end("logout")), Some(SessionChange::Ended));
         assert_eq!(session_change(&end("clear")), Some(SessionChange::Cleared));
+        // Killed or closed from outside (noir quitting, Windows shutting down): resumable (#28).
+        assert_eq!(session_change(&end("other")), Some(SessionChange::Closed));
+        let no_reason = json!({ "hook_event_name": "SessionEnd" });
+        assert_eq!(session_change(&no_reason), Some(SessionChange::Closed));
         assert_eq!(session_change(&event("SessionStart")), None);
         assert_eq!(activity_for(&end("other")), None);
     }

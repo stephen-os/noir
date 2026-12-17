@@ -38,6 +38,12 @@ pub struct AgentSession {
 #[tauri_specta(event_name = "agent:session-ended")]
 pub struct AgentSessionEnded(pub String);
 
+/// An agent card's claude (the id) was closed from outside: noir quitting, Windows
+/// shutting down, a crash. What it was doing is over, but the card keeps its session.
+#[derive(Clone, Serialize, specta::Type, tauri_specta::Event)]
+#[tauri_specta(event_name = "agent:session-closed")]
+pub struct AgentSessionClosed(pub String);
+
 /// The tray's "Go to a waiting agent": the id of the card to show.
 #[derive(Clone, Serialize, specta::Type, tauri_specta::Event)]
 #[tauri_specta(event_name = "tray:focus-needs-you")]

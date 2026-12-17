@@ -1,6 +1,7 @@
 //! The two background loops behind agent status: a periodic scan of the
 //! transcripts, and a tail of noir's hook events. Each emits what changed
-//! (`status:update`, `agent:activity`, `agent:session`, `agent:session-ended`),
+//! (`status:update`, `agent:activity`, `agent:session`, `agent:session-ended`,
+//! `agent:session-closed`),
 //! notifies per the prefs, and keeps the tray badge current. The rules live in
 //! `domain::status`.
 
@@ -14,7 +15,9 @@ use crate::domain::activity::Activity;
 use crate::domain::prefs::SharedPrefs;
 use crate::domain::status::{now_ms, SessionStatus, StatusState};
 use crate::domain::transcripts::read_new_lines;
-use crate::events::{AgentActivity, AgentSession, AgentSessionEnded, StatusUpdate};
+use crate::events::{
+    AgentActivity, AgentSession, AgentSessionClosed, AgentSessionEnded, StatusUpdate,
+};
 use crate::infra::paths;
 
 const SCAN_INTERVAL: Duration = Duration::from_secs(4);
@@ -81,6 +84,11 @@ pub fn spawn_hook_watcher(app: AppHandle) {
                 .emit(&app);
             }
 
+            // Before the new activity, which a later event in the batch may have set.
+            for card in &batch.closed_cards {
+                let _ = AgentSessionClosed(card.clone()).emit(&app);
+            }
+
             let prefs = app.state::<SharedPrefs>().get().notifications;
             for event in &batch.card_events {
                 let _ = AgentActivity {
@@ -112,7 +120,10 @@ pub fn spawn_hook_watcher(app: AppHandle) {
                 let _ = AgentSessionEnded(card.clone()).emit(&app);
             }
 
-            if !batch.card_events.is_empty() || !batch.ended_cards.is_empty() {
+            if !batch.card_events.is_empty()
+                || !batch.ended_cards.is_empty()
+                || !batch.closed_cards.is_empty()
+            {
                 refresh_tray(&app, &state);
             }
             if batch.sessions_changed {

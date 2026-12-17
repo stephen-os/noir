@@ -1,7 +1,13 @@
 import { events, subscribe } from "@/platform/events";
 import { ipc } from "@/platform/ipc";
 import { logError } from "@/shared/lib/logError";
-import { endCardSession, setCardActivity, setCardSession, useAgents } from "./agents.store";
+import {
+  closeCardSession,
+  endCardSession,
+  setCardActivity,
+  setCardSession,
+  useAgents,
+} from "./agents.store";
 import type { Card } from "./model";
 
 /**
@@ -19,6 +25,7 @@ export function startAgentSubscriptions(): () => void {
     subscribe(events.agentActivity, (e) => setCardActivity(e.agentId, e.activity)),
     subscribe(events.agentSession, (e) => e.sessionId && setCardSession(e.agentId, e.sessionId)),
     subscribe(events.agentSessionEnded, endCardSession),
+    subscribe(events.agentSessionClosed, closeCardSession),
     useAgents.subscribe((now, before) => {
       if (now.cards !== before.cards) register(now.cards);
     }),

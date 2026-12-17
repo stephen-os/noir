@@ -152,6 +152,15 @@ export function endCardSession(cardId: string) {
         : c,
     ),
   );
+  closeCardSession(cardId);
+}
+
+/**
+ * claude in a card was closed from outside (noir quitting, Windows shutting
+ * down, a crash): what it was doing is over, but the card keeps its session and
+ * resumes it next time (#28).
+ */
+export function closeCardSession(cardId: string) {
   useAgents.setState((s) => {
     const activity = { ...s.activity };
     delete activity[cardId];

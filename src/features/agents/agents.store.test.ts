@@ -22,6 +22,7 @@ const memory = vi.hoisted(() => {
 
 import {
   closeCard,
+  closeCardSession,
   endCardSession,
   focusAgent,
   openAgent,
@@ -101,6 +102,17 @@ describe("agents store", () => {
     expect(state().cards[0]).toMatchObject({ name: "Jak", kind: "terminal" });
     expect(state().cards[0].initCommand).toBeUndefined();
     expect(state().cards[0].sessionId).toBeUndefined();
+    expect(state().activity).toEqual({});
+  });
+
+  it("keeps a card's session when its claude was closed from outside, to resume it (#28)", () => {
+    openAgent({ cwd: "C:\\dev\\a" });
+    const card = state().cards[0];
+    setCardSession(card.id, "s5");
+    setCardActivity(card.id, "your-turn");
+
+    closeCardSession(card.id);
+    expect(state().cards[0]).toMatchObject({ sessionId: "s5", initCommand: "claude --resume s5" });
     expect(state().activity).toEqual({});
   });
 

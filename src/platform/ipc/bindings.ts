@@ -169,6 +169,7 @@ export const commands = {
 export const events = {
 	agentActivity: makeEvent<AgentActivity, AgentActivity>("agent:activity"),
 	agentSession: makeEvent<AgentSession, AgentSession>("agent:session"),
+	agentSessionClosed: makeEvent<AgentSessionClosed, AgentSessionClosed>("agent:session-closed"),
 	agentSessionEnded: makeEvent<AgentSessionEnded, AgentSessionEnded>("agent:session-ended"),
 	prefsAppearance: makeEvent<AppearanceChanged, AppearanceChanged>("prefs:appearance"),
 	statusUpdate: makeEvent<StatusUpdate, StatusUpdate>("status:update"),
@@ -284,6 +285,12 @@ export type AgentSession = {
 	agentId: string,
 	sessionId: string,
 };
+
+/**
+ *  An agent card's claude (the id) was closed from outside: noir quitting, Windows
+ *  shutting down, a crash. What it was doing is over, but the card keeps its session.
+ */
+export type AgentSessionClosed = string;
 
 /**  claude exited in an agent card (the id): the card is a plain terminal again. */
 export type AgentSessionEnded = string;

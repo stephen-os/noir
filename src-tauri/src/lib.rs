@@ -160,6 +160,7 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             events::AgentActivity,
             events::AgentSession,
             events::AgentSessionEnded,
+            events::AgentSessionClosed,
             events::TrayFocusAgent,
             events::AppearanceChanged,
         ])

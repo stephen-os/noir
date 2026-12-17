@@ -67,6 +67,9 @@ pub struct HookBatch {
     pub session_links: Vec<(String, String)>,
     /// Cards whose claude exited, so they're plain terminals again.
     pub ended_cards: Vec<String>,
+    /// Cards whose claude was closed from outside: what they were doing is over,
+    /// but they keep their session to resume it (#28).
+    pub closed_cards: Vec<String>,
 }
 
 /// The sessions, the cards and what each is doing. Cloning shares the same state.
@@ -144,16 +147,20 @@ impl StatusState {
             match activity::session_change(&v) {
                 // The next session's events link the card.
                 Some(SessionChange::Cleared) => continue,
-                Some(SessionChange::Ended) => {
+                Some(change @ (SessionChange::Ended | SessionChange::Closed)) => {
                     if sessions.remove(sid).is_some() {
                         batch.sessions_changed = true;
                     }
                     if !card.is_empty() {
                         cards.remove(card);
-                        // Each card's last word in the batch wins.
-                        batch.session_links.retain(|(c, _)| c != card);
-                        if !batch.ended_cards.iter().any(|c| c == card) {
-                            batch.ended_cards.push(card.to_string());
+                        if change == SessionChange::Ended {
+                            // Each card's last word in the batch wins.
+                            batch.session_links.retain(|(c, _)| c != card);
+                            if !batch.ended_cards.iter().any(|c| c == card) {
+                                batch.ended_cards.push(card.to_string());
+                            }
+                        } else if !batch.closed_cards.iter().any(|c| c == card) {
+                            batch.closed_cards.push(card.to_string());
                         }
                     }
                     continue;
@@ -162,6 +169,7 @@ impl StatusState {
             }
             if !card.is_empty() && !sid.is_empty() {
                 batch.ended_cards.retain(|c| c != card);
+                batch.closed_cards.retain(|c| c != card);
                 batch
                     .session_links
                     .push((card.to_string(), sid.to_string()));
@@ -446,10 +454,40 @@ mod tests {
         assert_eq!(state.needs_you_count(), 0);
 
         // Exit and start again in one batch: the card ends up running the new session.
-        let lines = [end("s1", "c2", "other"), event("SessionStart", "s2", "c2")].join("\n");
+        let lines = [
+            end("s1", "c2", "prompt_input_exit"),
+            event("SessionStart", "s2", "c2"),
+        ]
+        .join("\n");
         let again = state.apply_hook_events(&lines, 4_000);
         assert!(again.ended_cards.is_empty());
         assert_eq!(again.session_links, [("c2".to_string(), "s2".to_string())]);
+
+        // Closed and resumed in one batch (a reload): nothing to clear on the running card.
+        let lines = [end("s2", "c2", "other"), event("SessionStart", "s2", "c2")].join("\n");
+        let resumed = state.apply_hook_events(&lines, 5_000);
+        assert!(resumed.ended_cards.is_empty() && resumed.closed_cards.is_empty());
+    }
+
+    #[test]
+    fn claude_closed_from_outside_keeps_its_card_session_to_resume() {
+        let state = StatusState::default();
+        state.apply_hook_events(&event("PermissionRequest", "s1", "c1"), 1_000);
+
+        // noir quitting, Windows shutting down or a crash ends the session while noir still reads
+        // the hooks (#28): the card must keep s1, or it reopens as a plain terminal next time.
+        let closed = state.apply_hook_events(&end("s1", "c1", "other"), 2_000);
+        assert!(closed.ended_cards.is_empty(), "the card keeps its session");
+        assert_eq!(
+            closed.closed_cards,
+            ["c1"],
+            "and stops showing what it was doing"
+        );
+        assert_eq!(
+            state.needs_you_count(),
+            0,
+            "so the closed session needs no one"
+        );
     }
 
     #[test]
