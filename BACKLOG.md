@@ -641,6 +641,44 @@ Agreed 2026-12-17: noir finds out the id itself.
 - The only gap is a crash within about a second of a `/clear`; that card resumes the conversation from before the
   `/clear`.
 
+### 32. Manage a thread's tokens: delete, trim or cut its messages
+Logged 2026-12-17, to design in detail later. Manage what a thread sends to the model, message by message, with
+noir's own tools: delete messages, shorten them, or cut the conversation, to save on token costs. Consider how each
+change affects usage and the balance of input vs output tokens.
+
+What we know going in:
+- **Where it lives:** a thread is Claude Code's transcript, `~/.claude/projects/<folder>/<id>.jsonl`. Its messages
+  are chained by `uuid` / `parentUuid`. Changing the thread means writing that format, which is internal and
+  undocumented (the same kind of risk as #31).
+- **When edits apply:** a running claude holds its conversation in memory, so an edit only applies when the
+  session is loaded again (`--resume`). Editing a card's live thread means restarting that card.
+- **Safer than editing in place:** write the trimmed thread as a new session (a fork) and open that, leaving the
+  original untouched. Claude Code has `--fork-session` for resumed sessions; check what it's for.
+- **What is already native, so noir shouldn't redo it:** `/compact` summarizes the conversation and `/rewind`
+  goes back to an earlier message. The new value is finer control: picking which messages go and seeing what
+  each costs.
+- **What can't be cut freely:**
+  - A tool call and its result must stay together, or the next request fails.
+  - Thinking blocks are signed and can't be edited.
+  - Check what else the API rejects.
+- **Where the tokens go:** every turn resends the whole context as input; output is only the new reply.
+  Trimming lowers the input of every later turn but not the output. The big items are usually tool results:
+  large file reads, command output, screenshots. A per-message token cost would show what's worth cutting.
+- **Caching cuts both ways:** Claude Code's prompts are cached, and cache reads cost far less than fresh input.
+  An edit invalidates the cache from that point on, so the next turn pays to write it again. A small trim can
+  cost more than it saves; the tool should show the trade-off before you commit.
+- **Usage stays honest:** noir's ledger (`~/.noir/usage.jsonl`) counts each response once, by its message and
+  request ids, and keeps responses whose transcript is gone. Deleting messages doesn't erase spent tokens, and a
+  fork that copies messages doesn't count them twice.
+
+Open questions:
+- Which operations come first?
+  - Delete a message.
+  - Trim a large tool result down to a stub.
+  - Cut everything before a point, with or without a summary.
+- Is it done in Threads, on a card, or both?
+- How is the saving shown? For example, estimated input per turn before and after, or noting the cache rewrite.
+
 ---
 
 ## Known rough edges (reference)
