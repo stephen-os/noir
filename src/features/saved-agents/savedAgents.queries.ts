@@ -7,14 +7,14 @@ const AGENTS = ["saved-agents"];
 const RUNS = ["saved-agent-runs"];
 
 export function useSavedAgents() {
-  return useQuery({ queryKey: AGENTS, queryFn: () => ipc.listAgents() });
+  return useQuery({ queryKey: AGENTS, queryFn: () => ipc.savedAgentsList() });
 }
 
 /** Past and running runs, newest first; re-read every 2 s while one is running. */
 export function useAgentRuns() {
   return useQuery({
     queryKey: RUNS,
-    queryFn: () => ipc.listAgentRuns(null),
+    queryFn: () => ipc.savedAgentRunsList(null),
     refetchInterval: (query) =>
       query.state.data?.some((r) => r.status === "running") ? 2000 : false,
   });
@@ -24,7 +24,7 @@ export function useAgentRuns() {
 export function useRunOutput(run: AgentRun) {
   return useQuery({
     queryKey: [...RUNS, run.id, "output"],
-    queryFn: () => ipc.getSessionOutput(run.id ?? 0),
+    queryFn: () => ipc.savedAgentRunsOutput(run.id ?? 0),
     refetchInterval: run.status === "running" ? 2000 : false,
   });
 }
@@ -54,14 +54,14 @@ export function useSaveAgent() {
       model: draft.model,
     };
     return existing?.id != null
-      ? ipc.updateAgent(existing.id, {
+      ? ipc.savedAgentsUpdate(existing.id, {
           ...fields,
           enable_file_read: existing.enable_file_read,
           enable_file_write: existing.enable_file_write,
           enable_network: existing.enable_network,
           hooks: existing.hooks ?? null,
         })
-      : ipc.createAgent({
+      : ipc.savedAgentsCreate({
           ...fields,
           enable_file_read: null,
           enable_file_write: null,
@@ -72,14 +72,14 @@ export function useSaveAgent() {
 }
 
 export function useDeleteAgent() {
-  return useChange(AGENTS, (agent: Agent) => ipc.deleteAgent(agent.id ?? 0));
+  return useChange(AGENTS, (agent: Agent) => ipc.savedAgentsDelete(agent.id ?? 0));
 }
 
 /** Asks for a file and imports the agent in it; resolves to null when cancelled. */
 export function useImportAgent() {
   return useChange(AGENTS, async () => {
     const path = await pickJsonFile();
-    return path ? ipc.importAgentFromFile(path) : null;
+    return path ? ipc.savedAgentsImport(path) : null;
   });
 }
 
@@ -89,7 +89,7 @@ export function useExportAgent() {
     mutationFn: async (agent: Agent) => {
       const name = `${agent.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.noir-agent.json`;
       const path = await pickJsonSavePath(name);
-      if (path) await ipc.exportAgentToFile(agent.id ?? 0, path);
+      if (path) await ipc.savedAgentsExport(agent.id ?? 0, path);
       return path;
     },
   });

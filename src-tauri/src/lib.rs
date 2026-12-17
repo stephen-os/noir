@@ -10,8 +10,9 @@ mod process;
 
 use app::window::{floating_toggle, window_minimize};
 use commands::agents::{
-    create_agent, delete_agent, execute_agent, export_agent_to_file, get_session_output,
-    import_agent_from_file, kill_agent_session, list_agent_runs, list_agents, update_agent,
+    saved_agent_runs_list, saved_agent_runs_output, saved_agent_runs_stop, saved_agents_create,
+    saved_agents_delete, saved_agents_export, saved_agents_import, saved_agents_list,
+    saved_agents_run, saved_agents_update,
 };
 use commands::claude_binary::{claude_binary_get, claude_binary_set, claude_installations_list};
 use commands::claude_files::{files_list, files_read, files_root, files_write};
@@ -32,7 +33,7 @@ use commands::projects::{
 };
 use commands::proxy::{proxy_get, proxy_save};
 use commands::screenshot::snip_capture;
-use commands::status::{register_agents, status_list};
+use commands::status::{cards_register, status_list};
 use commands::storage::{
     storage_delete_row, storage_execute_sql, storage_insert_row, storage_list_tables,
     storage_read_table, storage_reset_database, storage_update_row,
@@ -91,19 +92,19 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             hooks_get,
             hooks_save,
             // Agent Management
-            list_agents,
-            create_agent,
-            update_agent,
-            delete_agent,
-            execute_agent,
-            list_agent_runs,
-            kill_agent_session,
-            get_session_output,
+            saved_agents_list,
+            saved_agents_create,
+            saved_agents_update,
+            saved_agents_delete,
+            saved_agents_run,
+            saved_agent_runs_list,
+            saved_agent_runs_stop,
+            saved_agent_runs_output,
             claude_binary_get,
             claude_binary_set,
             claude_installations_list,
-            export_agent_to_file,
-            import_agent_from_file,
+            saved_agents_export,
+            saved_agents_import,
             // Usage & Analytics
             usage_stats,
             // MCP (Model Context Protocol)
@@ -135,7 +136,7 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             terminal_close,
             // Agent status (read-only JSONL)
             status_list,
-            register_agents,
+            cards_register,
             // Status hooks (blocked/needs-you detection)
             status_hooks_install,
             status_hooks_uninstall,

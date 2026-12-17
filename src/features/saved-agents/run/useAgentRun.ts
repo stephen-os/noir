@@ -61,7 +61,7 @@ export function useAgentRun(onFinished?: () => void) {
         }
       });
       try {
-        const runId = await ipc.executeAgent(agent.id ?? 0, projectPath, task, model, channel);
+        const runId = await ipc.savedAgentsRun(agent.id ?? 0, projectPath, task, model, channel);
         // The run may already have finished by the time the id comes back.
         setState((s) =>
           s.phase === "starting" ? { ...s, phase: "running", runId } : { ...s, runId },
@@ -78,7 +78,7 @@ export function useAgentRun(onFinished?: () => void) {
   );
 
   const stop = useCallback(async () => {
-    if (state.runId != null) await ipc.killAgentSession(state.runId);
+    if (state.runId != null) await ipc.savedAgentRunsStop(state.runId);
   }, [state.runId]);
 
   return {

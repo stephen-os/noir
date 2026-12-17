@@ -52,21 +52,21 @@ export const commands = {
 	/** Updates hooks configuration in settings at specified scope */
 	hooksSave: (scope: string, hooks: { [key in string]: Value }, projectPath: string | null, options?: InvokeOptions) => __TAURI_INVOKE<string>("hooks_save", { scope, hooks, projectPath }, options),
 	/** List all agents */
-	listAgents: (options?: InvokeOptions) => __TAURI_INVOKE<Agent[]>("list_agents", undefined, options),
+	savedAgentsList: (options?: InvokeOptions) => __TAURI_INVOKE<Agent[]>("saved_agents_list", undefined, options),
 	/** Create a new agent */
-	createAgent: (agent: AgentFields, options?: InvokeOptions) => __TAURI_INVOKE<Agent>("create_agent", { agent }, options),
+	savedAgentsCreate: (agent: AgentFields, options?: InvokeOptions) => __TAURI_INVOKE<Agent>("saved_agents_create", { agent }, options),
 	/** Update an existing agent */
-	updateAgent: (id: number, agent: AgentFields, options?: InvokeOptions) => __TAURI_INVOKE<Agent>("update_agent", { id, agent }, options),
+	savedAgentsUpdate: (id: number, agent: AgentFields, options?: InvokeOptions) => __TAURI_INVOKE<Agent>("saved_agents_update", { id, agent }, options),
 	/** Delete an agent */
-	deleteAgent: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_agent", { id }, options),
+	savedAgentsDelete: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("saved_agents_delete", { id }, options),
 	/** Execute a CC agent with streaming output */
-	executeAgent: (agentId: number, projectPath: string, task: string, model: string | null, onEvent: Channel<RunEvent>, options?: InvokeOptions) => __TAURI_INVOKE<number>("execute_agent", { agentId, projectPath, task, model, onEvent }, options),
+	savedAgentsRun: (agentId: number, projectPath: string, task: string, model: string | null, onEvent: Channel<RunEvent>, options?: InvokeOptions) => __TAURI_INVOKE<number>("saved_agents_run", { agentId, projectPath, task, model, onEvent }, options),
 	/** List agent runs (optionally filtered by agent_id) */
-	listAgentRuns: (agentId: number | null, options?: InvokeOptions) => __TAURI_INVOKE<AgentRun[]>("list_agent_runs", { agentId }, options),
+	savedAgentRunsList: (agentId: number | null, options?: InvokeOptions) => __TAURI_INVOKE<AgentRun[]>("saved_agent_runs_list", { agentId }, options),
 	/** Kill a running agent session */
-	killAgentSession: (runId: number, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("kill_agent_session", { runId }, options),
+	savedAgentRunsStop: (runId: number, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("saved_agent_runs_stop", { runId }, options),
 	/** Get real-time output for a running session by reading its JSONL file with live output fallback */
-	getSessionOutput: (runId: number, options?: InvokeOptions) => __TAURI_INVOKE<string>("get_session_output", { runId }, options),
+	savedAgentRunsOutput: (runId: number, options?: InvokeOptions) => __TAURI_INVOKE<string>("saved_agent_runs_output", { runId }, options),
 	/** Get the stored Claude binary path from settings */
 	claudeBinaryGet: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("claude_binary_get", undefined, options),
 	/** Set the Claude binary path in settings */
@@ -77,9 +77,9 @@ export const commands = {
 	 */
 	claudeInstallationsList: (options?: InvokeOptions) => __TAURI_INVOKE<ClaudeInstallation[]>("claude_installations_list", undefined, options),
 	/** Export agent to file with native dialog */
-	exportAgentToFile: (id: number, filePath: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("export_agent_to_file", { id, filePath }, options),
+	savedAgentsExport: (id: number, filePath: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("saved_agents_export", { id, filePath }, options),
 	/** Import agent from file */
-	importAgentFromFile: (filePath: string, options?: InvokeOptions) => __TAURI_INVOKE<Agent>("import_agent_from_file", { filePath }, options),
+	savedAgentsImport: (filePath: string, options?: InvokeOptions) => __TAURI_INVOKE<Agent>("saved_agents_import", { filePath }, options),
 	/** Usage between two local days (inclusive, `YYYY-MM-DD`); all time when both are omitted. */
 	usageStats: (from: string | null, to: string | null, options?: InvokeOptions) => __TAURI_INVOKE<UsageStats>("usage_stats", { from, to }, options),
 	/** Adds a server with `claude mcp add`. */
@@ -132,7 +132,7 @@ export const commands = {
 	 * Frontend registers the current agent cards so notifications can use their names.
 	 * Cards that are gone leave the activity map, so the tray stops counting them.
 	 */
-	registerAgents: (agents: AgentInfo[], options?: InvokeOptions) => __TAURI_INVOKE<null>("register_agents", { agents }, options),
+	cardsRegister: (agents: AgentInfo[], options?: InvokeOptions) => __TAURI_INVOKE<null>("cards_register", { agents }, options),
 	/** Installs noir's status hooks into ~/.claude/settings.json. */
 	statusHooksInstall: (options?: InvokeOptions) => __TAURI_INVOKE<null>("status_hooks_install", undefined, options),
 	/** Removes noir's status hooks and their helper script, leaving every other hook in place. */
@@ -493,7 +493,7 @@ export type QueryResult = {
 };
 
 /**
- *  What a run sends over the Channel passed to `execute_agent`. Being a Channel,
+ *  What a run sends over the Channel passed to `saved_agents_run`. Being a Channel,
  *  nothing sent before the frontend starts reading is lost.
  */
 export type RunEvent = 

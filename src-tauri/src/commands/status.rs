@@ -24,7 +24,7 @@ pub async fn status_list(state: State<'_, StatusState>) -> Result<Vec<SessionSta
 /// Frontend registers the current agent cards so notifications can use their names.
 /// Cards that are gone leave the activity map, so the tray stops counting them.
 #[tauri::command]
-pub fn register_agents(
+pub fn cards_register(
     app: AppHandle,
     state: State<'_, StatusState>,
     agents: Vec<AgentInfo>,

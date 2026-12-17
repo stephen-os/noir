@@ -60,7 +60,7 @@ export function RunViewer({ run, onBack }: { run: AgentRun; onBack: () => void }
             <Button
               size="sm"
               variant="destructive"
-              onClick={() => void ipc.killAgentSession(run.id ?? 0).then(invalidateRuns)}
+              onClick={() => void ipc.savedAgentRunsStop(run.id ?? 0).then(invalidateRuns)}
             >
               <Square className="h-3.5 w-3.5 mr-1.5" /> Stop
             </Button>

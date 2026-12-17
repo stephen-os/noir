@@ -380,7 +380,7 @@ We need shared words before anything else. They'll appear in folder names, docs 
 | **Saved agent** | opcode's SQLite agent template, plus its runs | "agent", "CC agent" |
 
 - **Alternatives for "view":** *page* (web-ish), *screen* (fine), *section* (vague). I recommend **view**: it's short and common in desktop apps.
-- **The "agent" split matters most.** Right now both the UI and the backend use "agent" for two unrelated things (`register_agents` vs `list_agents`).
+- **The "agent" split matters most.** Right now both the UI and the backend use "agent" for two unrelated things (`cards_register` vs `saved_agents_list`).
 
 ### [D2] Folder structure
 
@@ -604,7 +604,7 @@ The Code view is `NoirShell` (state, events) → `AgentGrid.tsx` (594 lines) →
 | 152–248 | Card header: status dot, inline rename, drag wiring, actions |
 | 262–295 | Terminal portal and DOM reparenting (the "PTY never restarts" trick) + footer |
 | 339–343 | Home-directory fetch (races card creation, see §7.4) |
-| 357–368 | `register_agents` sync with the backend |
+| 357–368 | `cards_register` sync with the backend |
 | 376–407 | Actions, including the screenshot flow |
 | 409–460 | 5 listeners: 2 Tauri, 3 window events |
 | 505–548 | Toolbar and two empty states |
@@ -632,7 +632,7 @@ features/agents/
                                         persisted via platform/storage (migrates noir:agents, noir:mosaic)
                                                                                      + agents.store.test.ts
   agents.subscriptions.ts               agent:attention, agent:session → store;
-                                        syncs open cards to the backend (register_agents)
+                                        syncs open cards to the backend (cards_register)
   hooks/useSnip.ts                      capture → type path into the card → transient note
   components/
     AgentGrid.tsx                       composition: toolbar | empty state | mosaic + terminal layer + overlay

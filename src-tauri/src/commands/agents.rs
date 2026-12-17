@@ -15,7 +15,7 @@ use tauri::{AppHandle, Manager, State};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader as TokioBufReader};
 use tokio::process::Command;
 
-/// What a run sends over the Channel passed to `execute_agent`. Being a Channel,
+/// What a run sends over the Channel passed to `saved_agents_run`. Being a Channel,
 /// nothing sent before the frontend starts reading is lost.
 #[derive(Clone, serde::Serialize, specta::Type)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -75,7 +75,7 @@ pub async fn read_session_jsonl(session_id: &str, project_path: &str) -> Result<
 
 /// Execute a CC agent with streaming output
 #[tauri::command]
-pub async fn execute_agent(
+pub async fn saved_agents_run(
     app: AppHandle,
     agent_id: i64,
     project_path: String,
@@ -479,7 +479,7 @@ async fn spawn_agent_system(
             );
         }
 
-        // The run is over. Once its transcript exists, get_session_output reads that,
+        // The run is over. Once its transcript exists, saved_agent_runs_output reads that,
         // so drop the run and its buffered output; without one, keep the buffer.
         if !extracted_session_id.is_empty() {
             let _ = registry_for_monitor.unregister_process(run_id);
@@ -495,7 +495,7 @@ async fn spawn_agent_system(
 
 /// Kill a running agent session
 #[tauri::command]
-pub async fn kill_agent_session(
+pub async fn saved_agent_runs_stop(
     db: State<'_, Database>,
     registry: State<'_, crate::process::ProcessRegistryState>,
     run_id: i64,
@@ -533,7 +533,7 @@ pub async fn kill_agent_session(
 
 /// Get real-time output for a running session by reading its JSONL file with live output fallback
 #[tauri::command]
-pub async fn get_session_output(
+pub async fn saved_agent_runs_output(
     db: State<'_, Database>,
     registry: State<'_, crate::process::ProcessRegistryState>,
     run_id: i64,
@@ -601,7 +601,7 @@ pub async fn get_session_output(
 
 /// Export agent to file with native dialog
 #[tauri::command]
-pub async fn export_agent_to_file(
+pub async fn saved_agents_export(
     db: State<'_, Database>,
     id: i64,
     file_path: String,
@@ -620,7 +620,7 @@ pub async fn export_agent_to_file(
 
 /// Import agent from file
 #[tauri::command]
-pub async fn import_agent_from_file(
+pub async fn saved_agents_import(
     db: State<'_, Database>,
     file_path: String,
 ) -> Result<Agent, AppError> {
@@ -642,21 +642,24 @@ pub async fn import_agent_from_file(
 
 /// List all agents
 #[tauri::command]
-pub async fn list_agents(db: State<'_, Database>) -> Result<Vec<Agent>, AppError> {
+pub async fn saved_agents_list(db: State<'_, Database>) -> Result<Vec<Agent>, AppError> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
     Ok(saved_agents::list(&conn)?)
 }
 
 /// Create a new agent
 #[tauri::command]
-pub async fn create_agent(db: State<'_, Database>, agent: AgentFields) -> Result<Agent, AppError> {
+pub async fn saved_agents_create(
+    db: State<'_, Database>,
+    agent: AgentFields,
+) -> Result<Agent, AppError> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
     Ok(saved_agents::create(&conn, agent)?)
 }
 
 /// Update an existing agent
 #[tauri::command]
-pub async fn update_agent(
+pub async fn saved_agents_update(
     db: State<'_, Database>,
     id: i64,
     agent: AgentFields,
@@ -667,14 +670,14 @@ pub async fn update_agent(
 
 /// Delete an agent
 #[tauri::command]
-pub async fn delete_agent(db: State<'_, Database>, id: i64) -> Result<(), AppError> {
+pub async fn saved_agents_delete(db: State<'_, Database>, id: i64) -> Result<(), AppError> {
     let conn = db.0.lock().map_err(|e| e.to_string())?;
     Ok(saved_agents::delete(&conn, id)?)
 }
 
 /// List agent runs (optionally filtered by agent_id)
 #[tauri::command]
-pub async fn list_agent_runs(
+pub async fn saved_agent_runs_list(
     db: State<'_, Database>,
     agent_id: Option<i64>,
 ) -> Result<Vec<AgentRun>, AppError> {

@@ -12,8 +12,8 @@ import type { Card } from "./model";
 export function startAgentSubscriptions(): () => void {
   const register = (cards: Card[]) =>
     ipc
-      .registerAgents(cards.map((c) => ({ id: c.id, name: c.name })))
-      .catch(logError("register agents"));
+      .cardsRegister(cards.map((c) => ({ id: c.id, name: c.name })))
+      .catch(logError("register cards"));
   register(useAgents.getState().cards);
   const stops = [
     subscribe(events.agentActivity, (e) => setCardActivity(e.agentId, e.activity)),
