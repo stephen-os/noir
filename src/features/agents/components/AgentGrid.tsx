@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { Mosaic, type MosaicPath } from "react-mosaic-component";
 import "react-mosaic-component/react-mosaic-component.css";
 import "@/assets/mosaic-noir.css";
+import type { FullTerminalText } from "@/shared/theme/terminalTheme";
 import { useHomeDirectory } from "../agents.queries";
 import { openAgent, setLayout, useAgents } from "../agents.store";
 import { useSnip } from "../hooks/useSnip";
@@ -21,11 +22,14 @@ import { TerminalLayer } from "./TerminalLayer";
 export function AgentGrid({
   cwd,
   highlight,
+  text,
   onPickFolder,
 }: {
   cwd?: string;
   /** The "Highlight the card" preference: show needs-you and your-turn. */
   highlight: boolean;
+  /** How cards draw their text (Preferences › Terminal), unless one is zoomed. */
+  text: FullTerminalText;
   onPickFolder: () => void;
 }) {
   const cards = useAgents((s) => s.cards);
@@ -46,8 +50,8 @@ export function AgentGrid({
     });
   }, []);
   const grid = useMemo<Grid>(
-    () => ({ setTileNode, snip, snippingKey, highlight }),
-    [setTileNode, snip, snippingKey, highlight],
+    () => ({ setTileNode, snip, snippingKey, highlight, text }),
+    [setTileNode, snip, snippingKey, highlight, text],
   );
   const renderTile = useCallback(
     (key: string, path: MosaicPath) => <AgentTile cardKey={key} path={path} />,

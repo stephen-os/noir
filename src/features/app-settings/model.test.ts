@@ -4,8 +4,20 @@ import {
   DEFAULT_APPEARANCE,
   DEFAULT_NOTIFICATIONS,
   notificationsWithDefaults,
+  terminalTextWithDefaults,
   withDefaults,
 } from "./model";
+
+describe("terminalTextWithDefaults", () => {
+  it("keeps what is set and fills the rest", () => {
+    expect(terminalTextWithDefaults({ size: 16, spacing: "compact" })).toEqual({
+      font: "",
+      size: 16,
+      spacing: "compact",
+      weight: "regular",
+    });
+  });
+});
 
 describe("withDefaults", () => {
   it("gives the defaults for an empty appearance", () => {

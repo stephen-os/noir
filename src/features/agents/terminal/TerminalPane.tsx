@@ -3,7 +3,7 @@ import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
 import "@/assets/terminal.css";
-import { noirTerminalOptions } from "@/shared/theme/terminalTheme";
+import { noirTerminalOptions, type TerminalTextOptions } from "@/shared/theme/terminalTheme";
 import { logError } from "@/shared/lib/logError";
 import { createChannel, ipc, type TerminalEvent } from "@/platform/ipc";
 import { clipboardShortcut } from "./clipboard";
@@ -20,6 +20,12 @@ interface TerminalPaneProps {
   claudeSession?: string;
   /** noir agent card id, tagged onto the PTY so Claude Code hooks map back to this card. */
   noirAgentId?: string;
+  /** How it draws its text; a change re-fits the terminal, so the program redraws. */
+  textOptions: TerminalTextOptions;
+  /** Ctrl+wheel over the terminal: one step larger (1) or smaller (-1). */
+  onZoom?: (step: 1 | -1) => void;
+  /** Ctrl+0 in the terminal. */
+  onZoomReset?: () => void;
   /** Whether this pane is the active/visible one. Hidden panes stay alive. */
   visible: boolean;
   onExit?: () => void;
@@ -58,6 +64,9 @@ export function TerminalPane({
   args,
   claudeSession,
   noirAgentId,
+  textOptions,
+  onZoom,
+  onZoomReset,
   visible,
   onExit,
 }: TerminalPaneProps) {
@@ -65,13 +74,21 @@ export function TerminalPane({
   const termRef = useRef<Terminal | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
   const idRef = useRef<string>(id ?? crypto.randomUUID());
+  // The terminal is made once; its handlers reach the latest callbacks through this.
+  const zoomRef = useRef({ onZoom, onZoomReset });
+  useEffect(() => {
+    zoomRef.current = { onZoom, onZoomReset };
+  });
+  // The text options to draw with, and the function that applies them.
+  const textRef = useRef(textOptions);
+  const showTextRef = useRef(() => {});
 
   useEffect(() => {
     const id = idRef.current;
     const container = containerRef.current;
     if (!container) return;
 
-    const term = new Terminal(noirTerminalOptions);
+    const term = new Terminal({ ...noirTerminalOptions, ...textOptions });
     const fit = new FitAddon();
     term.loadAddon(fit);
     term.open(container);
@@ -79,9 +96,35 @@ export function TerminalPane({
     termRef.current = term;
     fitRef.current = fit;
 
-    // Ctrl+Shift+C copies the selection (with nothing selected it goes to the
-    // terminal), Ctrl+Shift+V pastes. Returning false keeps xterm from handling it.
+    // Draws with the latest text options and fits to the box, only while shown: a
+    // hidden terminal can't measure its characters, so it would fit to the old size.
+    const showText = () => {
+      if (!container.offsetWidth || !container.offsetHeight) return;
+      const text = textRef.current;
+      term.options.fontFamily = text.fontFamily;
+      term.options.fontSize = text.fontSize;
+      term.options.lineHeight = text.lineHeight;
+      term.options.fontWeight = text.fontWeight;
+      fitIfShown(fit, container);
+    };
+    showTextRef.current = showText;
+
+    // Ctrl+wheel zooms the text instead of scrolling.
+    term.attachCustomWheelEventHandler((e) => {
+      if (!e.ctrlKey) return true;
+      e.preventDefault();
+      if (e.deltaY !== 0) zoomRef.current.onZoom?.(e.deltaY < 0 ? 1 : -1);
+      return false;
+    });
+
+    // Ctrl+0 puts the text size back. Ctrl+Shift+C copies the selection (with
+    // nothing selected it goes to the terminal), Ctrl+Shift+V pastes. Returning
+    // false keeps xterm from handling the key.
     term.attachCustomKeyEventHandler((e) => {
+      if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key === "0") {
+        if (e.type === "keydown") zoomRef.current.onZoomReset?.();
+        return false;
+      }
       const shortcut = clipboardShortcut(e);
       if (shortcut === "copy") {
         const selection = term.getSelection();
@@ -138,7 +181,8 @@ export function TerminalPane({
       ipc.terminalResize(id, rows, cols).catch(() => {});
     });
 
-    const ro = new ResizeObserver(() => fitIfShown(fit, container));
+    // Also when it's shown again, after the text changed while it was hidden.
+    const ro = new ResizeObserver(showText);
     ro.observe(container);
 
     return () => {
@@ -153,6 +197,12 @@ export function TerminalPane({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const { fontFamily, fontSize, lineHeight, fontWeight } = textOptions;
+  useEffect(() => {
+    textRef.current = { fontFamily, fontSize, lineHeight, fontWeight };
+    showTextRef.current();
+  }, [fontFamily, fontSize, lineHeight, fontWeight]);
 
   // Refit + focus when this pane becomes visible.
   useEffect(() => {

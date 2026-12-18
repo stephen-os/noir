@@ -1,5 +1,5 @@
 //! Commands for noir's preferences in prefs.json (Preferences view): the
-//! appearance, the notification settings and the agent names. These run
+//! appearance, the notification settings, the agent names and the terminal text. These run
 //! synchronously, so changes made in quick succession (typing a colour) are
 //! saved in order.
 
@@ -8,7 +8,9 @@ use tauri::{AppHandle, State};
 use tauri_specta::Event;
 
 use crate::app::tray::refresh_tray;
-use crate::domain::prefs::{clean_agent_names, Appearance, NotificationPrefs, SharedPrefs};
+use crate::domain::prefs::{
+    clean_agent_names, Appearance, NotificationPrefs, SharedPrefs, TerminalText,
+};
 use crate::domain::status::StatusState;
 use crate::events::AppearanceChanged;
 
@@ -51,6 +53,22 @@ pub fn agent_names_set(
     Ok(prefs
         .update(|p| p.agent_names = clean_agent_names(names))?
         .agent_names)
+}
+
+/// How agent cards draw their text: font, size, line spacing and weight.
+#[tauri::command]
+pub fn terminal_text_get(prefs: State<'_, SharedPrefs>) -> Result<TerminalText, AppError> {
+    Ok(prefs.get().terminal)
+}
+
+/// Saves how agent cards draw their text.
+#[tauri::command]
+pub fn terminal_text_set(
+    prefs: State<'_, SharedPrefs>,
+    terminal: TerminalText,
+) -> Result<(), AppError> {
+    prefs.update(|p| p.terminal = terminal)?;
+    Ok(())
 }
 
 /// Saves the notification settings; the status watcher uses them from its next

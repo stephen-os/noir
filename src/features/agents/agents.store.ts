@@ -12,6 +12,7 @@ const cardSchema = z.object({
   cwd: z.string().optional(),
   sessionId: z.string().optional(),
   kind: z.literal("terminal").optional(),
+  fontSize: z.number().optional(),
 });
 
 const treeSchema: z.ZodType<Tree> = z.lazy(() =>
@@ -128,6 +129,11 @@ export function closeCard(key: string) {
 
 export function renameCard(key: string, name: string) {
   setCards((cards) => cards.map((c) => (c.key === key ? { ...c, name } : c)));
+}
+
+/** Zooms one card's text to `fontSize`, kept across restarts; undefined goes back to the Preferences size. */
+export function zoomCard(key: string, fontSize: number | undefined) {
+  setCards((cards) => cards.map((c) => (c.key === key ? { ...c, fontSize } : c)));
 }
 
 /**

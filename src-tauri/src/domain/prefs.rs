@@ -71,6 +71,48 @@ impl Default for Appearance {
     }
 }
 
+/// The space between a terminal's lines.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "lowercase")]
+pub enum LineSpacing {
+    Compact,
+    #[default]
+    Normal,
+    Relaxed,
+}
+
+/// How heavy a terminal's text is.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "lowercase")]
+pub enum FontWeight {
+    #[default]
+    Regular,
+    Medium,
+}
+
+/// How agent cards draw their text, unless a card is zoomed (#30).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, specta::Type)]
+#[serde(default)]
+pub struct TerminalText {
+    /// A font's name; empty means noir's own list of monospace fonts.
+    pub font: String,
+    /// In pixels.
+    pub size: u32,
+    pub spacing: LineSpacing,
+    pub weight: FontWeight,
+}
+
+impl Default for TerminalText {
+    fn default() -> Self {
+        Self {
+            font: String::new(),
+            size: 13,
+            spacing: LineSpacing::default(),
+            weight: FontWeight::default(),
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Prefs {
@@ -81,6 +123,7 @@ pub struct Prefs {
     pub appearance: Appearance,
     /// The names new agent cards get, in order; empty means the built-in names.
     pub agent_names: Vec<String>,
+    pub terminal: TerminalText,
 }
 
 /// Agent names as saved: trimmed, without blanks or repeats (case-insensitive).
@@ -201,6 +244,19 @@ mod tests {
     fn older_prefs_files_load_without_agent_names() {
         let prefs: Prefs = serde_json::from_str(r#"{"claudeBinaryPath": null}"#).unwrap();
         assert!(prefs.agent_names.is_empty());
+    }
+
+    #[test]
+    fn terminal_text_defaults_to_how_cards_looked_before() {
+        let prefs: Prefs = serde_json::from_str(r#"{"claudeBinaryPath": null}"#).unwrap();
+        assert_eq!(prefs.terminal, TerminalText::default());
+        assert_eq!(prefs.terminal.size, 13);
+
+        let saved = r#"{"terminal":{"font":"Consolas","size":15,"spacing":"relaxed"}}"#;
+        let prefs: Prefs = serde_json::from_str(saved).unwrap();
+        assert_eq!(prefs.terminal.font, "Consolas");
+        assert_eq!(prefs.terminal.spacing, LineSpacing::Relaxed);
+        assert_eq!(prefs.terminal.weight, FontWeight::Regular);
     }
 
     fn db_with(rows: &[(&str, &str)]) -> Connection {

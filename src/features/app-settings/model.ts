@@ -1,5 +1,6 @@
-import type { Appearance, NotificationPrefs, Theme } from "@/platform/ipc";
+import type { Appearance, NotificationPrefs, TerminalText, Theme } from "@/platform/ipc";
 import { DEFAULT_CUSTOM_COLORS, type CustomColors } from "@/shared/theme";
+import { DEFAULT_TERMINAL_TEXT, type FullTerminalText } from "@/shared/theme/terminalTheme";
 
 /** The appearance with every field filled in. */
 export interface FullAppearance {
@@ -36,4 +37,9 @@ export const DEFAULT_NOTIFICATIONS: FullNotificationPrefs = {
 /** Fills in the notification settings the backend left out. */
 export function notificationsWithDefaults(prefs: NotificationPrefs): FullNotificationPrefs {
   return { ...DEFAULT_NOTIFICATIONS, ...prefs };
+}
+
+/** Fills in the terminal text settings the backend left out. */
+export function terminalTextWithDefaults(text: TerminalText): FullTerminalText {
+  return { ...DEFAULT_TERMINAL_TEXT, ...text };
 }

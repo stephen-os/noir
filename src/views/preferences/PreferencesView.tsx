@@ -6,6 +6,7 @@ import {
   NotificationsSection,
   ProxySection,
   StorageSection,
+  TerminalSection,
 } from "@/features/app-settings";
 import { UpdatesSection } from "@/features/updates";
 import { ViewLayout } from "@/shared/components/ViewLayout";
@@ -15,6 +16,7 @@ export function PreferencesView() {
   return (
     <ViewLayout title="Preferences" description="noir's own settings, in ~/.noir/prefs.json">
       <AppearanceSection />
+      <TerminalSection />
       <NotificationsSection />
       <AgentNamesSection defaults={AGENT_NAMES} />
       <ClaudeBinarySection />

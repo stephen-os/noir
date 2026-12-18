@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { baseName } from "@/shared/lib/paths";
+import { clampTextSize, terminalTextOptions } from "@/shared/theme/terminalTheme";
+import { zoomCard } from "../agents.store";
 import type { Card } from "../model";
 import { TerminalPane } from "../terminal/TerminalPane";
+import { useGrid } from "./GridContext";
 
 /**
  * Every card's terminal, each rendered once into its own container element that
@@ -48,6 +51,8 @@ function TerminalHost({ card, cwd, slot }: { card: Card; cwd?: string; slot: HTM
   }, [slot, container]);
   useEffect(() => () => container.remove(), [container]);
 
+  const { text } = useGrid();
+  const size = card.fontSize ?? text.size;
   const plainShell = card.kind === "terminal";
   return createPortal(
     <div className="h-full w-full flex flex-col">
@@ -56,6 +61,9 @@ function TerminalHost({ card, cwd, slot }: { card: Card; cwd?: string; slot: HTM
           id={card.id}
           noirAgentId={card.id}
           claudeSession={plainShell ? undefined : card.sessionId}
+          textOptions={terminalTextOptions(text, size)}
+          onZoom={(step) => zoomCard(card.key, clampTextSize(size + step))}
+          onZoomReset={() => zoomCard(card.key, undefined)}
           cwd={cwd}
           visible
         />

@@ -16,6 +16,8 @@ export interface Card {
   sessionId?: string;
   /** A plain shell that starts without `claude`. */
   kind?: "terminal";
+  /** The text size this card was zoomed to (Ctrl+wheel); otherwise the Preferences size. */
+  fontSize?: number;
 }
 
 export const AGENT_NAMES = [

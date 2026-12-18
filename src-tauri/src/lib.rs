@@ -25,7 +25,7 @@ use commands::mcp::{
 };
 use commands::prefs::{
     agent_names_get, agent_names_set, appearance_get, appearance_set, notifications_get,
-    notifications_set,
+    notifications_set, terminal_text_get, terminal_text_set,
 };
 use commands::projects::{
     folders_existing, home_directory_get, projects_delete, projects_list, sessions_delete,
@@ -152,6 +152,8 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             notifications_set,
             agent_names_get,
             agent_names_set,
+            terminal_text_get,
+            terminal_text_set,
             // Screenshot snip
             snip_capture,
         ])

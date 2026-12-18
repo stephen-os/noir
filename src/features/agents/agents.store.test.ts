@@ -30,6 +30,7 @@ import {
   setCardActivity,
   setCardSession,
   useAgents,
+  zoomCard,
 } from "./agents.store";
 
 const state = () => useAgents.getState();
@@ -130,6 +131,20 @@ describe("agents store", () => {
   it("knows the session of a card opened to resume it, before any hook reports it", () => {
     openAgent({ sessionId: "s3" });
     expect(focusAgent({ sessionId: "s3" })).toBe(true);
+  });
+
+  it("zooms one card's text, keeps it, and puts it back (#30)", () => {
+    openAgent({});
+    openAgent({});
+    const [first, second] = state().cards;
+    zoomCard(first.key, 16);
+    expect(state().cards[0].fontSize).toBe(16);
+    expect(state().cards[1].fontSize).toBeUndefined();
+    expect(JSON.parse(memory.get("noir:agents")!)[0].fontSize).toBe(16);
+
+    zoomCard(first.key, undefined);
+    expect(state().cards[0].fontSize).toBeUndefined();
+    expect(state().cards[1]).toEqual(second);
   });
 
   it("saves the cards", () => {

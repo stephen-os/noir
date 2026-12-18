@@ -163,6 +163,10 @@ export const commands = {
 	agentNamesGet: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("agent_names_get", undefined, options),
 	/** Saves the agent names (trimmed, without blanks or repeats) and returns them as saved. */
 	agentNamesSet: (names: string[], options?: InvokeOptions) => __TAURI_INVOKE<string[]>("agent_names_set", { names }, options),
+	/** How agent cards draw their text: font, size, line spacing and weight. */
+	terminalTextGet: (options?: InvokeOptions) => __TAURI_INVOKE<TerminalText>("terminal_text_get", undefined, options),
+	/** Saves how agent cards draw their text. */
+	terminalTextSet: (terminal: TerminalText, options?: InvokeOptions) => __TAURI_INVOKE<null>("terminal_text_set", { terminal }, options),
 	snipCapture: (options?: InvokeOptions) => __TAURI_INVOKE<string>("snip_capture", undefined, options),
 };
 
@@ -390,6 +394,9 @@ export type FileEntry = {
 	extension?: string | null,
 };
 
+/**  How heavy a terminal's text is. */
+export type FontWeight = "regular" | "medium";
+
 /**  Import result for multiple servers */
 export type ImportResult = {
 	imported_count: number,
@@ -410,6 +417,9 @@ export type InstallationType =
 "System" | 
 /**  Custom path specified by user */
 "Custom";
+
+/**  The space between a terminal's lines. */
+export type LineSpacing = "compact" | "normal" | "relaxed";
 
 /**  A configured MCP server, as Claude Code's config describes it. */
 export type McpServer = {
@@ -621,6 +631,16 @@ export type TerminalSpec = {
 	noir_agent_id?: string | null,
 	cols?: number | null,
 	rows?: number | null,
+};
+
+/**  How agent cards draw their text, unless a card is zoomed (#30). */
+export type TerminalText = {
+	/**  A font's name; empty means noir's own list of monospace fonts. */
+	font?: string,
+	/**  In pixels. */
+	size?: number,
+	spacing?: LineSpacing,
+	weight?: FontWeight,
 };
 
 /**  The colour theme. `Custom` uses `Appearance::custom_colors`. */
