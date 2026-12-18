@@ -587,7 +587,7 @@ status hooks (their events carry the card's `NOIR_AGENT_ID`); the card then reop
 - Tested in the VM: with a closed-from-outside event in the log, the card resumed its conversation after a
   restart, and its "needs you" highlight cleared. Without the status hooks installed, cards still can't resume.
 
-### 29. Drop images and files onto a card's terminal
+### 29. Drop images and files onto a card's terminal — ✅ done
 Dropping a file on a card should type its path into that terminal, as Claude Code's own terminal drop does (an
 image path becomes an attachment). Today noir has `dragDropEnabled: false` in `tauri.conf.json`, which Windows
 needs for the HTML drag and drop that rearranges card tiles. With it off, a drop on the page gives the file's
@@ -598,6 +598,18 @@ contents but not its path. Options:
   host `CoreWebView2File`s, which carry their paths. That needs Rust-side WebView2 code.
 - Keep it off and save the dropped bytes to `~/.noir/drops/`, then type that path, as snips do. That's fine for
   images, but wrong for a file you want Claude to edit in place.
+- Chose the first, 2026-12-18 (commit `e14abaa`):
+  - Native drops are on.
+  - Tiles drag with react-dnd's mouse backend through `MosaicWithoutDragDropContext`. They lose the browser's
+    ghost image, but the drop zone still shows where a card will dock.
+  - A drop pastes the paths with xterm's `paste()`, so bracketed paste reaches claude as a terminal drop would.
+- Why not the WebView2 route: it needs unsafe COM code tied to wry's crate versions, and every message posted
+  from the page also reaches Tauri's IPC handler, which logs a console error for one it can't parse.
+- Tested in the VM with real OLE drops:
+  - A PNG dropped on a claude card became `[Image #1]`.
+  - Two files, one path with spaces, pasted both paths, the spaced one quoted.
+  - The card under the pointer lit up while the files hovered over it.
+  - Tile dragging still docks cards, without selecting text.
 
 ### 30. Terminal text size and font — ✅ done
 Card terminals are fixed at 13px, line height 1.3, and the first installed font of "JetBrains Mono", Cascadia
@@ -710,6 +722,22 @@ Open questions:
   - Cut everything before a point, with or without a summary.
 - Is it done in Threads, on a card, or both?
 - How is the saving shown? For example, estimated input per turn before and after, or noting the cache rewrite.
+
+## New ideas (2026-12-18)
+
+### 33. Keep the cards somewhere a WebView reset can't take them
+Found 2026-12-18 in the VM: WebView2 deleted and recreated noir's whole Local Storage database, at one of the dev
+restarts that kill noir outright. Every `noir:*` key went with it: the cards (and so their sessions, #31), the
+layout, the workspace pins, the zoom per card. The storage logs had rotated, so the exact trigger isn't known; the
+likely one is Chromium finding its database damaged after a kill mid-write and starting over.
+- Why it matters outside the VM: a crash, a forced Windows shutdown or a killed process can kill noir the same
+  way. The conversations stay in `~/.claude`, but the cards that point at them are gone, and #31's promise
+  (a card always resumes its conversation) breaks with them.
+- Proposal: keep the cards and the layout in noir's backend, in `~/.noir/cards.json`. `infra/settings_file`
+  already writes atomically, so a kill leaves the old or the new file, never half of one. localStorage could stay
+  for small view state (open panel, selected workspace) that's cheap to lose.
+- To decide: which other `noir:*` keys deserve the same (workspace pins?), and whether to migrate what's in
+  localStorage today on the first start.
 
 ---
 
