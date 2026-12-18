@@ -1,6 +1,6 @@
 [package]
 name = "noir"
-version = "1.4.0"
+version = "1.4.1"
 description = "noir — a local-first desktop dashboard for Claude Code agents"
 authors = ["Stephen <imstephen.1sw@gmail.com>"]
 license = "AGPL-3.0"
