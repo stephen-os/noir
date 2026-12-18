@@ -599,7 +599,7 @@ contents but not its path. Options:
 - Keep it off and save the dropped bytes to `~/.noir/drops/`, then type that path, as snips do. That's fine for
   images, but wrong for a file you want Claude to edit in place.
 
-### 30. Terminal text size and font
+### 30. Terminal text size and font — ✅ done
 Card terminals are fixed at 13px, line height 1.3, and the first installed font of "JetBrains Mono", Cascadia
 Code, Consolas, … (only Inter is bundled), drawn by xterm.js's default renderer. Make size and font adjustable.
 Decided 2026-12-17:
@@ -610,6 +610,22 @@ Decided 2026-12-17:
   restarts. Ctrl+0 puts it back to the default. The card header shows the size briefly while it changes. The
   terminal re-fits, so Claude redraws at the new width.
 - Not Ctrl+= / Ctrl+−: Ctrl+− reaches Claude Code as Ctrl+_, its undo. No renderer choice for now.
+- Shipped 2026-12-18 (commit `d1534f4`):
+  - Sizes 8–32px (default 13). Line spacing 1.1 / 1.3 / 1.5. Medium weight is 500.
+  - Fonts offered: Cascadia Code, Cascadia Mono, Consolas, JetBrains Mono, Fira Code, Courier New, Lucida
+    Console, or one you type. A font that isn't installed falls back to noir's list.
+  - The rules live in `shared/theme/terminalTheme`; a card's zoom is `fontSize` on the card in `noir:agents`.
+- Found while testing in the VM, and fixed in the same commit:
+  - A card resized while claude printed its resumed conversation drew garbage, so the Code view waits for the
+    settings before cards start.
+  - A card hidden behind another view can't measure its text, so it fitted with the old size and clipped. New
+    settings now apply when the card is shown.
+  - The typed font dropped characters, and the font menu kept the keyboard from the box.
+- Tested in the VM:
+  - Every control, the preview, and saving to `prefs.json`.
+  - Ctrl+wheel zoom and the size in the header; Ctrl+0.
+  - A zoomed card kept its size across a restart.
+  - Cards follow a change made while they're hidden.
 
 ### 31. Cards resume their conversation without noir's status hooks — ✅ done (three follow-ups open)
 Resuming is core, so it shouldn't need an opt-in that edits `~/.claude/settings.json`. Today a card learns its
