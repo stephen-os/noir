@@ -725,7 +725,7 @@ Open questions:
 
 ## New ideas (2026-12-18)
 
-### 33. Keep the cards somewhere a WebView reset can't take them
+### 33. Keep the cards somewhere a WebView reset can't take them — ✅ done
 Found 2026-12-18 in the VM: WebView2 deleted and recreated noir's whole Local Storage database, at one of the dev
 restarts that kill noir outright. Every `noir:*` key went with it: the cards (and so their sessions, #31), the
 layout, the workspace pins, the zoom per card. The storage logs had rotated, so the exact trigger isn't known; the
@@ -738,6 +738,17 @@ likely one is Chromium finding its database damaged after a kill mid-write and s
   for small view state (open panel, selected workspace) that's cheap to lose.
 - To decide: which other `noir:*` keys deserve the same (workspace pins?), and whether to migrate what's in
   localStorage today on the first start.
+- Done 2026-12-18 (commit `672f2ee`), for every `noir:*` key, since they all go through `platform/storage`:
+  - The backend keeps them in `~/.noir/state.json` (`domain/ui_state`), rewritten in one step on each save.
+  - localStorage stays a working copy: `main.tsx` puts the file's values back before the app loads (the stores
+    read theirs at import), and every save also goes to the file. So no store changed.
+  - On a first start the localStorage values move into the file.
+  - A file that can't be read is set aside as `state.json.bad`. If the backend can't be reached, nothing is
+    saved to the file, so it's never overwritten with less.
+- Tested in the VM:
+  - The first start moved the cards, layout, selection and theme into the file, and a zoom reached it at once.
+  - Then, with noir stopped, I deleted the WebView's Local Storage folder. noir came back with all three cards,
+    their layout and the zoom.
 
 ---
 
