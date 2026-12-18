@@ -128,8 +128,11 @@ pub fn toggle_floating_window(app: &AppHandle) {
         .build();
 }
 
+// Async so it runs off the main thread: a sync command runs inside WebView2's
+// request handler there, where building the widget's webview never finishes
+// and every later call from the page hangs, freezing noir (#34).
 #[tauri::command]
-pub fn floating_toggle(app: AppHandle) -> Result<(), AppError> {
+pub async fn floating_toggle(app: AppHandle) -> Result<(), AppError> {
     toggle_floating_window(&app);
     Ok(())
 }
