@@ -611,7 +611,7 @@ Decided 2026-12-17:
   terminal re-fits, so Claude redraws at the new width.
 - Not Ctrl+= / Ctrl+−: Ctrl+− reaches Claude Code as Ctrl+_, its undo. No renderer choice for now.
 
-### 31. Cards resume their conversation without noir's status hooks
+### 31. Cards resume their conversation without noir's status hooks — ✅ done (three follow-ups open)
 Resuming is core, so it shouldn't need an opt-in that edits `~/.claude/settings.json`. Today a card learns its
 session id only from the status hooks; without them it never records one, and after a restart it opens a fresh
 `claude` in its folder, which starts a new thread as soon as you type. noir already keeps the card → session
@@ -635,11 +635,27 @@ Agreed 2026-12-17: noir finds out the id itself.
 - Found in the VM (Claude Code 2.1.332):
   - `/clear` keeps claude's process, switches its session id, rewrites the sessions file at once and creates
     the new transcript at once.
-  - A claude's sessions file is gone after it exits.
+  - A claude that exits normally removes its sessions file. One that's killed (noir's dev restarts, a crash)
+    leaves it behind, and Windows soon reuses its pid for another process.
+  - A new session's transcript appears with its first message, so an unused card has none.
 - Risk: `~/.claude/sessions/` is internal and undocumented. If Claude Code changes it, only following `/clear`
   breaks. The card then resumes the conversation from before the `/clear`, not a blank claude.
 - The only gap is a crash within about a second of a `/clear`; that card resumes the conversation from before the
   `/clear`.
+- Shipped the core 2026-12-18 (commit `3c8ac89`):
+  - Every agent card has a session id; older cards without one get one at load, saved at once.
+  - `terminal_create` types `--resume` or `--session-id` itself, after checking the transcript; only a UUID gets
+    typed.
+  - `domain/claude_sessions` finds a card's claude by the session the card started it in (no process tree
+    needed), then follows its pid. Only claudes started since noir started count, newest first, so a killed
+    claude's leftover file is ignored.
+- Tested in the VM with noir's hooks uninstalled:
+  - A new card started under the id noir picked, and resumed its conversation after a restart.
+  - A `/clear` in another card was followed, and that card came back in the new session.
+- Follow-ups, decided 2026-12-18 to ship later:
+  - **(a)** Notice claude typed by hand in a Terminal card without the hooks. That needs a process-tree lookup.
+  - **(b)** One last session check when noir quits, to close the ~1s gap after a `/clear`.
+  - **(c)** Keep each card's earlier session ids, to offer when a resume fails.
 
 ### 32. Manage a thread's tokens: delete, trim or cut its messages
 Logged 2026-12-17, to design in detail later. Manage what a thread sends to the model, message by message, with
