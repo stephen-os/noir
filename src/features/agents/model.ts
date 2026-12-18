@@ -41,6 +41,14 @@ export function nextAgentName(cards: Card[], names: string[] = AGENT_NAMES): str
   return names.find((n) => !used.has(n)) ?? names[cards.length % names.length];
 }
 
+/**
+ * What a card pastes for files dropped on it: their paths, quoted when they have
+ * spaces, as Windows Terminal pastes a drop. claude takes an image's path as the image.
+ */
+export function dropText(paths: string[]): string {
+  return paths.map((p) => (/\s/.test(p) ? `"${p}"` : p)).join(" ");
+}
+
 /** A card's state: blocked on you or your turn (when card highlighting is on), else active. */
 export function cardStatus(activity: Activity | undefined, highlight: boolean): AgentStatus {
   if (highlight && activity === "needs-you") return "needs-you";

@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
-import { Mosaic, type MosaicPath } from "react-mosaic-component";
+import { DndProvider } from "react-dnd";
+import { TouchBackend } from "react-dnd-touch-backend";
+import { MosaicWithoutDragDropContext, type MosaicPath } from "react-mosaic-component";
 import "react-mosaic-component/react-mosaic-component.css";
 import "@/assets/mosaic-noir.css";
 import type { FullTerminalText } from "@/shared/theme/terminalTheme";
@@ -77,16 +79,20 @@ export function AgentGrid({
             <AgentGridEmpty cwd={cwd} onPickFolder={onPickFolder} onAddAgent={() => add()} />
           ) : (
             <>
-              <Mosaic<string>
-                className="noir-mosaic"
-                value={layout}
-                // Saved only once a drag ends.
-                onChange={(next) => setLayout(next, false)}
-                onRelease={(next) => setLayout(next, true)}
-                renderTile={renderTile}
-                resize={{ minimumPaneSizePercentage: 10 }}
-                zeroStateView={<div />}
-              />
+              {/* Cards are dragged with mouse events: on Windows the window's native file
+                  drops (dropping files on a card) turn off the browser's drag and drop. */}
+              <DndProvider backend={TouchBackend} options={{ enableMouseEvents: true }}>
+                <MosaicWithoutDragDropContext<string>
+                  className="noir-mosaic"
+                  value={layout}
+                  // Saved only once a drag ends.
+                  onChange={(next) => setLayout(next, false)}
+                  onRelease={(next) => setLayout(next, true)}
+                  renderTile={renderTile}
+                  resize={{ minimumPaneSizePercentage: 10 }}
+                  zeroStateView={<div />}
+                />
+              </DndProvider>
               <TerminalLayer
                 cards={cards}
                 home={home}

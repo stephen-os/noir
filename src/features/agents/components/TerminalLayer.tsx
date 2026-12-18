@@ -68,7 +68,7 @@ function TerminalHost({ card, cwd, slot }: { card: Card; cwd?: string; slot: HTM
           visible
         />
       </div>
-      <div className="px-3 py-1 border-t border-border/40 text-[10px] text-muted-foreground truncate bg-card">
+      <div className="px-3 py-1 border-t border-border/40 text-[10px] text-muted-foreground truncate bg-card select-none">
         {cwd ? baseName(cwd) : "~"} · {plainShell ? "terminal" : "claude"}
       </div>
     </div>,

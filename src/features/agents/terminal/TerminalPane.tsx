@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
@@ -6,6 +6,8 @@ import "@/assets/terminal.css";
 import { noirTerminalOptions, type TerminalTextOptions } from "@/shared/theme/terminalTheme";
 import { logError } from "@/shared/lib/logError";
 import { createChannel, ipc, type TerminalEvent } from "@/platform/ipc";
+import { onFileDrag } from "@/platform/window";
+import { dropText } from "../model";
 import { clipboardShortcut } from "./clipboard";
 
 interface TerminalPaneProps {
@@ -214,10 +216,31 @@ export function TerminalPane({
     return () => clearTimeout(t);
   }, [visible]);
 
+  // Files dragged from outside: the terminal under the pointer lights up, and a drop
+  // pastes their paths. The topmost element counts, so a card under the fullscreen
+  // one or another view never takes the drop.
+  const [dropping, setDropping] = useState(false);
+  useEffect(
+    () =>
+      onFileDrag((drag) => {
+        const container = containerRef.current;
+        const term = termRef.current;
+        const under = drag.kind === "leave" ? null : document.elementFromPoint(drag.x, drag.y);
+        const here = !!container && !!under && container.contains(under);
+        setDropping(here && drag.kind === "over");
+        if (here && term && drag.kind === "drop") {
+          term.paste(dropText(drag.paths));
+          term.focus();
+        }
+      }),
+    [],
+  );
+
   return (
     <div
       ref={containerRef}
       className="noir-term"
+      data-drop-target={dropping || undefined}
       style={{ width: "100%", height: "100%", display: visible ? "block" : "none" }}
     />
   );

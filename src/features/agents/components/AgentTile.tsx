@@ -51,7 +51,8 @@ function TileToolbar({ cardKey }: { cardKey: string }) {
     <div
       data-card-status={status}
       className={cn(
-        "flex items-center h-7 flex-1 min-w-0 bg-background border-b border-border/50 text-muted-foreground",
+        // Not selectable: dragging the card would select the title bar text it crosses.
+        "flex items-center h-7 flex-1 min-w-0 bg-background border-b border-border/50 text-muted-foreground select-none",
         draggable && "cursor-move",
       )}
     >

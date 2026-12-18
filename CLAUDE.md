@@ -64,7 +64,9 @@ composition of features, and nothing of opcode's old `components/` / `lib/api.ts
 - `platform/`: the only code that touches Tauri. `ipc` (the generated `bindings.ts`, rewritten by `cargo test`),
   `events` (`subscribe`), `storage` (zod-checked localStorage), `window`.
 - `features/agents/`: the Code view's cards. `agents.store` holds the cards, layout, fullscreen and each card's
-  activity (persisted under `noir:agents` / `noir:mosaic`); `components/AgentGrid` tiles them with react-mosaic;
+  activity (persisted under `noir:agents` / `noir:mosaic`); `components/AgentGrid` tiles them with react-mosaic
+  (dragged with react-dnd's mouse backend: the window's native file drops, which paste a dropped file's path into
+  the card under it, turn off the browser's drag and drop on Windows);
   `TerminalLayer` keeps each xterm.js terminal mounted once and moves it between tile and fullscreen, so PTYs
   survive retiling.
 - UI state persists in **localStorage under `noir:*` keys** (`noir:agents`, `noir:mosaic`, `noir:workspace`, …);

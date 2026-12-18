@@ -3,6 +3,21 @@
   background: #0b0b0e;
 }
 
+/* Files dragged over this terminal: a drop here pastes their paths. An overlay,
+   since xterm's positioned layers would cover an outline. */
+.noir-term {
+  position: relative;
+}
+.noir-term[data-drop-target]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  border: 2px solid var(--color-primary);
+  background: color-mix(in oklch, var(--color-primary) 8%, transparent);
+}
+
 /* Padding lives on .xterm, not the container: FitAddon subtracts the .xterm
    element's padding but measures the container's full (border-box) height, so
    container padding made it fit one row too many and spill over the card footer. */

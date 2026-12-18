@@ -19,7 +19,8 @@ telemetry removed — nothing leaves your machine except Claude Code's own traff
 ## Features
 
 - **Agent grid** — run multiple `claude` sessions side by side, each in a real terminal.
-  Rename, maximize, and focus cards; snip a screenshot straight into an agent's prompt.
+  Rename, maximize, and focus cards; snip a screenshot straight into an agent's prompt, or drop
+  files on a card to paste their paths (a dropped image becomes an attachment in claude).
   Pick the terminals' font, size, line spacing and weight in Preferences, and zoom one card
   with Ctrl+mouse wheel (Ctrl+0 puts it back).
 - **Needs-you detection** — cards light up amber the moment an agent is waiting on you,

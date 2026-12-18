@@ -28,6 +28,31 @@ export function onResized(handler: () => void): () => void {
   return subscribe(tauriEvents.windowResized(getCurrentWindow()), handler);
 }
 
+/** Files dragged from outside over this window: where the pointer is, in CSS pixels. */
+export type FileDrag =
+  | { kind: "over"; x: number; y: number }
+  | { kind: "drop"; x: number; y: number; paths: string[] }
+  | { kind: "leave" };
+
+/** Calls `handler` as files are dragged over this window and dropped on it; returns the unsubscribe. */
+export function onFileDrag(handler: (drag: FileDrag) => void): () => void {
+  const win = getCurrentWindow();
+  // Tauri reports physical pixels; the page lays out in CSS pixels.
+  const at = (p: { x: number; y: number }) => ({
+    x: p.x / window.devicePixelRatio,
+    y: p.y / window.devicePixelRatio,
+  });
+  const stops = [
+    subscribe(tauriEvents.dragEnter(win), (e) => handler({ kind: "over", ...at(e.position) })),
+    subscribe(tauriEvents.dragOver(win), (e) => handler({ kind: "over", ...at(e.position) })),
+    subscribe(tauriEvents.dragDrop(win), (e) =>
+      handler({ kind: "drop", ...at(e.position), paths: e.paths }),
+    ),
+    subscribe(tauriEvents.dragLeave(win), () => handler({ kind: "leave" })),
+  ];
+  return () => stops.forEach((stop) => stop());
+}
+
 /** Closes this window. The main window hides to the tray instead of quitting. */
 export function closeWindow(): Promise<void> {
   return getCurrentWindow().close();

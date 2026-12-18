@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { AGENT_NAMES, cardStatus, nextAgentName, type Card } from "./model";
+import { AGENT_NAMES, cardStatus, dropText, nextAgentName, type Card } from "./model";
+
+describe("dropText", () => {
+  it("pastes the dropped paths, quoting those with spaces", () => {
+    expect(dropText(["C:\\shots\\a.png"])).toBe("C:\\shots\\a.png");
+    expect(dropText(["C:\\My Files\\b.txt", "C:\\c.md"])).toBe('"C:\\My Files\\b.txt" C:\\c.md');
+  });
+});
 
 const card = (name: string, extra: Partial<Card> = {}): Card => ({
   key: name,
