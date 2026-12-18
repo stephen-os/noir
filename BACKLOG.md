@@ -2,7 +2,7 @@
 
 Running list of planned work. Not in priority order within sections.
 
-**Status (2026-12-09): #4, #5, #8, #9, #10, #11 and #13 done; #6 and #7 won't-do; #12 (architecture rewrite) in progress** (see *New ideas* below). Everything in sections 1–3 is either ✅ done or ✗ deliberately won't-do (checkpoints, code-signing, non-Windows — see rationale inline). Shipped through **v0.1.1** (released on GitHub). New ideas go below as they come up.
+**Status (2026-12-18): shipped through v1.4.0** (released on GitHub; a release follows each completed item). Everything through #33 is ✅ done or ✗ won't-do, including #31's follow-ups. **Open:** #34 (bug: the floating status widget freezes noir) and #32 (a thread's context, designed 2026-12-18). **Up next:** #34 first as a 1.4.1 patch (proposed, waiting on Stephen's go-ahead), then #32, built in several commits and released as 1.5.0. Still deferred: #18.1's leftover (until that code next changes). New ideas go below as they come up.
 
 ---
 
