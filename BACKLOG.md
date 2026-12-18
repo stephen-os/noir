@@ -732,13 +732,53 @@ What we know going in:
   request ids, and keeps responses whose transcript is gone. Deleting messages doesn't erase spent tokens, and a
   fork that copies messages doesn't count them twice.
 
-Open questions:
-- Which operations come first?
-  - Delete a message.
-  - Trim a large tool result down to a stub.
-  - Cut everything before a point, with or without a summary.
-- Is it done in Threads, on a card, or both?
-- How is the saving shown? For example, estimated input per turn before and after, or noting the cache rewrite.
+Found 2026-12-18, measuring this project's longest transcript (148 MB):
+- The last turn resent **881k tokens**, nearly all as cache reads. Its 156 screenshots are only ~52k of that, and
+  tool outputs over 8k chars ~10k. The bulk is ordinary file reads, edits and tool output spread over many turns,
+  so a per-message size view matters more than any single bulk rule.
+- The transcript is mostly not conversation: `api-request-blob` / `api-request` records, attachments,
+  file-history snapshots, mode and session lines. It also keeps everything from before a `/compact`. The live
+  context starts at the last compact boundary.
+- `--fork-session` (with `--resume`) starts a resumed conversation under a new session id. noir writes its own copy
+  instead, since it has to change the messages.
+- Claude Code's cache is the 1-hour kind (`ephemeral_1h_input_tokens`), so a rewrite costs about 2× input against
+  0.1× for a read. Cutting 50k near the start of an 880k conversation pays back only after ~300 turns. Cutting
+  recent messages pays back almost at once. Once the cache has expired (over an hour idle, a restart, the next
+  morning), the rewrite happens anyway, so trimming is free right before resuming. The hooks' SessionStart even
+  reports `prompt_cache_likely_expired` and `estimated_cache_write_usd`.
+
+Decided 2026-12-18:
+- **Operations, all in the first version, always on a copy:**
+  - **Empty tool results:** replace a screenshot, file read or command output with a short placeholder and keep the
+    tool call. One at a time, or in bulk ("screenshots older than N turns", "outputs over X tokens").
+  - **Remove whole turns:** a prompt together with the reply and tool calls it led to. Relink the chain over the
+    gap.
+  - **Start from here:** drop everything before a turn. No summary, since noir makes no model calls of its own and
+    `/compact` already summarizes.
+- **Where:** a "Context" mode on an open thread in Threads. It shows only what's sent (after the last compact
+  boundary), with each message's size and the tools above. A card gets a "Trim this conversation" item that opens
+  its thread there.
+- **Apply:** noir saves the trimmed copy as a new conversation in the same project, titled "<title> (trimmed)", and
+  leaves the original untouched. It then offers to switch the card running the original over (the original goes
+  into that card's history menu, #31) or to open the copy in a new card.
+- **Shown before saving:**
+  - Context per turn, before and after, in tokens and as a share of the window.
+  - The one-time cache rewrite, or "free now" when the cache has expired.
+  - Turns until it pays off.
+  - A dollar estimate from noir's price table, marked as one, since on a subscription it's usage-limit burn,
+    not money.
+  - Output tokens don't change.
+
+Notes for building it:
+- **Token sizes are estimates:** text is about chars/4, and an image is estimated from its size after the API's
+  resize. Scale them so they add up to the last reply's real input (`input` + `cache_read` + `cache_creation`).
+- **Writing the copy:**
+  - Copy only the message chain and what Claude Code needs to resume, and give it the new session id.
+  - Give copied messages new `uuid`s and remap `parentUuid`. The usage ledger keys on the API's message and request
+    ids, so the copy doesn't count twice.
+  - Never touch thinking blocks.
+- **Check before switching a card:** parse the copy back and confirm every tool call still has its result.
+- **If the format is unknown:** refuse to trim rather than write something Claude Code can't load.
 
 ## New ideas (2026-12-18)
 
