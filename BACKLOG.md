@@ -831,6 +831,17 @@ Reported 2026-12-18: opening the floating status widget makes the application fr
   - Tested in the VM after the fix: a first open from the titlebar and, on a fresh start, from the tray; hiding and
     showing again from the titlebar, the widget's × and the tray. Workspace sessions loaded after each.
 
+### 35. Bug: some conversations are titled "<local-command-caveat>The command be…"
+Found 2026-12-18 while testing #34, in the floating widget and the workspace panel. A conversation without a name
+of its own is titled by its first prompt (`domain/projects::first_prompt`). That skips the lines Claude Code writes
+itself only by their old wording ("Caveat: The messages below were generated…"). Newer Claude Code writes
+`<local-command-caveat>…` instead, and marks such lines `isMeta`, so a conversation that began with a slash command
+(a `/clear`, say) takes the caveat as its title.
+- **Fix:** skip `isMeta` lines and `<local-command-caveat>` ones too. Check the other places that pick a first prompt
+  (the dashboard, the card names).
+- **Also seen:** `session_history` reads with `lines().map_while(Result::ok)`, which stops at the first line that
+  isn't valid UTF-8, so a transcript with such a line shows only the part before it.
+
 ---
 
 ## Known rough edges (reference)
