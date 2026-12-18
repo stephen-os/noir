@@ -11,15 +11,17 @@ use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 
 use super::tray::refresh_tray;
+use crate::commands::terminal::TerminalRegistry;
 use crate::domain::activity::Activity;
-use crate::domain::claude_sessions::{read_running, SessionTracker};
+use crate::domain::claude_sessions::{read_running, record_session, CardShell, SessionTracker};
 use crate::domain::prefs::SharedPrefs;
 use crate::domain::status::{now_ms, SessionStatus, StatusState};
 use crate::domain::transcripts::read_new_lines;
+use crate::domain::ui_state::UiState;
 use crate::events::{
     AgentActivity, AgentSession, AgentSessionClosed, AgentSessionEnded, StatusUpdate,
 };
-use crate::infra::paths;
+use crate::infra::{paths, process};
 
 const SCAN_INTERVAL: Duration = Duration::from_secs(4);
 const HOOK_POLL_INTERVAL: Duration = Duration::from_millis(600);
@@ -58,20 +60,46 @@ pub fn spawn_status_watcher(app: AppHandle) {
     });
 }
 
-/// Follows each card's claude through ~/.claude/sessions and emits `agent:session`
-/// when it moves to another session (a `/clear`), with or without the hooks (#31).
+/// The open cards whose terminal has started, with their shell's process id.
+fn open_cards(app: &AppHandle) -> Vec<CardShell> {
+    let (Some(state), Some(terminals)) = (
+        app.try_state::<StatusState>(),
+        app.try_state::<TerminalRegistry>(),
+    ) else {
+        return Vec::new();
+    };
+    let shells = terminals.shell_pids();
+    state
+        .card_sessions()
+        .into_iter()
+        .filter_map(|(id, session)| {
+            Some(CardShell {
+                shell: *shells.get(&id)?,
+                id,
+                session,
+            })
+        })
+        .collect()
+}
+
+/// Follows each card's claude through ~/.claude/sessions and the process tree, and
+/// emits `agent:session` when it's in another session than the card has: after a
+/// `/clear`, or claude started by hand in a Terminal card. With or without the
+/// hooks (#31).
 pub fn spawn_session_watcher(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         let Ok(dir) = paths::claude_sessions_dir() else {
             return;
         };
-        let mut tracker = SessionTracker::new(now_ms());
+        let mut tracker = SessionTracker::default();
         loop {
             tokio::time::sleep(SESSION_POLL_INTERVAL).await;
-            let Some(state) = app.try_state::<StatusState>() else {
+            let cards = open_cards(&app);
+            if cards.is_empty() {
                 continue;
-            };
-            for (card, session) in tracker.update(&state.card_sessions(), &read_running(&dir)) {
+            }
+            let moved = tracker.update(&cards, &read_running(&dir), &process::parents());
+            for (card, session) in moved {
                 let _ = AgentSession {
                     agent_id: card,
                     session_id: session,
@@ -80,6 +108,29 @@ pub fn spawn_session_watcher(app: AppHandle) {
             }
         }
     });
+}
+
+/// When noir quits: a session a card's claude moved to since the last check (a
+/// `/clear` just before quitting) goes straight into ~/.noir/state.json, since the
+/// page won't save again.
+pub fn save_sessions_on_exit(app: &AppHandle) {
+    let (Ok(dir), Some(ui_state)) = (paths::claude_sessions_dir(), app.try_state::<UiState>())
+    else {
+        return;
+    };
+    let cards = open_cards(app);
+    let moved = SessionTracker::default().update(&cards, &read_running(&dir), &process::parents());
+    if moved.is_empty() {
+        return;
+    }
+    let saved = ui_state.update("noir:agents", |cards| {
+        moved.iter().fold(false, |changed, (card, session)| {
+            record_session(cards, card, session) || changed
+        })
+    });
+    if let Err(e) = saved {
+        log::warn!("Couldn't save the cards' sessions on exit: {e}");
+    }
 }
 
 /// Watches ~/.noir/hook-events.jsonl: emits each card's activity and session, and

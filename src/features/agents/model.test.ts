@@ -1,5 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { AGENT_NAMES, cardStatus, dropText, nextAgentName, type Card } from "./model";
+import {
+  AGENT_NAMES,
+  cardStatus,
+  dropText,
+  earlierSessions,
+  nextAgentName,
+  type Card,
+} from "./model";
+
+describe("earlierSessions", () => {
+  it("puts the session a card leaves first, and never the one it goes to", () => {
+    expect(earlierSessions(["s1"], "s2", "s3")).toEqual(["s2", "s1"]);
+    expect(earlierSessions(["s1", "s2"], "s3", "s1")).toEqual(["s3", "s2"]);
+    expect(earlierSessions(undefined, undefined, "s1")).toEqual([]);
+    expect(earlierSessions(["s1"], "s2", undefined)).toEqual(["s2", "s1"]);
+  });
+
+  it("remembers the last ten", () => {
+    const many = Array.from({ length: 12 }, (_, i) => `e${i}`);
+    expect(earlierSessions(many, "now", "next")).toHaveLength(10);
+  });
+});
 
 describe("dropText", () => {
   it("pastes the dropped paths, quoting those with spaces", () => {

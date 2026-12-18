@@ -26,12 +26,27 @@ struct TerminalSession {
     writer: Box<dyn Write + Send>,
     /// Kills the child; the child itself belongs to the thread waiting for it to exit.
     killer: Box<dyn portable_pty::ChildKiller + Send + Sync>,
+    /// The shell's process id: a claude running under it is this card's.
+    shell_pid: Option<u32>,
 }
 
 /// Registry of active terminal sessions, keyed by a frontend-provided id.
 #[derive(Default)]
 pub struct TerminalRegistry {
     sessions: Arc<Mutex<HashMap<String, TerminalSession>>>,
+}
+
+impl TerminalRegistry {
+    /// Each terminal's shell process id, by terminal (card) id.
+    pub fn shell_pids(&self) -> HashMap<String, u32> {
+        let Ok(sessions) = self.sessions.lock() else {
+            return HashMap::new();
+        };
+        sessions
+            .iter()
+            .filter_map(|(id, s)| Some((id.clone(), s.shell_pid?)))
+            .collect()
+    }
 }
 
 /// What a terminal sends to its card.
@@ -59,14 +74,16 @@ pub struct TerminalSpec {
     pub rows: Option<u16>,
 }
 
-/// Spawn a new PTY terminal. If `command` is None, PowerShell is used.
+/// Spawn a new PTY terminal. If `command` is None, PowerShell is used. With a
+/// `claude_session`, returns whether claude resumes that conversation: `false`
+/// when it isn't on disk, so a new one starts under the same id.
 #[tauri::command]
 pub fn terminal_create(
     registry: State<'_, TerminalRegistry>,
     id: String,
     spec: TerminalSpec,
     on_event: Channel<TerminalEvent>,
-) -> Result<(), AppError> {
+) -> Result<Option<bool>, AppError> {
     let TerminalSpec {
         cwd,
         command,
@@ -77,18 +94,21 @@ pub fn terminal_create(
         rows,
     } = spec;
     // Typed into the shell below, so it must be a session id and nothing else.
-    let init_command = match claude_session {
+    let (init_command, resumed) = match claude_session {
         Some(session) if claude_sessions::is_session_id(&session) => {
             let exists = paths::claude_projects_dir()
                 .is_ok_and(|p| claude_sessions::transcript_exists(&p, &session));
-            Some(claude_sessions::launch_command(&session, exists))
+            (
+                Some(claude_sessions::launch_command(&session, exists)),
+                Some(exists),
+            )
         }
         Some(session) => {
             return Err(AppError::Invalid(format!(
                 "Not a Claude session id: {session}"
             )))
         }
-        None => None,
+        None => (None, None),
     };
     let pty_system = native_pty_system();
     let size = PtySize {
@@ -130,6 +150,7 @@ pub fn terminal_create(
 
     let mut child = pair.slave.spawn_command(cmd).map_err(|e| e.to_string())?;
     let killer = child.clone_killer();
+    let shell_pid = child.process_id();
     // The slave handle is no longer needed once the child owns it; dropping it
     // ensures the reader observes EOF when the child exits.
     drop(pair.slave);
@@ -151,6 +172,7 @@ pub fn terminal_create(
         master: pair.master,
         writer,
         killer,
+        shell_pid,
     };
     // Registered before the reader starts, so even an instant exit finds it below.
     let previous = registry
@@ -202,7 +224,7 @@ pub fn terminal_create(
             }
         }
     });
-    Ok(())
+    Ok(resumed)
 }
 
 /// Write user input (keystrokes) to a terminal.

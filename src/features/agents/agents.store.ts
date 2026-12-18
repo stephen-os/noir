@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Activity } from "@/platform/ipc";
 import { storedValue } from "@/platform/storage";
 import { reconcileTree, type Tree } from "./layout";
-import { AGENT_NAMES, nextAgentName, type Card } from "./model";
+import { AGENT_NAMES, earlierSessions, nextAgentName, type Card } from "./model";
 
 const cardSchema = z.object({
   key: z.string(),
@@ -13,6 +13,7 @@ const cardSchema = z.object({
   sessionId: z.string().optional(),
   kind: z.literal("terminal").optional(),
   fontSize: z.number().optional(),
+  earlierSessions: z.array(z.string()).optional(),
 });
 
 const treeSchema: z.ZodType<Tree> = z.lazy(() =>
@@ -49,6 +50,8 @@ interface AgentsState {
   activity: Record<string, Activity>;
   /** The names new agent cards get (Preferences), in order. */
   names: string[];
+  /** How often each card's terminal was restarted, by card key: its terminal's React key. */
+  relaunches: Record<string, number>;
 }
 
 const keys = (cards: Card[]) => cards.map((c) => c.key);
@@ -73,6 +76,7 @@ export const useAgents = create<AgentsState>(() => {
     fullscreenKey: null,
     activity: {},
     names: AGENT_NAMES,
+    relaunches: {},
   };
 });
 
@@ -137,8 +141,9 @@ export function zoomCard(key: string, fontSize: number | undefined) {
 }
 
 /**
- * Records the session a card runs (after a `/clear`, or as the hooks report it), so
- * it resumes it after a restart. A terminal running claude becomes an agent card.
+ * Records the session a card runs (after a `/clear`, claude started in a terminal,
+ * or as the hooks report it), so it resumes it after a restart. A terminal running
+ * claude becomes an agent card, and the session it had joins its earlier ones.
  */
 export function setCardSession(cardId: string, sessionId: string) {
   const card = useAgents.getState().cards.find((c) => c.id === cardId);
@@ -149,7 +154,8 @@ export function setCardSession(cardId: string, sessionId: string) {
       if (c.id !== cardId) return c;
       const name =
         c.kind === "terminal" && c.name === "Terminal" ? nextAgentName(cards, names) : c.name;
-      return { ...c, name, kind: undefined, sessionId };
+      const earlier = earlierSessions(c.earlierSessions, c.sessionId, sessionId);
+      return { ...c, name, kind: undefined, sessionId, earlierSessions: earlier };
     }),
   );
 }
@@ -159,10 +165,39 @@ export function endCardSession(cardId: string) {
   if (!useAgents.getState().cards.some((c) => c.id === cardId)) return;
   setCards((cards) =>
     cards.map((c) =>
-      c.id === cardId ? { ...c, kind: "terminal" as const, sessionId: undefined } : c,
+      c.id === cardId
+        ? {
+            ...c,
+            kind: "terminal" as const,
+            sessionId: undefined,
+            earlierSessions: earlierSessions(c.earlierSessions, c.sessionId, undefined),
+          }
+        : c,
     ),
   );
   closeCardSession(cardId);
+}
+
+/**
+ * Restarts a card in one of its earlier sessions (its history menu). The session
+ * it leaves joins the earlier ones, so it can come back the same way.
+ */
+export function resumeEarlier(key: string, sessionId: string) {
+  setCards((cards) =>
+    cards.map((c) =>
+      c.key === key
+        ? {
+            ...c,
+            kind: undefined,
+            sessionId,
+            earlierSessions: earlierSessions(c.earlierSessions, c.sessionId, sessionId),
+          }
+        : c,
+    ),
+  );
+  useAgents.setState((s) => ({
+    relaunches: { ...s.relaunches, [key]: (s.relaunches[key] ?? 0) + 1 },
+  }));
 }
 
 /**

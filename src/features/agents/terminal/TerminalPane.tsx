@@ -28,6 +28,8 @@ interface TerminalPaneProps {
   onZoom?: (step: 1 | -1) => void;
   /** Ctrl+0 in the terminal. */
   onZoomReset?: () => void;
+  /** `claudeSession` couldn't be resumed: it isn't on disk any more, so a new one started. */
+  onConversationGone?: () => void;
   /** Whether this pane is the active/visible one. Hidden panes stay alive. */
   visible: boolean;
   onExit?: () => void;
@@ -69,6 +71,7 @@ export function TerminalPane({
   textOptions,
   onZoom,
   onZoomReset,
+  onConversationGone,
   visible,
   onExit,
 }: TerminalPaneProps) {
@@ -174,6 +177,9 @@ export function TerminalPane({
         },
         channel,
       )
+      .then((resumed) => {
+        if (resumed === false) onConversationGone?.();
+      })
       .catch((e) => term.write(`\r\n\x1b[31mfailed to start terminal: ${e}\x1b[0m\r\n`));
 
     const onData = term.onData((data) => {

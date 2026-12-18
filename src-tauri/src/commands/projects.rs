@@ -45,6 +45,12 @@ pub async fn sessions_list(project_id: String) -> Result<Vec<Session>, AppError>
     .await
 }
 
+/// The sessions with these ids that are still on disk: a card's earlier conversations.
+#[tauri::command]
+pub async fn sessions_describe(ids: Vec<String>) -> Result<Vec<Session>, AppError> {
+    blocking("describe sessions", move || projects::sessions_by_id(&ids)).await
+}
+
 /// Deletes a single session: its <id>.jsonl transcript and, best-effort, the
 /// matching ~/.claude/todos/<id>.json. Irreversible.
 #[tauri::command]

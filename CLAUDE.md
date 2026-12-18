@@ -89,8 +89,11 @@ also generates the TS bindings.
 - `commands/status.rs`: tails the hook events plus `~/.claude/projects`, maps events back to cards via
   `noir_agent_id`, and keeps each card's activity (working, needs you, your turn; `domain/activity`) for the card
   highlights, the dashboard, notifications, and the tray badge. It emits `agent:session` when a card's claude
-  moves to another session (a `/clear`), from the hooks or, without them, from `~/.claude/sessions/<pid>.json`
-  (`domain/claude_sessions`, `app/status_watch`), so cards resume without the hooks (#31).
+  is in another session than the card has (a `/clear`, or claude typed in a Terminal card), from the hooks or,
+  without them, from `~/.claude/sessions/<pid>.json` plus the process tree: a card's claude is the one under its
+  shell (`domain/claude_sessions`, `app/status_watch`), so cards resume without the hooks (#31). On quit, a last
+  check writes any new session straight into `~/.noir/state.json`. Cards keep their earlier sessions (a history
+  menu in the title bar).
 - `commands/screenshot.rs`: Windows snip → PNG in `~/.noir/snips/`, path inserted into the focused terminal.
 - Inherited from opcode, reworked: saved agents (`domain/saved_agents`, SQLite `agents.db`; a run's output streams
   over a Channel), MCP (`domain/mcp`: reads Claude Code's config, changes it through `claude mcp`), usage

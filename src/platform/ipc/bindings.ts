@@ -20,6 +20,8 @@ export const commands = {
 	projectsDelete: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("projects_delete", { projectId }, options),
 	/** Gets sessions for a specific project */
 	sessionsList: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<Session[]>("sessions_list", { projectId }, options),
+	/** The sessions with these ids that are still on disk: a card's earlier conversations. */
+	sessionsDescribe: (ids: string[], options?: InvokeOptions) => __TAURI_INVOKE<Session[]>("sessions_describe", { ids }, options),
 	/**
 	 * Deletes a single session: its <id>.jsonl transcript and, best-effort, the
 	 * matching ~/.claude/todos/<id>.json. Irreversible.
@@ -118,8 +120,12 @@ export const commands = {
 	proxyGet: (options?: InvokeOptions) => __TAURI_INVOKE<ProxySettings>("proxy_get", undefined, options),
 	/** Save the proxy settings and apply them to noir and every process it starts */
 	proxySave: (settings: ProxySettings, options?: InvokeOptions) => __TAURI_INVOKE<null>("proxy_save", { settings }, options),
-	/** Spawn a new PTY terminal. If `command` is None, PowerShell is used. */
-	terminalCreate: (id: string, spec: TerminalSpec, onEvent: Channel<TerminalEvent>, options?: InvokeOptions) => __TAURI_INVOKE<null>("terminal_create", { id, spec, onEvent }, options),
+	/**
+	 * Spawn a new PTY terminal. If `command` is None, PowerShell is used. With a
+	 * `claude_session`, returns whether claude resumes that conversation: `false`
+	 * when it isn't on disk, so a new one starts under the same id.
+	 */
+	terminalCreate: (id: string, spec: TerminalSpec, onEvent: Channel<TerminalEvent>, options?: InvokeOptions) => __TAURI_INVOKE<boolean | null>("terminal_create", { id, spec, onEvent }, options),
 	/** Write user input (keystrokes) to a terminal. */
 	terminalWrite: (id: string, data: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("terminal_write", { id, data }, options),
 	/** Resize a terminal's PTY to match the frontend viewport. */

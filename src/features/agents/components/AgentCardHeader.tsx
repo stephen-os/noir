@@ -1,10 +1,27 @@
 import { useEffect, useState, type SyntheticEvent } from "react";
-import { Camera, Maximize2, Minimize2, X } from "lucide-react";
+import { Camera, History, Maximize2, Minimize2, X } from "lucide-react";
 import type { AgentStatus } from "@/shared/components/StatusDot";
 import { InlineRename } from "@/shared/components/InlineRename";
 import { StatusDot } from "@/shared/components/StatusDot";
+import { relativeTime } from "@/shared/lib/format";
+import { sessionTitle } from "@/shared/lib/session";
 import { cn } from "@/shared/lib/utils";
-import { closeCard, renameCard, toggleFullscreen, useAgents } from "../agents.store";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/shared/ui/dropdown-menu";
+import { useEarlierSessions } from "../agents.queries";
+import {
+  closeCard,
+  focusAgent,
+  renameCard,
+  resumeEarlier,
+  toggleFullscreen,
+  useAgents,
+} from "../agents.store";
 import type { Card } from "../model";
 import { useGrid } from "./GridContext";
 
@@ -85,11 +102,61 @@ export function AgentCardHeader({
   );
 }
 
+/**
+ * The card's earlier conversations (before a `/clear`, say), newest first: picking
+ * one restarts the card in it, or shows the card already running it.
+ */
+function HistoryMenu({ card }: { card: Card }) {
+  const [open, setOpen] = useState(false);
+  const sessions = useEarlierSessions(card.earlierSessions ?? [], open);
+  return (
+    <DropdownMenu open={open} onOpenChange={setOpen}>
+      <DropdownMenuTrigger asChild>
+        <button
+          onPointerDown={stop}
+          className="hover:text-foreground"
+          title="Earlier conversations"
+        >
+          <History size={12} />
+        </button>
+      </DropdownMenuTrigger>
+      {/* The restarted terminal takes the focus, not this button. */}
+      <DropdownMenuContent
+        align="end"
+        className="w-80"
+        onCloseAutoFocus={(e) => e.preventDefault()}
+      >
+        <DropdownMenuLabel>Earlier conversations</DropdownMenuLabel>
+        {sessions.isPending ? (
+          <DropdownMenuLabel>Loading…</DropdownMenuLabel>
+        ) : sessions.data?.length ? (
+          sessions.data.map((session) => (
+            <DropdownMenuItem
+              key={session.id}
+              onSelect={() => {
+                if (!focusAgent({ sessionId: session.id })) resumeEarlier(card.key, session.id);
+              }}
+            >
+              <span className="flex-1 truncate">{sessionTitle(session)}</span>
+              <span className="shrink-0 text-muted-foreground">
+                {relativeTime(session.created_at * 1000)}
+              </span>
+            </DropdownMenuItem>
+          ))
+        ) : (
+          <DropdownMenuLabel>None of them are on disk any more.</DropdownMenuLabel>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 function CardControls({ card, closable }: { card: Card; closable: boolean }) {
   const { snip, snippingKey } = useGrid();
   const maxed = useAgents((s) => s.fullscreenKey === card.key);
   return (
     <div className="flex items-center gap-1.5 px-2 shrink-0">
+      {!!card.earlierSessions?.length && <HistoryMenu card={card} />}
       <button
         onPointerDown={stop}
         onClick={(e) => {

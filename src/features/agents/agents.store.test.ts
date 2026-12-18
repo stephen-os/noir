@@ -27,6 +27,7 @@ import {
   endCardSession,
   focusAgent,
   openAgent,
+  resumeEarlier,
   setCardActivity,
   setCardSession,
   useAgents,
@@ -131,6 +132,20 @@ describe("agents store", () => {
   it("knows the session of a card opened to resume it, before any hook reports it", () => {
     openAgent({ sessionId: "s3" });
     expect(focusAgent({ sessionId: "s3" })).toBe(true);
+  });
+
+  it("remembers a card's earlier sessions and restarts it in one (#31)", () => {
+    openAgent({ sessionId: "s1" });
+    const card = state().cards[0];
+    setCardSession(card.id, "s2"); // a /clear
+    expect(state().cards[0]).toMatchObject({ sessionId: "s2", earlierSessions: ["s1"] });
+
+    resumeEarlier(card.key, "s1");
+    expect(state().cards[0]).toMatchObject({ sessionId: "s1", earlierSessions: ["s2"] });
+    expect(state().relaunches[card.key]).toBe(1);
+
+    endCardSession(card.id); // /exit
+    expect(state().cards[0]).toMatchObject({ kind: "terminal", earlierSessions: ["s1", "s2"] });
   });
 
   it("zooms one card's text, keeps it, and puts it back (#30)", () => {

@@ -31,7 +31,8 @@ telemetry removed — nothing leaves your machine except Claude Code's own traff
   resume it in a fresh card.
 - **Threads** — browse the session history in `~/.claude/projects`, read the full
   transcript, and reopen any session with *Resume in a card* (`claude --resume`).
-- **Resume on restart** — cards remember their session and reopen where they left off.
+- **Resume on restart** — cards remember their session and reopen where they left off. A card's
+  earlier conversations (before a `/clear`, say) are under the clock in its title bar.
 - **`~/.claude` editor** — a file tree plus a code editor for your `CLAUDE.md`, skills,
   harnesses, and settings, without leaving the app.
 - **Floating widget** — a small always-on-top window showing which agents are active or

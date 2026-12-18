@@ -82,9 +82,12 @@ pub struct StatusState {
     card_activity: Arc<Mutex<HashMap<String, (Activity, String)>>>,
     /// card id -> display name (for notifications).
     card_names: Arc<Mutex<HashMap<String, String>>>,
-    /// The open cards' sessions, as (card id, session id), to follow their claudes.
-    card_sessions: Arc<Mutex<Vec<(String, String)>>>,
+    /// The open cards and their sessions, to follow their claudes.
+    card_sessions: Arc<Mutex<Vec<CardSession>>>,
 }
+
+/// An open card's id, and its session (a terminal has none).
+pub type CardSession = (String, Option<String>);
 
 /// A card the frontend has open.
 pub struct OpenCard {
@@ -209,13 +212,13 @@ impl StatusState {
         lock(&self.card_activity).retain(|id, _| cards.iter().any(|c| &c.id == id));
         *lock(&self.card_sessions) = cards
             .iter()
-            .filter_map(|c| Some((c.id.clone(), c.session_id.clone()?)))
+            .map(|c| (c.id.clone(), c.session_id.clone()))
             .collect();
         *lock(&self.card_names) = cards.into_iter().map(|c| (c.id, c.name)).collect();
     }
 
-    /// The open cards' sessions, as (card id, session id).
-    pub fn card_sessions(&self) -> Vec<(String, String)> {
+    /// The open cards, as (card id, its session if it has one).
+    pub fn card_sessions(&self) -> Vec<CardSession> {
         lock(&self.card_sessions).clone()
     }
 
@@ -458,7 +461,10 @@ mod tests {
         assert_eq!(state.card_name("c1"), "An agent");
         assert_eq!(
             state.card_sessions(),
-            [("c2".to_string(), "s2".to_string())]
+            [
+                ("c2".to_string(), Some("s2".to_string())),
+                ("t1".to_string(), None)
+            ]
         );
     }
 

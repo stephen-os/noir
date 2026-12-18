@@ -29,7 +29,7 @@ use commands::prefs::{
 };
 use commands::projects::{
     folders_existing, home_directory_get, projects_delete, projects_list, sessions_delete,
-    sessions_history, sessions_list, sessions_rename,
+    sessions_describe, sessions_history, sessions_list, sessions_rename,
 };
 use commands::proxy::{proxy_get, proxy_save};
 use commands::screenshot::snip_capture;
@@ -64,8 +64,14 @@ pub fn run() {
             bindings.mount_events(app)?;
             app::setup(app)
         })
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app, event| {
+            // While the cards' claudes still run: their last sessions, into state.json.
+            if let tauri::RunEvent::Exit = event {
+                app::status_watch::save_sessions_on_exit(app);
+            }
+        });
 }
 
 /// Every command the frontend can call and every event the backend broadcasts.
@@ -80,6 +86,7 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             folders_existing,
             projects_delete,
             sessions_list,
+            sessions_describe,
             sessions_delete,
             sessions_rename,
             home_directory_get,

@@ -18,6 +18,21 @@ export interface Card {
   kind?: "terminal";
   /** The text size this card was zoomed to (Ctrl+wheel); otherwise the Preferences size. */
   fontSize?: number;
+  /** Sessions it ran before, newest first (its history menu): before a `/clear`, say. */
+  earlierSessions?: string[];
+}
+
+/** How many earlier sessions a card remembers; the backend keeps the same number. */
+const MAX_EARLIER = 10;
+
+/** A card's earlier sessions once it moves from session `from` to `to`. */
+export function earlierSessions(
+  earlier: string[] = [],
+  from: string | undefined,
+  to: string | undefined,
+): string[] {
+  const all = from && from !== to ? [from, ...earlier] : earlier;
+  return [...new Set(all)].filter((s) => s !== to).slice(0, MAX_EARLIER);
 }
 
 export const AGENT_NAMES = [

@@ -226,6 +226,40 @@ pub fn sessions(project_id: String) -> Result<Vec<Session>, String> {
     Ok(sessions)
 }
 
+/// The sessions with these ids that are still on disk, in the order asked, in
+/// whichever project they are: a card's earlier conversations (#31).
+pub fn sessions_by_id(ids: &[String]) -> Result<Vec<Session>, String> {
+    let projects = paths::claude_projects_dir()?;
+    let dirs: Vec<PathBuf> = fs::read_dir(&projects)
+        .map_err(|e| format!("Failed to read {}: {e}", projects.display()))?
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.is_dir())
+        .collect();
+    Ok(ids
+        .iter()
+        .filter(|id| crate::domain::claude_sessions::is_session_id(id))
+        .filter_map(|id| {
+            let file = format!("{id}.jsonl");
+            let dir = dirs.iter().find(|dir| dir.join(&file).is_file())?;
+            let path = dir.join(&file);
+            let project_id = dir.file_name()?.to_string_lossy().into_owned();
+            let metadata = fs::metadata(&path).ok()?;
+            let (first_message, message_timestamp) = first_prompt(&path);
+            Some(Session {
+                id: id.clone(),
+                project_path: resolve_project_path(dir, &project_id),
+                project_id,
+                todo_data: None,
+                created_at: epoch_secs(metadata.created().or_else(|_| metadata.modified())),
+                title: titles::custom_title(&path),
+                first_message,
+                message_timestamp,
+            })
+        })
+        .collect())
+}
+
 /// Joins `name` onto `base`, rejecting anything that could escape `base`:
 /// empty names, `.`/`..`, and path separators. Both delete commands funnel
 /// through this so a crafted id can never reach outside ~/.claude/projects.

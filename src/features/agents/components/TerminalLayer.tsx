@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { X } from "lucide-react";
 import { baseName } from "@/shared/lib/paths";
 import { clampTextSize, terminalTextOptions } from "@/shared/theme/terminalTheme";
-import { zoomCard } from "../agents.store";
+import { useAgents, zoomCard } from "../agents.store";
 import type { Card } from "../model";
 import { TerminalPane } from "../terminal/TerminalPane";
 import { useGrid } from "./GridContext";
@@ -52,18 +53,40 @@ function TerminalHost({ card, cwd, slot }: { card: Card; cwd?: string; slot: HTM
   useEffect(() => () => container.remove(), [container]);
 
   const { text } = useGrid();
+  // Restarting a card in an earlier session makes a new terminal.
+  const relaunch = useAgents((s) => s.relaunches[card.key] ?? 0);
   const size = card.fontSize ?? text.size;
   const plainShell = card.kind === "terminal";
+  // The launch whose conversation wasn't on disk any more, while that's shown.
+  const [goneAt, setGoneAt] = useState<number | null>(null);
   return createPortal(
     <div className="h-full w-full flex flex-col">
-      <div className="flex-1 min-h-0">
+      <div className="relative flex-1 min-h-0">
+        {/* Over the terminal, not above it: resizing it as claude starts garbles it. */}
+        {goneAt === relaunch && (
+          <div className="absolute inset-x-0 top-0 z-20 flex items-center gap-2 px-3 py-1.5 text-[11px] bg-card border-b border-border text-muted-foreground select-none">
+            <span className="flex-1">
+              This card&apos;s conversation isn&apos;t on disk any more, so a new one started. Its
+              earlier ones are under the clock above.
+            </span>
+            <button
+              onClick={() => setGoneAt(null)}
+              className="hover:text-foreground"
+              title="Dismiss"
+            >
+              <X size={12} />
+            </button>
+          </div>
+        )}
         <TerminalPane
+          key={relaunch}
           id={card.id}
           noirAgentId={card.id}
           claudeSession={plainShell ? undefined : card.sessionId}
           textOptions={terminalTextOptions(text, size)}
           onZoom={(step) => zoomCard(card.key, clampTextSize(size + step))}
           onZoomReset={() => zoomCard(card.key, undefined)}
+          onConversationGone={card.earlierSessions?.length ? () => setGoneAt(relaunch) : undefined}
           cwd={cwd}
           visible
         />

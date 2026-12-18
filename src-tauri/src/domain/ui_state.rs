@@ -48,13 +48,28 @@ impl UiState {
                 map.remove(&key);
             }
         }
-        if let Some(dir) = self.path.parent() {
-            std::fs::create_dir_all(dir)
-                .map_err(|e| AppError::io(format!("Couldn't create {}", dir.display()), e))?;
+        write(&self.path, map)
+    }
+
+    /// Changes the saved value of `key` in place, if there is one, and rewrites the
+    /// file when `change` says it changed something.
+    pub fn update(
+        &self,
+        key: &str,
+        change: impl FnOnce(&mut Value) -> bool,
+    ) -> Result<(), AppError> {
+        let mut values = self.lock();
+        let Some(map) = values.as_mut() else {
+            return Ok(());
+        };
+        let Some(value) = map.get_mut(key) else {
+            return Ok(());
+        };
+        if change(value) {
+            write(&self.path, map)
+        } else {
+            Ok(())
         }
-        let text = serde_json::to_string_pretty(map)
-            .map_err(|e| AppError::Failed(format!("Couldn't write the saved state: {e}")))?;
-        settings_file::replace(&self.path, &text)
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, Option<Map<String, Value>>> {
@@ -62,6 +77,16 @@ impl UiState {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
+}
+
+fn write(path: &Path, values: &Map<String, Value>) -> Result<(), AppError> {
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)
+            .map_err(|e| AppError::io(format!("Couldn't create {}", dir.display()), e))?;
+    }
+    let text = serde_json::to_string_pretty(values)
+        .map_err(|e| AppError::Failed(format!("Couldn't write the saved state: {e}")))?;
+    settings_file::replace(path, &text)
 }
 
 fn read(path: &Path) -> Option<Map<String, Value>> {
@@ -125,6 +150,28 @@ mod tests {
             Some(&json!([{ "name": "Jak" }]))
         );
         assert!(!reopened.contains_key("noir:mosaic"));
+    }
+
+    #[test]
+    fn changes_a_saved_value_in_place() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("state.json");
+        let state = UiState::open(path.clone());
+        state
+            .set("noir:agents".into(), Some(json!([{ "id": "c1" }])))
+            .unwrap();
+
+        state
+            .update("noir:agents", |cards| {
+                cards[0]["sessionId"] = json!("s1");
+                true
+            })
+            .unwrap();
+        state.update("noir:missing", |_| unreachable!()).unwrap();
+        assert_eq!(
+            UiState::open(path).values().unwrap()["noir:agents"],
+            json!([{ "id": "c1", "sessionId": "s1" }])
+        );
     }
 
     #[test]
