@@ -2,7 +2,7 @@
 
 Running list of planned work. Not in priority order within sections.
 
-**Status (2026-12-18): shipped through v1.4.0** (released on GitHub; a release follows each completed item). Everything through #33 is ✅ done or ✗ won't-do, including #31's follow-ups. **Open:** #34 (bug: the floating status widget freezes noir) and #32 (a thread's context, designed 2026-12-18). **Up next:** #34 first as a 1.4.1 patch (proposed, waiting on Stephen's go-ahead), then #32, built in several commits and released as 1.5.0. Still deferred: #18.1's leftover (until that code next changes). New ideas go below as they come up.
+**Status (2026-12-18): shipped through v1.4.1** (released on GitHub; a release follows each completed item). Everything through #34 is ✅ done or ✗ won't-do, except #32. **Open:** #32 (a thread's context, designed 2026-12-18), in progress. **Up next:** #32, built in several commits and released as 1.5.0. Still deferred: #18.1's leftover (until that code next changes). New ideas go below as they come up.
 
 ---
 
@@ -807,7 +807,7 @@ likely one is Chromium finding its database damaged after a kill mid-write and s
   - Then, with noir stopped, I deleted the WebView's Local Storage folder. noir came back with all three cards,
     their layout and the zoom.
 
-### 34. Bug: the floating status widget freezes noir
+### 34. Bug: the floating status widget freezes noir — ✅ done
 Reported 2026-12-18: opening the floating status widget makes the application freeze. Not reproduced yet.
 - **Lead:** `app/window.rs::floating_toggle` is a synchronous `#[tauri::command]`, and the first call creates the
   widget's window (`WebviewWindowBuilder::build`). Tauri documents that creating a window in a synchronous command
@@ -820,6 +820,16 @@ Reported 2026-12-18: opening the floating status widget makes the application fr
   - Since #33 the widget's page loads the saved values (`loadStoredValues`) before it starts, like the main
     window. Rule that out.
 - **To do:** reproduce it in the VM, both from the titlebar button and from the tray, then fix and test both.
+- Done 2026-12-18 (commit `a052e9b`, v1.4.1):
+  - Reproduced from the titlebar button: the widget's window stayed blank white, and from then on nothing in the main
+    window reached the backend (a workspace's sessions sat on "Loading…"). The windows still answered Windows, so
+    it never showed as "not responding".
+  - The cause was the lead. `floating_toggle` is now an `async` command, so it runs off the main thread.
+  - The tray was never affected: its menu handler runs on the event loop, not inside a WebView2 callback. Showing
+    the widget again after hiding it skips the build and was fine too. `loadStoredValues` is ruled out: it only
+    copies the file into localStorage.
+  - Tested in the VM after the fix: a first open from the titlebar and, on a fresh start, from the tray; hiding and
+    showing again from the titlebar, the widget's × and the tray. Workspace sessions loaded after each.
 
 ---
 
