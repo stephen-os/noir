@@ -639,7 +639,7 @@ Decided 2026-12-17:
   - A zoomed card kept its size across a restart.
   - Cards follow a change made while they're hidden.
 
-### 31. Cards resume their conversation without noir's status hooks — ✅ done (three follow-ups open)
+### 31. Cards resume their conversation without noir's status hooks — ✅ done (follow-ups done too)
 Resuming is core, so it shouldn't need an opt-in that edits `~/.claude/settings.json`. Today a card learns its
 session id only from the status hooks; without them it never records one, and after a restart it opens a fresh
 `claude` in its folder, which starts a new thread as soon as you type. noir already keeps the card → session
@@ -684,6 +684,23 @@ Agreed 2026-12-17: noir finds out the id itself.
   - **(a)** Notice claude typed by hand in a Terminal card without the hooks. That needs a process-tree lookup.
   - **(b)** One last session check when noir quits, to close the ~1s gap after a `/clear`.
   - **(c)** Keep each card's earlier session ids, to offer when a resume fails.
+- Follow-ups done 2026-12-18 (commit `3fb8203`):
+  - **(a)** A card's claude is the one running under its shell in the process tree (a Toolhelp snapshot,
+    `infra::process::parents`; nearest the shell wins), so claude typed in a Terminal card is noticed without the
+    hooks. This replaced matching by session id and start time: a killed claude's leftover file (dead pid) or a
+    reused pid is under no card.
+  - **(b)** On `RunEvent::Exit`, a last check writes any newer session into `~/.noir/state.json` (`noir:agents`,
+    through `UiState::update`), since the page won't save again.
+  - **(c)** Decided: a history menu. Cards keep their last 10 earlier sessions (`earlierSessions`). A clock in the
+    title bar lists those still on disk (`sessions_describe`); picking one restarts the card in it. When a card's
+    conversation isn't on disk any more, a bar over its terminal says so and points to the clock. It isn't printed
+    in the terminal, because claude clears the screen as it starts.
+  - Tested in the VM with no hooks:
+    - `claude` typed in a Terminal card turned it into an agent card within a second.
+    - A `/clear` put the old conversation in the clock menu, and picking it brought the conversation back.
+    - With its transcript moved aside, the card showed the bar.
+    - With the poll slowed to 60s for the test, a `/clear` followed by Quit from the tray still reached
+      state.json.
 
 ### 32. Manage a thread's tokens: delete, trim or cut its messages
 Logged 2026-12-17, to design in detail later. Manage what a thread sends to the model, message by message, with
