@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { SquareTerminal, Trash2, X } from "lucide-react";
+import { Layers, SquareTerminal, Trash2, X } from "lucide-react";
 import type { Session } from "@/platform/ipc";
 import { InlineError } from "@/shared/components/InlineError";
 import { InlineRename } from "@/shared/components/InlineRename";
@@ -19,12 +19,14 @@ import { Button } from "@/shared/ui/button";
 import { sessionTitle } from "@/shared/lib/session";
 import { toTranscript } from "../model";
 import { useSessionHistory } from "../sessions.queries";
+import { ThreadContext } from "./ThreadContext";
 
 /**
  * A session's whole conversation, rendered with the shared transcript widgets,
  * with buttons to resume it in an agent card, delete it or close it; click the
  * name to rename it, and Ctrl+F to search it. Only the rows on screen are
- * rendered, so long sessions stay fast.
+ * rendered, so long sessions stay fast. Context switches to what it sends the
+ * model each turn.
  */
 export function ThreadTranscript({
   session,
@@ -44,6 +46,7 @@ export function ThreadTranscript({
   error?: Error | null;
 }) {
   const [renaming, setRenaming] = useState(false);
+  const [showContext, setShowContext] = useState(false);
   const [confirm, confirmDialog] = useConfirm();
   const history = useSessionHistory(session);
   const messages = useMemo(() => toTranscript(history.data ?? []), [history.data]);
@@ -56,7 +59,8 @@ export function ThreadTranscript({
   return (
     <ViewLayout
       aside={
-        search.open && (
+        search.open &&
+        !showContext && (
           <SearchPanel
             inputRef={search.inputRef}
             term={search.term}
@@ -87,6 +91,15 @@ export function ThreadTranscript({
       scrollRef={scrollRef}
       actions={
         <>
+          <Button
+            size="sm"
+            variant={showContext ? "secondary" : "ghost"}
+            onClick={() => setShowContext(!showContext)}
+            title="What this conversation sends the model each turn"
+            aria-pressed={showContext}
+          >
+            <Layers size={14} className="mr-1" /> Context
+          </Button>
           <Button size="sm" variant="outline" onClick={onResume} title="Resume in a new card">
             <SquareTerminal size={14} className="mr-1" /> Resume
           </Button>
@@ -119,29 +132,33 @@ export function ThreadTranscript({
       }
     >
       <InlineError error={error} />
-      <QueryState
-        query={history}
-        errorTitle="Couldn't read this session"
-        isEmpty={() => visible.length === 0}
-        empty={{ title: "No messages in this session" }}
-      >
-        {() => (
-          <>
-            <TranscriptRows
-              messages={visible}
-              index={transcript}
-              scrollRef={scrollRef}
-              startAtBottom
-              control={rowsRef}
-              reveal={search.reveal}
-            />
-            <JumpToBottom
-              scrollRef={scrollRef}
-              onJump={() => rowsRef.current?.scrollToRow(visible.length - 1, "end")}
-            />
-          </>
-        )}
-      </QueryState>
+      {showContext ? (
+        <ThreadContext session={session} />
+      ) : (
+        <QueryState
+          query={history}
+          errorTitle="Couldn't read this session"
+          isEmpty={() => visible.length === 0}
+          empty={{ title: "No messages in this session" }}
+        >
+          {() => (
+            <>
+              <TranscriptRows
+                messages={visible}
+                index={transcript}
+                scrollRef={scrollRef}
+                startAtBottom
+                control={rowsRef}
+                reveal={search.reveal}
+              />
+              <JumpToBottom
+                scrollRef={scrollRef}
+                onJump={() => rowsRef.current?.scrollToRow(visible.length - 1, "end")}
+              />
+            </>
+          )}
+        </QueryState>
+      )}
       {confirmDialog}
     </ViewLayout>
   );

@@ -5,6 +5,7 @@ pub mod claude_binary;
 pub mod claude_files;
 pub mod claude_sessions;
 pub mod claude_settings;
+pub mod context;
 pub mod hooks;
 pub mod mcp;
 pub mod prefs;

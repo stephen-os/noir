@@ -376,6 +376,14 @@ pub fn session_history(
 }
 
 /// Names a session (see [`titles::rename`]).
+/// What a session sends the model on its next turn, turn by turn (#32).
+pub fn session_context(
+    project_id: String,
+    session_id: String,
+) -> Result<crate::domain::context::SessionContext, String> {
+    crate::domain::context::read(&session_file(&project_id, &session_id)?)
+}
+
 pub fn rename_session(project_id: String, session_id: String, title: String) -> Result<(), String> {
     let session_file = session_file(&project_id, &session_id)?;
     if !session_file.is_file() {

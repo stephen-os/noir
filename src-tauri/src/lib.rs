@@ -28,8 +28,8 @@ use commands::prefs::{
     notifications_set, terminal_text_get, terminal_text_set,
 };
 use commands::projects::{
-    folders_existing, home_directory_get, projects_delete, projects_list, sessions_delete,
-    sessions_describe, sessions_history, sessions_list, sessions_rename,
+    folders_existing, home_directory_get, projects_delete, projects_list, sessions_context,
+    sessions_delete, sessions_describe, sessions_history, sessions_list, sessions_rename,
 };
 use commands::proxy::{proxy_get, proxy_save};
 use commands::screenshot::snip_capture;
@@ -96,6 +96,7 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             files_read,
             files_write,
             sessions_history,
+            sessions_context,
             files_list,
             hooks_get,
             hooks_save,

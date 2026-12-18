@@ -10,6 +10,14 @@ export function useSessionHistory(session: Session) {
   });
 }
 
+/** What a session sends the model on its next turn, turn by turn, read again on focus. */
+export function useSessionContext(session: Session) {
+  return useQuery({
+    queryKey: ["context", session.project_id, session.id],
+    queryFn: () => ipc.sessionsContext(session.project_id, session.id),
+  });
+}
+
 /**
  * A project's sessions (for an expanded row). They're read again whenever the
  * project's sessions change.

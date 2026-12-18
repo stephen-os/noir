@@ -47,6 +47,8 @@ export const commands = {
 	filesWrite: (path: string, content: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("files_write", { path, content }, options),
 	/** Loads the JSONL history for a specific session */
 	sessionsHistory: (sessionId: string, projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<Value[]>("sessions_history", { sessionId, projectId }, options),
+	/** What a session sends the model on its next turn: its turns and their sizes. */
+	sessionsContext: (projectId: string, sessionId: string, options?: InvokeOptions) => __TAURI_INVOKE<SessionContext>("sessions_context", { projectId, sessionId }, options),
 	/** Lists files and directories in a given path */
 	filesList: (directoryPath: string, options?: InvokeOptions) => __TAURI_INVOKE<FileEntry[]>("files_list", { directoryPath }, options),
 	/** Gets hooks configuration from settings at specified scope */
@@ -382,6 +384,33 @@ export type CommandDraft = {
 	previous_id?: string | null,
 };
 
+/**  A tool's result, the usual bulk of a turn. */
+export type ContextResult = {
+	/**  The tool call's id (`tool_use_id`). */
+	id: string,
+	tool: string,
+	/**  What the tool ran on: a file, a command, a pattern. May be empty. */
+	label: string,
+	tokens: number,
+	/**  Whether it holds an image (a screenshot). */
+	image: boolean,
+};
+
+/**  One turn: a prompt and everything it led to, up to the next prompt. */
+export type ContextTurn = {
+	/**  The uuid of the turn's first message. */
+	id: string,
+	/**
+	 *  The prompt, shortened. None for what comes before the first prompt (the
+	 *  summary of a compacted conversation).
+	 */
+	prompt?: string | null,
+	at?: string | null,
+	/**  Its estimated size, tool results included. */
+	tokens: number,
+	results: ContextResult[],
+};
+
 export type DailyUsage = {
 	/**  The local day, `YYYY-MM-DD`. */
 	date: string,
@@ -555,6 +584,30 @@ export type Session = {
 	first_message?: string | null,
 	/**  Timestamp of the first user message (if available) */
 	message_timestamp?: string | null,
+};
+
+/**  A conversation's context, turn by turn. */
+export type SessionContext = {
+	/**  The turns sent now, oldest first. */
+	turns: ContextTurn[],
+	/**
+	 *  Whether it starts with the summary of a compacted conversation, which is
+	 *  then the first turn.
+	 */
+	compacted: boolean,
+	/**  The system prompt and tools, sent with every turn. No trim changes them. */
+	fixed: number,
+	/**
+	 *  What the last request sent, as the API counted it (input, cache reads
+	 *  and cache writes). None before the first reply.
+	 */
+	measured?: number | null,
+	/**  The model of the last reply. */
+	model?: string | null,
+	/**  That model's context window, when noir knows it. */
+	window?: number | null,
+	/**  When the last reply came: its cache expires an hour later. */
+	last_reply_at?: string | null,
 };
 
 export type SessionStatus = {

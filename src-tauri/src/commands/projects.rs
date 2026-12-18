@@ -2,6 +2,7 @@
 //! blocking pool so it never stalls the async runtime.
 
 use super::blocking;
+use crate::domain::context::SessionContext;
 use crate::domain::projects::{self, Project, Session};
 use crate::error::AppError;
 use crate::infra::paths;
@@ -70,6 +71,18 @@ pub async fn sessions_rename(
 ) -> Result<(), AppError> {
     blocking("rename session", move || {
         projects::rename_session(project_id, session_id, title)
+    })
+    .await
+}
+
+/// What a session sends the model on its next turn: its turns and their sizes.
+#[tauri::command]
+pub async fn sessions_context(
+    project_id: String,
+    session_id: String,
+) -> Result<SessionContext, AppError> {
+    blocking("read session context", move || {
+        projects::session_context(project_id, session_id)
     })
     .await
 }
