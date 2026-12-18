@@ -69,13 +69,6 @@ export function formatCost(dollars: number | null): string {
   );
 }
 
-export function formatTokens(n: number): string {
-  if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(2)}B`;
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
-  return String(n);
-}
-
 /** Cost per session, or 0 with no sessions. */
 export function perSession(cost: number | null, sessions: number): number {
   return sessions > 0 ? (cost ?? 0) / sessions : 0;

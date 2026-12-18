@@ -1,6 +1,7 @@
 import type { DailyUsage } from "@/platform/ipc";
 import { Section } from "@/shared/components/Section";
-import { chartBars, formatCost, formatTokens, parseDay } from "../model";
+import { formatTokens } from "@/shared/lib/format";
+import { chartBars, formatCost, parseDay } from "../model";
 
 /** Cost per day as bars; hover a bar for its numbers. */
 export function DailyChart({ days }: { days: DailyUsage[] }) {

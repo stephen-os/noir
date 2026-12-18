@@ -1,6 +1,7 @@
 import type { ProjectUsage } from "@/platform/ipc";
 import { Section } from "@/shared/components/Section";
-import { formatCost, formatTokens, perSession } from "../model";
+import { formatTokens } from "@/shared/lib/format";
+import { formatCost, perSession } from "../model";
 
 /** Cost per project folder, most expensive first. */
 export function ProjectBreakdown({ projects }: { projects: ProjectUsage[] }) {

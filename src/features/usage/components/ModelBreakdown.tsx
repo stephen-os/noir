@@ -1,7 +1,8 @@
 import type { ModelUsage } from "@/platform/ipc";
 import { Section } from "@/shared/components/Section";
 import { Badge } from "@/shared/ui/badge";
-import { formatCost, formatTokens, modelLabel } from "../model";
+import { formatTokens } from "@/shared/lib/format";
+import { formatCost, modelLabel } from "../model";
 
 /** Cost and tokens per model. A model noir has no price for says so instead of $0. */
 export function ModelBreakdown({ models }: { models: ModelUsage[] }) {

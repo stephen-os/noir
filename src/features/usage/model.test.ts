@@ -1,14 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DailyUsage } from "@/platform/ipc";
-import {
-  chartBars,
-  formatTokens,
-  localDay,
-  modelLabel,
-  perSession,
-  rangeStart,
-  scopeNote,
-} from "./model";
+import { chartBars, localDay, modelLabel, perSession, rangeStart, scopeNote } from "./model";
 
 describe("dates", () => {
   it("uses the local calendar day, not UTC", () => {
@@ -39,12 +31,6 @@ describe("numbers", () => {
   it("never divides by zero", () => {
     expect(perSession(5, 0)).toBe(0);
     expect(perSession(6, 3)).toBe(2);
-  });
-
-  it("abbreviates token counts", () => {
-    expect(formatTokens(950)).toBe("950");
-    expect(formatTokens(12_345)).toBe("12.3K");
-    expect(formatTokens(745_446_551)).toBe("745.45M");
   });
 
   it("sizes bars against the most expensive day, oldest first", () => {

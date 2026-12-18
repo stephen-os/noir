@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { relativeTime } from "./format";
+import { formatTokens, relativeTime } from "./format";
 import { baseName, pathKey } from "./paths";
 
 describe("pathKey", () => {
@@ -36,5 +36,13 @@ describe("relativeTime", () => {
     [now + 10_000, "0s ago"],
   ])("formats %d", (ms, expected) => {
     expect(relativeTime(ms, now)).toBe(expected);
+  });
+});
+
+describe("formatTokens", () => {
+  it("abbreviates token counts", () => {
+    expect(formatTokens(950)).toBe("950");
+    expect(formatTokens(12_345)).toBe("12.3K");
+    expect(formatTokens(745_446_551)).toBe("745.45M");
   });
 });

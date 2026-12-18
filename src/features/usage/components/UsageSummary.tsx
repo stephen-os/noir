@@ -1,6 +1,7 @@
 import type { UsageStats } from "@/platform/ipc";
 import { Card } from "@/shared/ui/card";
-import { formatCost, formatTokens, perSession } from "../model";
+import { formatTokens } from "@/shared/lib/format";
+import { formatCost, perSession } from "../model";
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
