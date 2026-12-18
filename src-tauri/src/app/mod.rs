@@ -45,6 +45,14 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     // Initialize terminal registry (PTY-backed integrated terminals)
     app.manage(TerminalRegistry::default());
 
+    // What the frontend saves: read before any window asks for it.
+    match crate::infra::paths::noir_state_file() {
+        Ok(path) => {
+            app.manage(crate::domain::ui_state::UiState::open(path));
+        }
+        Err(e) => log::warn!("Starting without saved state: {e}"),
+    }
+
     // An install of noir's status hooks from an older version gets the current set.
     if let Err(e) = crate::domain::hooks::status::refresh() {
         log::warn!("Couldn't update noir's status hooks: {e}");

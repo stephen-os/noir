@@ -167,6 +167,10 @@ export const commands = {
 	terminalTextGet: (options?: InvokeOptions) => __TAURI_INVOKE<TerminalText>("terminal_text_get", undefined, options),
 	/** Saves how agent cards draw their text. */
 	terminalTextSet: (terminal: TerminalText, options?: InvokeOptions) => __TAURI_INVOKE<null>("terminal_text_set", { terminal }, options),
+	/** Every saved value by key, or `None` before anything was saved (a first start). */
+	uiStateLoad: (options?: InvokeOptions) => __TAURI_INVOKE<{ [key in string]: Value } | null>("ui_state_load", undefined, options),
+	/** Saves one value; `null` removes it. */
+	uiStateSave: (key: string, value: Value | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("ui_state_save", { key, value }, options),
 	snipCapture: (options?: InvokeOptions) => __TAURI_INVOKE<string>("snip_capture", undefined, options),
 };
 

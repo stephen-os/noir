@@ -62,15 +62,17 @@ composition of features, and nothing of opcode's old `components/` / `lib/api.ts
   `transcript/` (the one renderer for Claude transcripts, one file per tool widget), `navigation.ts`
   (`useNav`, `go(view)`), `theme/`, `lib/`, `hooks/`.
 - `platform/`: the only code that touches Tauri. `ipc` (the generated `bindings.ts`, rewritten by `cargo test`),
-  `events` (`subscribe`), `storage` (zod-checked localStorage), `window`.
+  `events` (`subscribe`), `storage` (zod-checked saved values, kept in `~/.noir/state.json`), `window`.
 - `features/agents/`: the Code view's cards. `agents.store` holds the cards, layout, fullscreen and each card's
   activity (persisted under `noir:agents` / `noir:mosaic`); `components/AgentGrid` tiles them with react-mosaic
   (dragged with react-dnd's mouse backend: the window's native file drops, which paste a dropped file's path into
   the card under it, turn off the browser's drag and drop on Windows);
   `TerminalLayer` keeps each xterm.js terminal mounted once and moves it between tile and fullscreen, so PTYs
   survive retiling.
-- UI state persists in **localStorage under `noir:*` keys** (`noir:agents`, `noir:mosaic`, `noir:workspace`, …);
-  migrated keys go through `platform/storage`. noir's preferences live in `~/.noir/prefs.json`, owned by the backend.
+- UI state persists under **`noir:*` keys** (`noir:agents`, `noir:mosaic`, `noir:workspace`, …) through
+  `platform/storage`, in **`~/.noir/state.json`** (`domain/ui_state`, written atomically). localStorage keeps a
+  working copy that `main.tsx` puts back from the file before the app loads, since WebView2 can wipe it (#33).
+  noir's preferences live in `~/.noir/prefs.json`, owned by the backend.
 - Cross-view actions: `go(view)`, and `openAgent` / `focusAgent` from `features/agents`. No window events remain;
   backend changes reach views through query invalidation and the typed backend events.
 
@@ -95,8 +97,8 @@ also generates the TS bindings.
   (`domain/usage`, with a price table; it reports from noir's own ledger, `~/.noir/usage.jsonl`, topped up from
   the transcripts, so deleted ones still count), slash commands (`domain/slash_commands`), storage.
 
-**Where state lives:** `~/.claude` (Claude's config and history), `~/.noir` (`prefs.json`, hook events, hook helper,
-snips, `usage.jsonl`), and `%APPDATA%\com.noir.app\agents.db`.
+**Where state lives:** `~/.claude` (Claude's config and history), `~/.noir` (`prefs.json`, `state.json`, hook events,
+hook helper, snips, `usage.jsonl`), and `%APPDATA%\com.noir.app\agents.db`.
 
 ## Conventions
 

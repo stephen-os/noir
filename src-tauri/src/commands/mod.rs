@@ -14,6 +14,7 @@ pub mod slash_commands;
 pub mod status;
 pub mod storage;
 pub mod terminal;
+pub mod ui_state;
 pub mod usage;
 
 use crate::error::AppError;

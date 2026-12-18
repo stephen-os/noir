@@ -65,6 +65,12 @@ pub fn noir_usage_ledger() -> Result<PathBuf, AppError> {
     Ok(noir_dir()?.join("usage.jsonl"))
 }
 
+/// `~/.noir/state.json`: what the frontend saves (the cards, the layout, the
+/// workspaces panel), so a reset of the WebView's localStorage can't lose it.
+pub fn noir_state_file() -> Result<PathBuf, AppError> {
+    Ok(noir_dir()?.join("state.json"))
+}
+
 /// `~/.noir/prefs.json`: noir's own preferences.
 pub fn noir_prefs_file() -> Result<PathBuf, AppError> {
     Ok(noir_dir()?.join("prefs.json"))

@@ -39,6 +39,7 @@ use commands::storage::{
     storage_read_table, storage_reset_database, storage_update_row,
 };
 use commands::terminal::{terminal_close, terminal_create, terminal_resize, terminal_write};
+use commands::ui_state::{ui_state_load, ui_state_save};
 use commands::usage::usage_stats;
 
 pub fn run() {
@@ -154,6 +155,9 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             agent_names_set,
             terminal_text_get,
             terminal_text_set,
+            // What the frontend saves (~/.noir/state.json)
+            ui_state_load,
+            ui_state_save,
             // Screenshot snip
             snip_capture,
         ])
