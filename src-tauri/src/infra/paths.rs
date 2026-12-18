@@ -18,6 +18,12 @@ pub fn claude_projects_dir() -> Result<PathBuf, AppError> {
     Ok(claude_dir()?.join("projects"))
 }
 
+/// `~/.claude/sessions`: one file per running claude, with its process id and session.
+/// Internal to Claude Code and undocumented.
+pub fn claude_sessions_dir() -> Result<PathBuf, AppError> {
+    Ok(claude_dir()?.join("sessions"))
+}
+
 /// `~/.claude/commands`: the user's slash commands.
 pub fn claude_commands_dir() -> Result<PathBuf, AppError> {
     Ok(claude_dir()?.join("commands"))

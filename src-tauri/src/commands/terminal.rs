@@ -5,7 +5,9 @@
 //! over the Channel passed to `terminal_create`. The frontend writes keystrokes back
 //! via `terminal_write`. Everything is local to this machine.
 
+use crate::domain::claude_sessions;
 use crate::error::AppError;
+use crate::infra::paths;
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -49,8 +51,8 @@ pub struct TerminalSpec {
     pub cwd: Option<String>,
     pub command: Option<String>,
     pub args: Option<Vec<String>>,
-    /// Typed into the shell once it starts.
-    pub init_command: Option<String>,
+    /// An agent card's session: the shell starts claude in it once it's up (#31).
+    pub claude_session: Option<String>,
     /// Set as `NOIR_AGENT_ID`, so the status hooks can tell which card an event is from.
     pub noir_agent_id: Option<String>,
     pub cols: Option<u16>,
@@ -69,11 +71,25 @@ pub fn terminal_create(
         cwd,
         command,
         args,
-        init_command,
+        claude_session,
         noir_agent_id,
         cols,
         rows,
     } = spec;
+    // Typed into the shell below, so it must be a session id and nothing else.
+    let init_command = match claude_session {
+        Some(session) if claude_sessions::is_session_id(&session) => {
+            let exists = paths::claude_projects_dir()
+                .is_ok_and(|p| claude_sessions::transcript_exists(&p, &session));
+            Some(claude_sessions::launch_command(&session, exists))
+        }
+        Some(session) => {
+            return Err(AppError::Invalid(format!(
+                "Not a Claude session id: {session}"
+            )))
+        }
+        None => None,
+    };
     let pty_system = native_pty_system();
     let size = PtySize {
         rows: rows.unwrap_or(24),

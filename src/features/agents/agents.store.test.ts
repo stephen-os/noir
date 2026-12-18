@@ -9,6 +9,7 @@ const memory = vi.hoisted(() => {
     JSON.stringify([
       { key: "k1", id: "a1", name: "Matthew", cwd: "C:\\dev\\noir" },
       { key: "k2", id: "a2", name: "John", initCommand: "claude --resume s2", sessionId: "s2" },
+      { key: "k3", id: "a3", name: "Terminal", kind: "terminal" },
     ]),
   );
   memory.set("noir:mosaic", "");
@@ -35,8 +36,16 @@ const state = () => useAgents.getState();
 const leaves = () => (state().layout == null ? [] : getLeaves(state().layout!));
 
 it("loads cards saved by an older version and tiles them", () => {
-  expect(state().cards.map((c) => c.name)).toEqual(["Matthew", "John"]);
-  expect(leaves()).toEqual(["k1", "k2"]);
+  expect(state().cards.map((c) => c.name)).toEqual(["Matthew", "John", "Terminal"]);
+  expect(leaves()).toEqual(["k1", "k2", "k3"]);
+});
+
+it("gives an older agent card without a session one, and saves it at once (#31)", () => {
+  const [matthew, john, terminal] = state().cards;
+  expect(matthew.sessionId).toMatch(/^[0-9a-f-]{36}$/);
+  expect(john.sessionId).toBe("s2");
+  expect(terminal.sessionId).toBeUndefined();
+  expect(JSON.parse(memory.get("noir:agents")!)[0].sessionId).toBe(matthew.sessionId);
 });
 
 describe("agents store", () => {
@@ -53,14 +62,22 @@ describe("agents store", () => {
     expect(leaves()).toEqual([agent.key, terminal.key]);
   });
 
-  it("resumes a card's session after a restart", () => {
+  it("picks each new agent card's own session, and none for a terminal (#31)", () => {
+    openAgent({});
+    openAgent({});
+    openAgent({ kind: "terminal" });
+    const [first, second, terminal] = state().cards;
+    expect(first.sessionId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(second.sessionId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(second.sessionId).not.toBe(first.sessionId);
+    expect(terminal.sessionId).toBeUndefined();
+  });
+
+  it("follows a card to its new session after a /clear", () => {
     openAgent({ cwd: "C:\\dev\\a" });
     const card = state().cards[0];
     setCardSession(card.id, "s9");
-    expect(state().cards[0]).toMatchObject({
-      sessionId: "s9",
-      initCommand: "claude --resume s9",
-    });
+    expect(state().cards[0].sessionId).toBe("s9");
   });
 
   it("closing a card takes it out of the layout, fullscreen and the activity map", () => {
@@ -91,16 +108,10 @@ describe("agents store", () => {
     setCardActivity(card.id, "your-turn");
 
     setCardSession(card.id, "s4");
-    expect(state().cards[0]).toMatchObject({
-      name: "Jak",
-      kind: undefined,
-      sessionId: "s4",
-      initCommand: "claude --resume s4",
-    });
+    expect(state().cards[0]).toMatchObject({ name: "Jak", kind: undefined, sessionId: "s4" });
 
     endCardSession(card.id);
     expect(state().cards[0]).toMatchObject({ name: "Jak", kind: "terminal" });
-    expect(state().cards[0].initCommand).toBeUndefined();
     expect(state().cards[0].sessionId).toBeUndefined();
     expect(state().activity).toEqual({});
   });
@@ -112,12 +123,12 @@ describe("agents store", () => {
     setCardActivity(card.id, "your-turn");
 
     closeCardSession(card.id);
-    expect(state().cards[0]).toMatchObject({ sessionId: "s5", initCommand: "claude --resume s5" });
+    expect(state().cards[0].sessionId).toBe("s5");
     expect(state().activity).toEqual({});
   });
 
   it("knows the session of a card opened to resume it, before any hook reports it", () => {
-    openAgent({ initCommand: "claude --resume s3", sessionId: "s3" });
+    openAgent({ sessionId: "s3" });
     expect(focusAgent({ sessionId: "s3" })).toBe(true);
   });
 

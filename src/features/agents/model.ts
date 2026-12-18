@@ -9,9 +9,10 @@ export interface Card {
   id: string;
   name: string;
   cwd?: string;
-  /** Typed into the shell on launch; set to resume the card's session after a restart. */
-  initCommand?: string;
-  /** The Claude session it last ran, from the hooks. */
+  /**
+   * The Claude session it runs, which it resumes after a restart. noir picks it when
+   * an agent card opens, then follows its claude through a `/clear` (#31).
+   */
   sessionId?: string;
   /** A plain shell that starts without `claude`. */
   kind?: "terminal";
@@ -36,16 +37,6 @@ export const AGENT_NAMES = [
 export function nextAgentName(cards: Card[], names: string[] = AGENT_NAMES): string {
   const used = new Set(cards.map((c) => c.name));
   return names.find((n) => !used.has(n)) ?? names[cards.length % names.length];
-}
-
-/** The command that resumes a Claude session in a card. */
-export function resumeCommand(sessionId: string): string {
-  return `claude --resume ${sessionId}`;
-}
-
-/** What a card types when it starts: its own command, else `claude` (agents) or nothing (terminals). */
-export function launchCommand(card: Card): string | undefined {
-  return card.initCommand ?? (card.kind === "terminal" ? undefined : "claude");
 }
 
 /** A card's state: blocked on you or your turn (when card highlighting is on), else active. */

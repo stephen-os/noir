@@ -78,13 +78,15 @@ also generates the TS bindings.
 - `error.rs` (`AppError`), `events.rs` (every broadcast event and its payload), `infra/` (paths, the only
   `settings.json` writer, the database, processes), `domain/` (plain logic with tests), `commands/` (thin adapters).
 - `commands/terminal.rs`: PTYs via `portable-pty`. Output goes to each card over its own Channel; input comes back
-  through `terminal_write`. Each card's PTY gets a `NOIR_AGENT_ID` env var.
+  through `terminal_write`. Each card's PTY gets a `NOIR_AGENT_ID` env var. An agent card starts claude in the
+  session noir picked for it: `claude --resume <id>` if that conversation exists, else `claude --session-id <id>`.
 - `domain/hooks/`: the hooks editor, and the opt-in install of noir's status hooks into `~/.claude/settings.json`
   (only noir's own entries are touched). The hooks append to `~/.noir/hook-events.jsonl`.
 - `commands/status.rs`: tails the hook events plus `~/.claude/projects`, maps events back to cards via
   `noir_agent_id`, and keeps each card's activity (working, needs you, your turn; `domain/activity`) for the card
-  highlights, the dashboard, notifications, and the tray badge. It also emits
-  `agent:session` so cards can relaunch with `claude --resume <id>`.
+  highlights, the dashboard, notifications, and the tray badge. It emits `agent:session` when a card's claude
+  moves to another session (a `/clear`), from the hooks or, without them, from `~/.claude/sessions/<pid>.json`
+  (`domain/claude_sessions`, `app/status_watch`), so cards resume without the hooks (#31).
 - `commands/screenshot.rs`: Windows snip → PNG in `~/.noir/snips/`, path inserted into the focused terminal.
 - Inherited from opcode, reworked: saved agents (`domain/saved_agents`, SQLite `agents.db`; a run's output streams
   over a Channel), MCP (`domain/mcp`: reads Claude Code's config, changes it through `claude mcp`), usage

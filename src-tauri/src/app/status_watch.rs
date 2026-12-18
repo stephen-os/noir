@@ -1,9 +1,9 @@
-//! The two background loops behind agent status: a periodic scan of the
-//! transcripts, and a tail of noir's hook events. Each emits what changed
-//! (`status:update`, `agent:activity`, `agent:session`, `agent:session-ended`,
-//! `agent:session-closed`),
+//! The background loops behind agent status: a periodic scan of the transcripts,
+//! a tail of noir's hook events, and a watch on each card's claude. Each emits
+//! what changed (`status:update`, `agent:activity`, `agent:session`,
+//! `agent:session-ended`, `agent:session-closed`),
 //! notifies per the prefs, and keeps the tray badge current. The rules live in
-//! `domain::status`.
+//! `domain::status` and `domain::claude_sessions`.
 
 use std::time::Duration;
 
@@ -12,6 +12,7 @@ use tauri_specta::Event;
 
 use super::tray::refresh_tray;
 use crate::domain::activity::Activity;
+use crate::domain::claude_sessions::{read_running, SessionTracker};
 use crate::domain::prefs::SharedPrefs;
 use crate::domain::status::{now_ms, SessionStatus, StatusState};
 use crate::domain::transcripts::read_new_lines;
@@ -22,6 +23,7 @@ use crate::infra::paths;
 
 const SCAN_INTERVAL: Duration = Duration::from_secs(4);
 const HOOK_POLL_INTERVAL: Duration = Duration::from_millis(600);
+const SESSION_POLL_INTERVAL: Duration = Duration::from_secs(1);
 
 /// Every session's status, scanned on the blocking pool.
 pub async fn snapshot(state: &StatusState) -> Vec<SessionStatus> {
@@ -52,6 +54,30 @@ pub fn spawn_status_watcher(app: AppHandle) {
                 let _ = StatusUpdate(snap).emit(&app);
             }
             tokio::time::sleep(SCAN_INTERVAL).await;
+        }
+    });
+}
+
+/// Follows each card's claude through ~/.claude/sessions and emits `agent:session`
+/// when it moves to another session (a `/clear`), with or without the hooks (#31).
+pub fn spawn_session_watcher(app: AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        let Ok(dir) = paths::claude_sessions_dir() else {
+            return;
+        };
+        let mut tracker = SessionTracker::new(now_ms());
+        loop {
+            tokio::time::sleep(SESSION_POLL_INTERVAL).await;
+            let Some(state) = app.try_state::<StatusState>() else {
+                continue;
+            };
+            for (card, session) in tracker.update(&state.card_sessions(), &read_running(&dir)) {
+                let _ = AgentSession {
+                    agent_id: card,
+                    session_id: session,
+                }
+                .emit(&app);
+            }
         }
     });
 }

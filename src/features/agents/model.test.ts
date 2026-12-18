@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AGENT_NAMES, cardStatus, launchCommand, nextAgentName, type Card } from "./model";
+import { AGENT_NAMES, cardStatus, nextAgentName, type Card } from "./model";
 
 const card = (name: string, extra: Partial<Card> = {}): Card => ({
   key: name,
@@ -21,16 +21,6 @@ describe("nextAgentName", () => {
   it("repeats once every name is taken", () => {
     const all = AGENT_NAMES.map((n) => card(n));
     expect(AGENT_NAMES).toContain(nextAgentName(all));
-  });
-});
-
-describe("launchCommand", () => {
-  it("runs claude for an agent, nothing for a terminal, and a saved command for either", () => {
-    expect(launchCommand(card("A"))).toBe("claude");
-    expect(launchCommand(card("T", { kind: "terminal" }))).toBeUndefined();
-    expect(launchCommand(card("A", { initCommand: "claude --resume s1" }))).toBe(
-      "claude --resume s1",
-    );
   });
 });
 

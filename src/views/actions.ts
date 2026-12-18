@@ -1,5 +1,5 @@
 // Wiring shared by several views: each action spans features and navigation.
-import { focusAgent, openAgent, resumeCommand } from "@/features/agents";
+import { focusAgent, openAgent } from "@/features/agents";
 import { selectWorkspace } from "@/features/workspaces";
 import type { Session } from "@/platform/ipc";
 import { go } from "@/shared/navigation";
@@ -24,9 +24,5 @@ export function openCardIn(path: string) {
 export function resumeInCard(session: Session, workspacePath = session.project_path) {
   showWorkspace(workspacePath);
   if (focusAgent({ sessionId: session.id })) return;
-  openAgent({
-    cwd: session.project_path || workspacePath,
-    initCommand: resumeCommand(session.id),
-    sessionId: session.id,
-  });
+  openAgent({ cwd: session.project_path || workspacePath, sessionId: session.id });
 }

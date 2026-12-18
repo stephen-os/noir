@@ -15,7 +15,7 @@ use crate::domain::status::StatusState;
 use crate::infra::db;
 use crate::infra::db::Database;
 use crate::process::ProcessRegistryState;
-use status_watch::{spawn_hook_watcher, spawn_status_watcher};
+use status_watch::{spawn_hook_watcher, spawn_session_watcher, spawn_status_watcher};
 
 pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     // Open the database once. If it can't be opened, noir still starts: the
@@ -61,6 +61,7 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(StatusState::default());
     spawn_status_watcher(app.handle().clone());
     spawn_hook_watcher(app.handle().clone());
+    spawn_session_watcher(app.handle().clone());
 
     tray::build(app)?;
     window::configure_main_window(app);

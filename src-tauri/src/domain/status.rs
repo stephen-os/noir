@@ -82,6 +82,16 @@ pub struct StatusState {
     card_activity: Arc<Mutex<HashMap<String, (Activity, String)>>>,
     /// card id -> display name (for notifications).
     card_names: Arc<Mutex<HashMap<String, String>>>,
+    /// The open cards' sessions, as (card id, session id), to follow their claudes.
+    card_sessions: Arc<Mutex<Vec<(String, String)>>>,
+}
+
+/// A card the frontend has open.
+pub struct OpenCard {
+    pub id: String,
+    pub name: String,
+    /// The Claude session it's in; a terminal has none.
+    pub session_id: Option<String>,
 }
 
 /// A lock that a panic elsewhere doesn't make unusable: the maps stay valid.
@@ -193,11 +203,20 @@ impl StatusState {
         batch
     }
 
-    /// The cards the frontend has open, as (id, name). Their names are used in
-    /// notifications; cards that are gone leave the activity map.
-    pub fn register_cards(&self, cards: Vec<(String, String)>) {
-        lock(&self.card_activity).retain(|id, _| cards.iter().any(|(c, _)| c == id));
-        *lock(&self.card_names) = cards.into_iter().collect();
+    /// The cards the frontend has open. Their names are used in notifications, their
+    /// sessions to follow their claudes; cards that are gone leave the activity map.
+    pub fn register_cards(&self, cards: Vec<OpenCard>) {
+        lock(&self.card_activity).retain(|id, _| cards.iter().any(|c| &c.id == id));
+        *lock(&self.card_sessions) = cards
+            .iter()
+            .filter_map(|c| Some((c.id.clone(), c.session_id.clone()?)))
+            .collect();
+        *lock(&self.card_names) = cards.into_iter().map(|c| (c.id, c.name)).collect();
+    }
+
+    /// The open cards' sessions, as (card id, session id).
+    pub fn card_sessions(&self) -> Vec<(String, String)> {
+        lock(&self.card_sessions).clone()
     }
 
     /// A card's name for a notification.
@@ -422,10 +441,25 @@ mod tests {
         assert_eq!(state.needs_you_count(), 1);
         assert_eq!(state.first_needing_you().as_deref(), Some("c1"));
 
-        state.register_cards(vec![("c2".into(), "Daxter".into())]);
+        state.register_cards(vec![
+            OpenCard {
+                id: "c2".into(),
+                name: "Daxter".into(),
+                session_id: Some("s2".into()),
+            },
+            OpenCard {
+                id: "t1".into(),
+                name: "Terminal".into(),
+                session_id: None,
+            },
+        ]);
         assert_eq!(state.needs_you_count(), 0, "c1 was closed");
         assert_eq!(state.card_name("c2"), "Daxter");
         assert_eq!(state.card_name("c1"), "An agent");
+        assert_eq!(
+            state.card_sessions(),
+            [("c2".to_string(), "s2".to_string())]
+        );
     }
 
     fn end(session: &str, card: &str, reason: &str) -> String {

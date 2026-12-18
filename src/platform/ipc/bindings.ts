@@ -129,8 +129,9 @@ export const commands = {
 	/** Every Claude session's status, newest first. */
 	statusList: (options?: InvokeOptions) => __TAURI_INVOKE<SessionStatus[]>("status_list", undefined, options),
 	/**
-	 * Frontend registers the current agent cards so notifications can use their names.
-	 * Cards that are gone leave the activity map, so the tray stops counting them.
+	 * Frontend registers the current agent cards so notifications can use their names,
+	 * and noir can follow each card's claude through a `/clear`. Cards that are gone
+	 * leave the activity map, so the tray stops counting them.
 	 */
 	cardsRegister: (agents: AgentInfo[], options?: InvokeOptions) => __TAURI_INVOKE<null>("cards_register", { agents }, options),
 	/** Installs noir's status hooks into ~/.claude/settings.json. */
@@ -261,6 +262,8 @@ export type AgentFields = {
 export type AgentInfo = {
 	id: string,
 	name: string,
+	/**  The Claude session the card is in; a terminal has none. */
+	session_id?: string | null,
 };
 
 /**  Represents an agent execution run */
@@ -612,8 +615,8 @@ export type TerminalSpec = {
 	cwd?: string | null,
 	command?: string | null,
 	args?: string[] | null,
-	/**  Typed into the shell once it starts. */
-	init_command?: string | null,
+	/**  An agent card's session: the shell starts claude in it once it's up (#31). */
+	claude_session?: string | null,
 	/**  Set as `NOIR_AGENT_ID`, so the status hooks can tell which card an event is from. */
 	noir_agent_id?: string | null,
 	cols?: number | null,

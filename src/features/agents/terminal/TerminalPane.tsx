@@ -16,8 +16,8 @@ interface TerminalPaneProps {
   /** Program to run; defaults to the platform shell when omitted. */
   command?: string;
   args?: string[];
-  /** A command typed into the shell after launch (e.g. "claude"); on exit you return to the shell. */
-  initCommand?: string;
+  /** Starts claude in this session once the shell is up; on exit you return to the shell. */
+  claudeSession?: string;
   /** noir agent card id, tagged onto the PTY so Claude Code hooks map back to this card. */
   noirAgentId?: string;
   /** Whether this pane is the active/visible one. Hidden panes stay alive. */
@@ -56,7 +56,7 @@ export function TerminalPane({
   cwd,
   command,
   args,
-  initCommand,
+  claudeSession,
   noirAgentId,
   visible,
   onExit,
@@ -122,7 +122,7 @@ export function TerminalPane({
           cwd: cwd ?? null,
           command: command ?? null,
           args: args ?? null,
-          init_command: initCommand ?? null,
+          claude_session: claudeSession ?? null,
           noir_agent_id: noirAgentId ?? null,
           cols: term.cols,
           rows: term.rows,

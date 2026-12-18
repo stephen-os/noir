@@ -3,14 +3,13 @@ import { z } from "zod";
 import type { Activity } from "@/platform/ipc";
 import { storedValue } from "@/platform/storage";
 import { reconcileTree, type Tree } from "./layout";
-import { AGENT_NAMES, nextAgentName, resumeCommand, type Card } from "./model";
+import { AGENT_NAMES, nextAgentName, type Card } from "./model";
 
 const cardSchema = z.object({
   key: z.string(),
   id: z.string(),
   name: z.string(),
   cwd: z.string().optional(),
-  initCommand: z.string().optional(),
   sessionId: z.string().optional(),
   kind: z.literal("terminal").optional(),
 });
@@ -53,8 +52,20 @@ interface AgentsState {
 
 const keys = (cards: Card[]) => cards.map((c) => c.key);
 
+/**
+ * Agent cards saved before noir picked their session (#31) get one now. It's saved
+ * at once, so the card starts under the same session next time too.
+ */
+function withSessions(cards: Card[]): Card[] {
+  const given = cards.map((c) =>
+    c.kind === "terminal" || c.sessionId ? c : { ...c, sessionId: crypto.randomUUID() },
+  );
+  if (given.some((c, i) => c !== cards[i])) savedCards.save(given);
+  return given;
+}
+
 export const useAgents = create<AgentsState>(() => {
-  const cards = savedCards.load();
+  const cards = withSessions(savedCards.load());
   return {
     cards,
     layout: reconcileTree(savedLayout.load(), keys(cards)),
@@ -87,13 +98,8 @@ function setCards(update: (cards: Card[]) => Card[]) {
   if (tiled !== layout) setLayout(tiled, true);
 }
 
-/** Opens a new card in `cwd`: an agent running `initCommand` (default `claude`), or a terminal. */
-export function openAgent(options: {
-  cwd?: string;
-  initCommand?: string;
-  kind?: "terminal";
-  sessionId?: string;
-}) {
+/** Opens a new card in `cwd`: an agent in `sessionId` (by default a new session), or a terminal. */
+export function openAgent(options: { cwd?: string; kind?: "terminal"; sessionId?: string }) {
   setCards((cards) => [
     ...cards,
     {
@@ -102,9 +108,9 @@ export function openAgent(options: {
       name:
         options.kind === "terminal" ? "Terminal" : nextAgentName(cards, useAgents.getState().names),
       cwd: options.cwd,
-      initCommand: options.initCommand,
       kind: options.kind,
-      sessionId: options.sessionId,
+      sessionId:
+        options.kind === "terminal" ? undefined : (options.sessionId ?? crypto.randomUUID()),
     },
   ]);
 }
@@ -125,8 +131,8 @@ export function renameCard(key: string, name: string) {
 }
 
 /**
- * Records the session a card runs (as its hooks report it), so it resumes it after
- * a restart. A terminal running claude becomes an agent card.
+ * Records the session a card runs (after a `/clear`, or as the hooks report it), so
+ * it resumes it after a restart. A terminal running claude becomes an agent card.
  */
 export function setCardSession(cardId: string, sessionId: string) {
   const card = useAgents.getState().cards.find((c) => c.id === cardId);
@@ -137,7 +143,7 @@ export function setCardSession(cardId: string, sessionId: string) {
       if (c.id !== cardId) return c;
       const name =
         c.kind === "terminal" && c.name === "Terminal" ? nextAgentName(cards, names) : c.name;
-      return { ...c, name, kind: undefined, sessionId, initCommand: resumeCommand(sessionId) };
+      return { ...c, name, kind: undefined, sessionId };
     }),
   );
 }
@@ -147,9 +153,7 @@ export function endCardSession(cardId: string) {
   if (!useAgents.getState().cards.some((c) => c.id === cardId)) return;
   setCards((cards) =>
     cards.map((c) =>
-      c.id === cardId
-        ? { ...c, kind: "terminal" as const, sessionId: undefined, initCommand: undefined }
-        : c,
+      c.id === cardId ? { ...c, kind: "terminal" as const, sessionId: undefined } : c,
     ),
   );
   closeCardSession(cardId);

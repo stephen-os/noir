@@ -11,14 +11,15 @@ import {
 import type { Card } from "./model";
 
 /**
- * Keeps the cards in step with the backend: what each agent is doing, which
- * session it runs and when claude exits come in from the hooks; the cards' names
- * go out, for notifications. Returns the function that stops it.
+ * Keeps the cards in step with the backend: what each agent is doing and when
+ * claude exits come in from the hooks, the session it moves to from the hooks or
+ * its claude; the cards' names go out for notifications, and their sessions so
+ * noir can follow each card's claude. Returns the function that stops it.
  */
 export function startAgentSubscriptions(): () => void {
   const register = (cards: Card[]) =>
     ipc
-      .cardsRegister(cards.map((c) => ({ id: c.id, name: c.name })))
+      .cardsRegister(cards.map((c) => ({ id: c.id, name: c.name, session_id: c.sessionId })))
       .catch(logError("register cards"));
   register(useAgents.getState().cards);
   const stops = [

@@ -39,8 +39,7 @@ export function DashboardView() {
     >
       {hooksInstalled.data === false && (
         <p className="text-xs text-muted-foreground">
-          noir's status hooks aren't installed, so no session shows as needing you and cards
-          can't pick their conversation back up after a restart.{" "}
+          noir's status hooks aren't installed, so no session shows as needing you.{" "}
           <button onClick={() => go("hooks")} className="underline hover:text-foreground">
             Install them in Hooks
           </button>

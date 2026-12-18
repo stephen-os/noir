@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { baseName } from "@/shared/lib/paths";
-import { launchCommand, type Card } from "../model";
+import type { Card } from "../model";
 import { TerminalPane } from "../terminal/TerminalPane";
 
 /**
@@ -48,14 +48,14 @@ function TerminalHost({ card, cwd, slot }: { card: Card; cwd?: string; slot: HTM
   }, [slot, container]);
   useEffect(() => () => container.remove(), [container]);
 
-  const plainShell = card.kind === "terminal" && !card.initCommand;
+  const plainShell = card.kind === "terminal";
   return createPortal(
     <div className="h-full w-full flex flex-col">
       <div className="flex-1 min-h-0">
         <TerminalPane
           id={card.id}
           noirAgentId={card.id}
-          initCommand={launchCommand(card)}
+          claudeSession={plainShell ? undefined : card.sessionId}
           cwd={cwd}
           visible
         />
