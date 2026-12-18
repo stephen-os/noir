@@ -807,6 +807,20 @@ likely one is Chromium finding its database damaged after a kill mid-write and s
   - Then, with noir stopped, I deleted the WebView's Local Storage folder. noir came back with all three cards,
     their layout and the zoom.
 
+### 34. Bug: the floating status widget freezes noir
+Reported 2026-12-18: opening the floating status widget makes the application freeze. Not reproduced yet.
+- **Lead:** `app/window.rs::floating_toggle` is a synchronous `#[tauri::command]`, and the first call creates the
+  widget's window (`WebviewWindowBuilder::build`). Tauri documents that creating a window in a synchronous command
+  deadlocks on Windows: sync commands run on the main thread, which the new WebView2 window also needs. The usual
+  fix is an `async` command.
+- **Also check:**
+  - The tray's "Toggle status widget" calls the same `toggle_floating_window` from the tray's event handler. Does
+    it freeze too?
+  - Showing the widget again after hiding it: it skips the build, so does it still freeze?
+  - Since #33 the widget's page loads the saved values (`loadStoredValues`) before it starts, like the main
+    window. Rule that out.
+- **To do:** reproduce it in the VM, both from the titlebar button and from the tray, then fix and test both.
+
 ---
 
 ## Known rough edges (reference)
