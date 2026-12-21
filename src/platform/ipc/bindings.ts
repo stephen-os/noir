@@ -536,8 +536,6 @@ export type Project = {
 	path: string,
 	/**  List of session IDs (JSONL file names without extension) */
 	sessions: string[],
-	/**  Unix timestamp when the project directory was created */
-	created_at: number,
 	/**  Unix timestamp of the most recent session (if any) */
 	most_recent_session?: number | null,
 };

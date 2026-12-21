@@ -1,5 +1,5 @@
 import type { Project } from "@/platform/ipc";
-import { pathKey } from "@/shared/lib/paths";
+import { baseName, pathKey } from "@/shared/lib/paths";
 
 /** A folder you work in, with its ~/.claude history project when it has one. */
 export interface Workspace {
@@ -8,9 +8,9 @@ export interface Workspace {
 }
 
 /**
- * Picked folders and history projects as one list, one entry per folder:
- * picked folders without history first (newest first), then the projects. A
- * picked folder that also has history appears once, as its project.
+ * Picked folders and history projects as one list, one entry per folder (the
+ * panel sorts it). A picked folder that also has history appears once, as its
+ * project.
  */
 export function mergeWorkspaces(projects: Project[], pickedFolders: string[]): Workspace[] {
   const projectKeys = new Set(projects.map((p) => pathKey(p.path)));
@@ -43,8 +43,8 @@ export interface PanelFilter {
 
 /**
  * What the panel lists: no missing folders or hidden projects (unless
- * `showHidden`), only pinned ones if asked, matching the search; pinned first,
- * otherwise in order.
+ * `showHidden`), only pinned ones if asked, matching the search. Pinned first,
+ * then A–Z by folder name, so nothing moves while you use it (#37).
  */
 export function panelWorkspaces(all: Workspace[], filter: PanelFilter): Workspace[] {
   const q = filter.query.trim().toLowerCase();
@@ -54,5 +54,12 @@ export function panelWorkspaces(all: Workspace[], filter: PanelFilter): Workspac
     .filter((w) => filter.showHidden || !isHidden(filter.hiddenProjects, w))
     .filter((w) => !filter.pinnedOnly || pinned(w))
     .filter((w) => !q || w.path.toLowerCase().includes(q))
-    .sort((a, b) => Number(pinned(b)) - Number(pinned(a)));
+    .sort((a, b) => Number(pinned(b)) - Number(pinned(a)) || byName(a, b));
+}
+
+/** A–Z by the folder's name, as the panel shows it, ignoring case; the whole path breaks ties. */
+function byName(a: Workspace, b: Workspace): number {
+  const compare = (x: string, y: string) =>
+    x.localeCompare(y, undefined, { sensitivity: "base", numeric: true });
+  return compare(baseName(a.path), baseName(b.path)) || compare(a.path, b.path);
 }

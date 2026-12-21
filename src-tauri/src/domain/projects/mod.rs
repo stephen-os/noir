@@ -23,8 +23,6 @@ pub struct Project {
     pub path: String,
     /// List of session IDs (JSONL file names without extension)
     pub sessions: Vec<String>,
-    /// Unix timestamp when the project directory was created
-    pub created_at: u64,
     /// Unix timestamp of the most recent session (if any)
     pub most_recent_session: Option<u64>,
 }
@@ -114,12 +112,6 @@ pub fn list() -> Result<Vec<Project>, String> {
         .map_err(|e| format!("Failed to read projects directory: {}", e))?;
 
     for (dir_name, path) in project_dirs {
-        // Get directory creation time
-        let metadata =
-            fs::metadata(&path).map_err(|e| format!("Failed to read directory metadata: {}", e))?;
-
-        let created_at = epoch_secs(metadata.created().or_else(|_| metadata.modified()));
-
         // Resolve the real project path (session cwd, then filesystem match)
         let project_path = resolve_project_path(&path, &dir_name);
 
@@ -144,21 +136,9 @@ pub fn list() -> Result<Vec<Project>, String> {
             id: dir_name,
             path: project_path,
             sessions,
-            created_at,
             most_recent_session,
         });
     }
-
-    // Sort projects by most recent session activity, then by creation time
-    projects.sort_by(|a, b| {
-        // First compare by most recent session
-        match (a.most_recent_session, b.most_recent_session) {
-            (Some(a_time), Some(b_time)) => b_time.cmp(&a_time),
-            (Some(_), None) => std::cmp::Ordering::Less,
-            (None, Some(_)) => std::cmp::Ordering::Greater,
-            (None, None) => b.created_at.cmp(&a.created_at),
-        }
-    });
 
     log::info!("Found {} projects", projects.len());
     Ok(projects)
