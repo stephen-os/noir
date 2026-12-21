@@ -19,6 +19,8 @@ import { Button } from "@/shared/ui/button";
 import { sessionTitle } from "@/shared/lib/session";
 import { toTranscript } from "../model";
 import { useSessionHistory } from "../sessions.queries";
+import type { TrimActions } from "../context";
+import { setThreadMode, useSessions } from "../sessions.store";
 import { ThreadContext } from "./ThreadContext";
 
 /**
@@ -26,7 +28,7 @@ import { ThreadContext } from "./ThreadContext";
  * with buttons to resume it in an agent card, delete it or close it; click the
  * name to rename it, and Ctrl+F to search it. Only the rows on screen are
  * rendered, so long sessions stay fast. Context switches to what it sends the
- * model each turn.
+ * model each turn, where it can be trimmed; that stays on as you switch sessions.
  */
 export function ThreadTranscript({
   session,
@@ -35,6 +37,7 @@ export function ThreadTranscript({
   onRename,
   onDelete,
   error,
+  trimActions,
 }: {
   session: Session;
   onResume: () => void;
@@ -44,9 +47,11 @@ export function ThreadTranscript({
   onDelete: () => void;
   /** A rename or delete that failed. */
   error?: Error | null;
+  /** What a saved trimmed copy can do next. */
+  trimActions: TrimActions;
 }) {
   const [renaming, setRenaming] = useState(false);
-  const [showContext, setShowContext] = useState(false);
+  const showContext = useSessions((s) => s.mode === "context");
   const [confirm, confirmDialog] = useConfirm();
   const history = useSessionHistory(session);
   const messages = useMemo(() => toTranscript(history.data ?? []), [history.data]);
@@ -94,7 +99,7 @@ export function ThreadTranscript({
           <Button
             size="sm"
             variant={showContext ? "secondary" : "ghost"}
-            onClick={() => setShowContext(!showContext)}
+            onClick={() => setThreadMode(showContext ? "transcript" : "context")}
             title="What this conversation sends the model each turn"
             aria-pressed={showContext}
           >
@@ -133,7 +138,7 @@ export function ThreadTranscript({
     >
       <InlineError error={error} />
       {showContext ? (
-        <ThreadContext session={session} />
+        <ThreadContext session={session} actions={trimActions} />
       ) : (
         <QueryState
           query={history}

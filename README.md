@@ -28,9 +28,14 @@ telemetry removed — nothing leaves your machine except Claude Code's own traff
   or finishes, plus a tray indicator.
 - **Workspaces rail** — pin the projects you're working on and filter to just those.
   Double-click a workspace to open a terminal there; double-click a past conversation to
-  resume it in a fresh card.
+  resume it in a fresh card. Drag its edge to resize it, or all the way left to tuck it away.
 - **Threads** — browse the session history in `~/.claude/projects`, read the full
   transcript, and reopen any session with *Resume in a card* (`claude --resume`).
+- **Context and trimming** — *Context* shows what a conversation sends the model each turn:
+  every turn and tool result with its size. Leave out turns, start from a later one, or empty
+  big tool results (old screenshots, long outputs), see what it saves against the cache it
+  rewrites, and save a trimmed copy beside the original. A card switches to the copy in one
+  click (✂ in its title bar opens its context).
 - **Resume on restart** — cards remember their session and reopen where they left off. A card's
   earlier conversations (before a `/clear`, say) are under the clock in its title bar.
 - **`~/.claude` editor** — a file tree plus a code editor for your `CLAUDE.md`, skills,

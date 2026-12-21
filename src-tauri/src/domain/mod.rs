@@ -16,5 +16,6 @@ pub mod slash_commands;
 pub mod status;
 pub mod storage;
 pub mod transcripts;
+pub mod trim;
 pub mod ui_state;
 pub mod usage;

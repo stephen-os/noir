@@ -22,6 +22,8 @@ use base64::Engine;
 use serde::Serialize;
 use serde_json::Value;
 
+use crate::domain::usage::{self, PromptPrices};
+
 /// A conversation's context, turn by turn.
 #[derive(Debug, Serialize, specta::Type)]
 pub struct SessionContext {
@@ -39,6 +41,8 @@ pub struct SessionContext {
     pub model: Option<String>,
     /// That model's context window, when noir knows it.
     pub window: Option<u64>,
+    /// What that model charges for a prompt this size, when noir knows it.
+    pub prices: Option<PromptPrices>,
     /// When the last reply came: its cache expires an hour later.
     pub last_reply_at: Option<String>,
 }
@@ -54,6 +58,13 @@ pub struct ContextTurn {
     pub at: Option<String>,
     /// Its estimated size, tool results included.
     pub tokens: u64,
+    /// How much of that is its replies' thinking. A trim drops the thinking
+    /// from the first turn it changes on (see `domain/trim`).
+    pub thinking: u64,
+    /// How much of it is context Claude Code keeps attached to the
+    /// conversation (CLAUDE.md, the skills and tools on offer). A trimmed copy
+    /// keeps that even when the turn goes.
+    pub standing: u64,
     pub results: Vec<ContextResult>,
 }
 
@@ -72,6 +83,22 @@ pub struct ContextResult {
 
 /// The records that make up the conversation chain.
 const CHAIN_TYPES: [&str; 4] = ["user", "assistant", "attachment", "system"];
+/// The attachments that set up the conversation rather than belong to a turn:
+/// Claude Code attaches them again when they're missing.
+const STANDING: [&str; 12] = [
+    "agent_listing_delta",
+    "auto_mode",
+    "credential_org",
+    "date",
+    "deferred_tools_delta",
+    "environment",
+    "instructions",
+    "mcp_instructions_delta",
+    "model",
+    "prompt_snapshot",
+    "session_context",
+    "skill_listing",
+];
 /// An image's tokens when its size can't be read: the most one costs on
 /// current models (Opus 4.7 and later, Sonnet 5 and later, Fable).
 const MAX_IMAGE_TOKENS: u64 = 4784;
@@ -81,12 +108,16 @@ const LABEL_CHARS: usize = 120;
 /// The context of the transcript at `path`. Errs when the chain can't be
 /// followed, rather than show a context that isn't what's sent.
 pub fn read(path: &Path) -> Result<SessionContext, String> {
+    from_records(&read_records(path)?)
+}
+
+/// A transcript's records, one per line. Lines that aren't JSON are skipped.
+pub(crate) fn read_records(path: &Path) -> Result<Vec<Value>, String> {
     let bytes = fs::read(path).map_err(|e| format!("Couldn't read {}: {e}", path.display()))?;
-    let records: Vec<Value> = String::from_utf8_lossy(&bytes)
+    Ok(String::from_utf8_lossy(&bytes)
         .split('\n')
         .filter_map(|line| serde_json::from_str(line).ok())
-        .collect();
-    from_records(&records)
+        .collect())
 }
 
 fn from_records(records: &[Value]) -> Result<SessionContext, String> {
@@ -131,43 +162,82 @@ fn from_records(records: &[Value]) -> Result<SessionContext, String> {
     };
     let scaled = |est: u64| (est as f64 * scale).round() as u64;
 
-    let mut turns: Vec<ContextTurn> = Vec::new();
-    for (record, size) in chain.iter().zip(&sizes) {
-        if turns.is_empty() || is_prompt(record) {
-            turns.push(ContextTurn {
-                id: record["uuid"].as_str().unwrap_or_default().to_string(),
-                prompt: is_prompt(record).then(|| prompt_text(record)),
-                at: record["timestamp"].as_str().map(str::to_string),
+    let mut thought = HashSet::new();
+    let turns: Vec<ContextTurn> = turn_ranges(&chain)
+        .into_iter()
+        .map(|range| {
+            let first = chain[range.start];
+            let mut turn = ContextTurn {
+                id: first["uuid"].as_str().unwrap_or_default().to_string(),
+                prompt: is_prompt(first).then(|| prompt_text(first)),
+                at: first["timestamp"].as_str().map(str::to_string),
                 tokens: 0,
+                thinking: 0,
+                standing: 0,
                 results: Vec::new(),
-            });
-        }
-        let turn = turns.last_mut().expect("a turn was just pushed");
-        turn.tokens += size.exact + scaled(size.estimated);
-        for block in blocks(record).filter(|b| b["type"] == "tool_result") {
-            let id = block["tool_use_id"].as_str().unwrap_or_default();
-            let (tool, label) = tools.get(id).cloned().unwrap_or_default();
-            let (chars, images) = content_size(&block["content"]);
-            turn.results.push(ContextResult {
-                id: id.to_string(),
-                tool,
-                label,
-                tokens: scaled(tokens(chars)) + images,
-                image: images > 0,
-            });
-        }
-    }
+            };
+            for (record, size) in chain[range.clone()].iter().zip(&sizes[range]) {
+                let sized = size.exact + scaled(size.estimated);
+                turn.tokens += sized;
+                if is_standing(record) {
+                    turn.standing += sized;
+                }
+                turn.thinking += thinking_tokens(record, &mut thought);
+                for block in blocks(record).filter(|b| b["type"] == "tool_result") {
+                    let id = block["tool_use_id"].as_str().unwrap_or_default();
+                    let (tool, label) = tools.get(id).cloned().unwrap_or_default();
+                    let (chars, images) = content_size(&block["content"]);
+                    turn.results.push(ContextResult {
+                        id: id.to_string(),
+                        tool,
+                        label,
+                        tokens: scaled(tokens(chars)) + images,
+                        image: images > 0,
+                    });
+                }
+            }
+            turn
+        })
+        .collect();
 
     let model = last_reply.and_then(|r| r["message"]["model"].as_str());
+    let measured = requests.last().map(|&(_, measured)| measured);
     Ok(SessionContext {
         compacted: chain.first().is_some_and(|r| is_compact_summary(r)),
         turns,
         fixed,
-        measured: requests.last().map(|&(_, measured)| measured),
+        measured,
         window: model.and_then(context_window),
+        prices: model.and_then(|m| usage::prompt_prices(m, measured.unwrap_or(0))),
         model: model.map(str::to_string),
         last_reply_at: last_reply.and_then(|r| r["timestamp"].as_str().map(str::to_string)),
     })
+}
+
+/// Where each turn is in the chain: from a prompt up to the next one. What
+/// comes before the first prompt (a compaction's summary) is a turn too.
+pub(crate) fn turn_ranges(chain: &[&Value]) -> Vec<Range<usize>> {
+    let mut starts: Vec<usize> = (0..chain.len())
+        .filter(|&i| i == 0 || is_prompt(chain[i]))
+        .collect();
+    starts.push(chain.len());
+    starts.windows(2).map(|w| w[0]..w[1]).collect()
+}
+
+/// Whether a record is context Claude Code keeps attached (`STANDING`).
+pub(crate) fn is_standing(record: &Value) -> bool {
+    record["type"] == "attachment"
+        && STANDING.contains(&record["attachment"]["type"].as_str().unwrap_or_default())
+}
+
+/// A reply's thinking tokens, counted on the first of its records.
+fn thinking_tokens(record: &Value, counted: &mut HashSet<String>) -> u64 {
+    let message = &record["message"];
+    let thinking = message["usage"]["output_tokens_details"]["thinking_tokens"].as_u64();
+    match (record["type"].as_str(), thinking, message["id"].as_str()) {
+        (Some("assistant"), Some(thinking), Some(id)) if counted.insert(id.to_string()) => thinking,
+        _ => 0,
+    }
 }
 
 /// A model's context window: 1M on current models, 200K on older ones. None
@@ -198,7 +268,7 @@ fn context_window(model: &str) -> Option<u64> {
 /// message back to its root, with a compaction's preserved messages put back
 /// after its summary, and where they are. The compact boundary itself is left
 /// out: it's a marker, not a message.
-fn live_chain(records: &[Value]) -> Result<(Vec<&Value>, Range<usize>), String> {
+pub(crate) fn live_chain(records: &[Value]) -> Result<(Vec<&Value>, Range<usize>), String> {
     let by_id: HashMap<&str, &Value> = records
         .iter()
         .filter(|r| CHAIN_TYPES.contains(&r["type"].as_str().unwrap_or_default()))
@@ -265,15 +335,15 @@ fn back_to_root<'a>(
     Ok(chain)
 }
 
-/// What a reply's request sent, as the API counted it.
+/// What a reply's request sent, as the API counted it. None when that's zero:
+/// a trimmed copy's replies keep only their output (see `domain/trim`).
 fn measured_input(record: &Value) -> Option<u64> {
     let usage = record["message"].get("usage")?;
     let count = |key: &str| usage[key].as_u64().unwrap_or(0);
-    Some(
-        count("input_tokens")
-            + count("cache_read_input_tokens")
-            + count("cache_creation_input_tokens"),
-    )
+    let measured = count("input_tokens")
+        + count("cache_read_input_tokens")
+        + count("cache_creation_input_tokens");
+    (measured > 0).then_some(measured)
 }
 
 /// Every tool call in the chain, by id: its tool and what it ran on.
@@ -310,7 +380,7 @@ fn call_label(input: &Value) -> String {
     shorten(label, LABEL_CHARS)
 }
 
-fn blocks(record: &Value) -> impl Iterator<Item = &Value> {
+pub(crate) fn blocks(record: &Value) -> impl Iterator<Item = &Value> {
     record["message"]["content"]
         .as_array()
         .into_iter()
@@ -323,7 +393,7 @@ fn is_compact_summary(record: &Value) -> bool {
 
 /// A prompt starts a turn: a user message that isn't a tool result, a summary,
 /// one Claude Code wrote itself, or the output of a command typed before it.
-fn is_prompt(record: &Value) -> bool {
+pub(crate) fn is_prompt(record: &Value) -> bool {
     const OUTPUTS: [&str; 4] = [
         "<local-command-stdout>",
         "<local-command-stderr>",
@@ -582,7 +652,8 @@ mod tests {
         let part = |uuid: &str, parent: &str, block: Value| {
             json!({"type": "assistant", "uuid": uuid, "parentUuid": parent, "message": {
                 "id": "m1", "role": "assistant", "content": [block],
-                "usage": {"input_tokens": 1000, "output_tokens": 500}
+                "usage": {"input_tokens": 1000, "output_tokens": 500,
+                          "output_tokens_details": {"thinking_tokens": 300}}
             }})
         };
         let records = vec![
@@ -604,6 +675,9 @@ mod tests {
         assert_eq!(context.fixed, 1000 - tokens("hello".len()));
         assert_eq!(context.turns[0].tokens, tokens("hello".len()) + 500);
         assert_eq!(context.turns[1].tokens, 100 + tokens("ok".len()));
+        // 300 of the reply's 500 are thinking, counted once though two records carry it.
+        assert_eq!(context.turns[0].thinking, 300);
+        assert_eq!(context.turns[1].thinking, 0);
     }
 
     #[test]

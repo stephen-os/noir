@@ -8,6 +8,8 @@ export interface Grid {
   setTileNode: (key: string, el: HTMLElement | null) => void;
   snip: (card: Card) => void;
   snippingKey: string | null;
+  /** Opens a card's conversation in Threads, to trim it (#32). */
+  trim: (card: Card) => void;
   /** Whether cards show needs-you and your-turn (the "Highlight the card" preference). */
   highlight: boolean;
   /** How cards draw their text (Preferences › Terminal), unless one is zoomed. */

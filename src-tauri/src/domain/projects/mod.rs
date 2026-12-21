@@ -384,6 +384,25 @@ pub fn session_context(
     crate::domain::context::read(&session_file(&project_id, &session_id)?)
 }
 
+/// Saves a trimmed copy of a session beside it as a new session `new_id`, named
+/// `title` (#32). The original is left as it was.
+pub fn trim_session(
+    project_id: String,
+    session_id: String,
+    trim: crate::domain::trim::Trim,
+    new_id: String,
+    title: String,
+) -> Result<Session, String> {
+    if !crate::domain::claude_sessions::is_session_id(&new_id) {
+        return Err(format!("Not a session id: {new_id}"));
+    }
+    let source = session_file(&project_id, &session_id)?;
+    crate::domain::trim::write_copy(&source, &trim, &new_id, &title)?;
+    sessions_by_id(&[new_id])?
+        .pop()
+        .ok_or_else(|| "The trimmed copy was saved but couldn't be read back".to_string())
+}
+
 pub fn rename_session(project_id: String, session_id: String, title: String) -> Result<(), String> {
     let session_file = session_file(&project_id, &session_id)?;
     if !session_file.is_file() {

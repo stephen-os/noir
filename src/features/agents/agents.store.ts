@@ -222,6 +222,11 @@ export function toggleFullscreen(key: string) {
 }
 
 /** Brings forward (fullscreens) the card with this PTY id or Claude session id; false when none has it. */
+/** The card running `sessionId`, if any. */
+export function useCardWithSession(sessionId: string | undefined): Card | null {
+  return useAgents((s) => (sessionId && s.cards.find((c) => c.sessionId === sessionId)) || null);
+}
+
 export function focusAgent(target: { agentId?: string; sessionId?: string }): boolean {
   const card = useAgents
     .getState()

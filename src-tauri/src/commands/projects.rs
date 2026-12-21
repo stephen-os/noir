@@ -4,6 +4,7 @@
 use super::blocking;
 use crate::domain::context::SessionContext;
 use crate::domain::projects::{self, Project, Session};
+use crate::domain::trim::Trim;
 use crate::error::AppError;
 use crate::infra::paths;
 
@@ -83,6 +84,22 @@ pub async fn sessions_context(
 ) -> Result<SessionContext, AppError> {
     blocking("read session context", move || {
         projects::session_context(project_id, session_id)
+    })
+    .await
+}
+
+/// Saves a trimmed copy of a session beside it as the new session
+/// `new_session_id`, named `title`. The original is left as it was.
+#[tauri::command]
+pub async fn sessions_trim(
+    project_id: String,
+    session_id: String,
+    trim: Trim,
+    new_session_id: String,
+    title: String,
+) -> Result<Session, AppError> {
+    blocking("trim session", move || {
+        projects::trim_session(project_id, session_id, trim, new_session_id, title)
     })
     .await
 }

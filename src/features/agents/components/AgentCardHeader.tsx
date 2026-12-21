@@ -1,5 +1,5 @@
 import { useEffect, useState, type SyntheticEvent } from "react";
-import { Camera, History, Maximize2, Minimize2, X } from "lucide-react";
+import { Camera, History, Maximize2, Minimize2, Scissors, X } from "lucide-react";
 import type { AgentStatus } from "@/shared/components/StatusDot";
 import { InlineRename } from "@/shared/components/InlineRename";
 import { StatusDot } from "@/shared/components/StatusDot";
@@ -152,11 +152,24 @@ function HistoryMenu({ card }: { card: Card }) {
 }
 
 function CardControls({ card, closable }: { card: Card; closable: boolean }) {
-  const { snip, snippingKey } = useGrid();
+  const { snip, snippingKey, trim } = useGrid();
   const maxed = useAgents((s) => s.fullscreenKey === card.key);
   return (
     <div className="flex items-center gap-1.5 px-2 shrink-0">
       {!!card.earlierSessions?.length && <HistoryMenu card={card} />}
+      {card.sessionId && card.kind !== "terminal" && (
+        <button
+          onPointerDown={stop}
+          onClick={(e) => {
+            stop(e);
+            trim(card);
+          }}
+          className="hover:text-foreground"
+          title="Trim this conversation: see what it sends each turn, and save a smaller copy"
+        >
+          <Scissors size={12} />
+        </button>
+      )}
       <button
         onPointerDown={stop}
         onClick={(e) => {

@@ -1,3 +1,4 @@
+import { useCardWithSession } from "@/features/agents";
 import {
   ThreadTranscript,
   selectSession,
@@ -7,13 +8,14 @@ import {
   useSessions,
 } from "@/features/sessions";
 import { EmptyState } from "@/shared/components/EmptyState";
-import { resumeInCard } from "../actions";
+import { resumeInCard, switchCardTo } from "../actions";
 
 /** The conversation picked in the workspace panel. */
 export function ThreadsView() {
   const { data: session, isLoading } = useSession(useSessions((s) => s.selected));
   const rename = useRenameSession();
   const remove = useDeleteSession();
+  const card = useCardWithSession(session?.id);
   if (isLoading) return null;
   if (!session) {
     return (
@@ -37,6 +39,11 @@ export function ThreadsView() {
       onRename={(title) => rename.mutate({ ...ids, title })}
       onDelete={() => remove.mutate(ids, { onSuccess: () => selectSession(null) })}
       error={ownError(rename) ?? ownError(remove)}
+      trimActions={{
+        cardName: card?.name ?? null,
+        switchCard: (copy) => card && switchCardTo(card.key, copy),
+        openInCard: (copy) => resumeInCard(copy),
+      }}
     />
   );
 }

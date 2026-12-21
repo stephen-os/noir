@@ -2,6 +2,7 @@ import { AgentGrid } from "@/features/agents";
 import { useNotificationPrefs, useTerminalText } from "@/features/app-settings";
 import { addPickedFolder, useWorkspaces } from "@/features/workspaces";
 import { logError } from "@/shared/lib/logError";
+import { trimInThreads } from "../actions";
 
 /**
  * The agent cards. New cards open in the selected workspace. They wait for the
@@ -19,6 +20,7 @@ export function CodeView() {
       highlight={highlight}
       text={text}
       onPickFolder={() => void addPickedFolder().catch(logError("pick folder"))}
+      onTrim={(card) => card.sessionId && trimInThreads(card.sessionId)}
     />
   );
 }

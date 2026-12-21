@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ipc, type Project, type Session } from "@/platform/ipc";
-import type { SessionRef } from "./sessions.store";
+import { ipc, type Project, type Session, type Trim } from "@/platform/ipc";
+import { sessionTitle } from "@/shared/lib/session";
+import { selectSession, setThreadMode, type SessionRef } from "./sessions.store";
 
 /** A session's transcript, read again when the window regains focus. */
 export function useSessionHistory(session: Session) {
@@ -54,6 +55,40 @@ export function useDeleteSession() {
       void queryClient.invalidateQueries({ queryKey: ["projects"] });
     },
   });
+}
+
+/**
+ * Saves a trimmed copy of a session beside it as a new session, named after it
+ * with "(trimmed)" (#32). The original is left as it was.
+ */
+export function useTrimSession() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { session: Session; trim: Trim }) =>
+      ipc.sessionsTrim(
+        v.session.project_id,
+        v.session.id,
+        v.trim,
+        crypto.randomUUID(),
+        `${sessionTitle(v.session)} (trimmed)`,
+      ),
+    onSettled: (_, __, v) => {
+      void queryClient.invalidateQueries({ queryKey: ["sessions", v.session.project_id] });
+      void queryClient.invalidateQueries({ queryKey: ["projects"] });
+    },
+  });
+}
+
+/**
+ * Opens a session's context in Threads, found by its id alone (a card knows only
+ * that). False when it isn't on disk yet: nothing has been sent in it.
+ */
+export async function showSessionContext(sessionId: string): Promise<boolean> {
+  const [session] = await ipc.sessionsDescribe([sessionId]);
+  if (!session) return false;
+  selectSession({ projectId: session.project_id, sessionId });
+  setThreadMode("context");
+  return true;
 }
 
 /** Names a session the way Claude Code's rename does (shown by `claude --resume` too). */

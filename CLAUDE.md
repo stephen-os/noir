@@ -94,6 +94,10 @@ also generates the TS bindings.
   shell (`domain/claude_sessions`, `app/status_watch`), so cards resume without the hooks (#31). On quit, a last
   check writes any new session straight into `~/.noir/state.json`. Cards keep their earlier sessions (a history
   menu in the title bar).
+- `domain/context`, `domain/trim`: what a conversation sends the model, turn by turn (the chain Claude Code resumes,
+  sized from the replies' usage), and trimmed copies of it written beside it as new sessions (#32): new uuids, one
+  straight chain, thinking dropped from the first changed turn on (the API refuses it after an edit), and the
+  context Claude Code attaches (CLAUDE.md, skills, tools) kept from left-out turns. Shown in Threads' Context mode.
 - `commands/screenshot.rs`: Windows snip → PNG in `~/.noir/snips/`, path inserted into the focused terminal.
 - Inherited from opcode, reworked: saved agents (`domain/saved_agents`, SQLite `agents.db`; a run's output streams
   over a Channel), MCP (`domain/mcp`: reads Claude Code's config, changes it through `claude mcp`), usage

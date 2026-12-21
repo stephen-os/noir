@@ -170,6 +170,22 @@ fn price_for(model: &str, prompt_tokens: u64) -> Option<Price> {
     })
 }
 
+/// What a model charges for a prompt's tokens, in US dollars per million: fresh
+/// input and cache reads. A 1-hour cache write costs twice the input price.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, specta::Type)]
+pub struct PromptPrices {
+    pub input: f64,
+    pub cache_read: f64,
+}
+
+/// A model's prompt prices for a prompt of `prompt_tokens`, if noir knows them.
+pub fn prompt_prices(model: &str, prompt_tokens: u64) -> Option<PromptPrices> {
+    price_for(model, prompt_tokens).map(|p| PromptPrices {
+        input: p.input,
+        cache_read: p.cache_read,
+    })
+}
+
 /// What one response cost, or None for a model without a known price.
 fn cost_of(model: &str, input: u64, output: u64, cache_write: u64, cache_read: u64) -> Option<f64> {
     let p = price_for(model, input + cache_write + cache_read)?;

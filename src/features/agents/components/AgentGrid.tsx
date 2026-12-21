@@ -12,6 +12,7 @@ import { AgentGridEmpty } from "./AgentGridEmpty";
 import { AgentGridToolbar } from "./AgentGridToolbar";
 import { AgentTile } from "./AgentTile";
 import { FullscreenOverlay } from "./FullscreenOverlay";
+import type { Card } from "../model";
 import { GridContext, type Grid } from "./GridContext";
 import { TerminalLayer } from "./TerminalLayer";
 
@@ -26,6 +27,7 @@ export function AgentGrid({
   highlight,
   text,
   onPickFolder,
+  onTrim,
 }: {
   cwd?: string;
   /** The "Highlight the card" preference: show needs-you and your-turn. */
@@ -33,6 +35,8 @@ export function AgentGrid({
   /** How cards draw their text (Preferences › Terminal), unless one is zoomed. */
   text: FullTerminalText;
   onPickFolder: () => void;
+  /** Opens a card's conversation in Threads, to trim it. */
+  onTrim: (card: Card) => void;
 }) {
   const cards = useAgents((s) => s.cards);
   const layout = useAgents((s) => s.layout);
@@ -52,8 +56,8 @@ export function AgentGrid({
     });
   }, []);
   const grid = useMemo<Grid>(
-    () => ({ setTileNode, snip, snippingKey, highlight, text }),
-    [setTileNode, snip, snippingKey, highlight, text],
+    () => ({ setTileNode, snip, snippingKey, trim: onTrim, highlight, text }),
+    [setTileNode, snip, snippingKey, onTrim, highlight, text],
   );
   const renderTile = useCallback(
     (key: string, path: MosaicPath) => <AgentTile cardKey={key} path={path} />,

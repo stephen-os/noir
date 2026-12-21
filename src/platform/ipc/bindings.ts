@@ -49,6 +49,11 @@ export const commands = {
 	sessionsHistory: (sessionId: string, projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<Value[]>("sessions_history", { sessionId, projectId }, options),
 	/** What a session sends the model on its next turn: its turns and their sizes. */
 	sessionsContext: (projectId: string, sessionId: string, options?: InvokeOptions) => __TAURI_INVOKE<SessionContext>("sessions_context", { projectId, sessionId }, options),
+	/**
+	 * Saves a trimmed copy of a session beside it as the new session
+	 * `new_session_id`, named `title`. The original is left as it was.
+	 */
+	sessionsTrim: (projectId: string, sessionId: string, trim: Trim, newSessionId: string, title: string, options?: InvokeOptions) => __TAURI_INVOKE<Session>("sessions_trim", { projectId, sessionId, trim, newSessionId, title }, options),
 	/** Lists files and directories in a given path */
 	filesList: (directoryPath: string, options?: InvokeOptions) => __TAURI_INVOKE<FileEntry[]>("files_list", { directoryPath }, options),
 	/** Gets hooks configuration from settings at specified scope */
@@ -408,6 +413,17 @@ export type ContextTurn = {
 	at?: string | null,
 	/**  Its estimated size, tool results included. */
 	tokens: number,
+	/**
+	 *  How much of that is its replies' thinking. A trim drops the thinking
+	 *  from the first turn it changes on (see `domain/trim`).
+	 */
+	thinking: number,
+	/**
+	 *  How much of it is context Claude Code keeps attached to the
+	 *  conversation (CLAUDE.md, the skills and tools on offer). A trimmed copy
+	 *  keeps that even when the turn goes.
+	 */
+	standing: number,
 	results: ContextResult[],
 };
 
@@ -535,6 +551,15 @@ export type ProjectUsage = {
 	last_used: string,
 };
 
+/**
+ *  What a model charges for a prompt's tokens, in US dollars per million: fresh
+ *  input and cache reads. A 1-hour cache write costs twice the input price.
+ */
+export type PromptPrices = {
+	input: number | null,
+	cache_read: number | null,
+};
+
 export type ProxySettings = {
 	http_proxy?: string | null,
 	https_proxy?: string | null,
@@ -606,6 +631,8 @@ export type SessionContext = {
 	model?: string | null,
 	/**  That model's context window, when noir knows it. */
 	window?: number | null,
+	/**  What that model charges for a prompt this size, when noir knows it. */
+	prices?: PromptPrices | null,
 	/**  When the last reply came: its cache expires an hour later. */
 	last_reply_at?: string | null,
 };
@@ -711,6 +738,19 @@ export type Theme = "dark" | "gray" | "light" | "custom";
 
 /**  The tray's "Go to a waiting agent": the id of the card to show. */
 export type TrayFocusAgent = string;
+
+/**  What to leave out of the copy. */
+export type Trim = {
+	/**
+	 *  Tool results to empty, by tool call id. The call stays, and its result
+	 *  becomes a short note saying it was removed.
+	 */
+	empty_results: string[],
+	/**  Turns to leave out, by id. */
+	remove_turns: string[],
+	/**  Leave out every turn before this one. */
+	start_from?: string | null,
+};
 
 export type UsageStats = {
 	total_cost: number | null,
