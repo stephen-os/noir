@@ -80,7 +80,7 @@ export function TrimPanel({
           Clear
         </Button>
         <span className="text-xs text-muted-foreground">
-          A new conversation, “{sessionTitle(session)} (trimmed)”. This one stays as it is.
+          A new conversation, “Trimmed: {sessionTitle(session)}”. This one stays as it is.
         </span>
       </div>
     </div>

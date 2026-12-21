@@ -58,8 +58,9 @@ export function useDeleteSession() {
 }
 
 /**
- * Saves a trimmed copy of a session beside it as a new session, named after it
- * with "(trimmed)" (#32). The original is left as it was.
+ * Saves a trimmed copy of a session beside it as a new session, named
+ * "Trimmed: <its title>" (#32): the mark comes first, so it shows in a narrow
+ * list. The original is left as it was.
  */
 export function useTrimSession() {
   const queryClient = useQueryClient();
@@ -70,7 +71,7 @@ export function useTrimSession() {
         v.session.id,
         v.trim,
         crypto.randomUUID(),
-        `${sessionTitle(v.session)} (trimmed)`,
+        `Trimmed: ${sessionTitle(v.session)}`,
       ),
     onSettled: (_, __, v) => {
       void queryClient.invalidateQueries({ queryKey: ["sessions", v.session.project_id] });
