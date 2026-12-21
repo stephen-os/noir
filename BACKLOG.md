@@ -2,7 +2,7 @@
 
 Running list of planned work. Not in priority order within sections.
 
-**Status (2026-12-18): shipped through v1.4.1** (released on GitHub; a release follows each completed item). Everything through #34 is ✅ done or ✗ won't-do, except #32. **Open:** #32 (a thread's context: step 1 of 4 done), #35 (bug: caveat titles), #36 (collapse and resize the Workspaces panel), #37 (bug: the Workspaces list reorders). **Up next:** #36 (Stephen, 2026-12-20), then the rest of #32, released as 1.5.0. Still deferred: #18.1's leftover (until that code next changes). New ideas go below as they come up.
+**Status (2026-12-20): shipped through v1.5.0** (released on GitHub; a release follows each completed item). Everything through #36 is ✅ done or ✗ won't-do, except #32 and #35. **Open:** #32 (a thread's context: step 1 of 4 shipped in 1.5.0), #35 (bug: caveat titles), #37 (bug: the Workspaces list reorders). **Up next:** the rest of #32, released as 1.6.0. Still deferred: #18.1's leftover (until that code next changes). New ideas go below as they come up.
 
 ---
 
@@ -782,7 +782,8 @@ Notes for building it:
 
 Progress:
 - Step 1, the Context view, done 2026-12-18 (commit `85998d2`): a Context button on an open thread shows what its
-  next turn sends, turn by turn, with each turn's tool results. Not released yet: 1.5.0 comes with the trims.
+  next turn sends, turn by turn, with each turn's tool results. It shipped in v1.5.0 with #36, since it was on
+  main and complete in itself. The trims, cost and switching come in a later release.
 - Found in testing, to fix before 1.5.0: switching to another conversation goes back to its transcript. Context
   should stay on.
 
@@ -850,7 +851,7 @@ itself only by their old wording ("Caveat: The messages below were generated…"
 
 ## New ideas (2026-12-20)
 
-### 36. Collapse and resize the Workspaces panel the way VS Code's sidebar works
+### 36. Collapse and resize the Workspaces panel the way VS Code's sidebar works — ✅ done
 Asked 2026-12-20 by Stephen, for Code and Threads.
 - Today the title bar's Toggle panel button hides the left panel completely, in every view at once
   (`noir:panelCollapsed`), and its width is fixed.
@@ -860,6 +861,15 @@ Asked 2026-12-20 by Stephen, for Code and Threads.
     out or clicked. No rail of buttons, which would be overkill.
   - A collapse control in the panel's own header. The title bar button stays.
   - The width is remembered. Code and Threads share the state, as today.
+- Done 2026-12-20 (commit `d79b61a`, v1.5.0), in `app/shell/SidePanel` and `shared/navigation`:
+  - The edge resizes the panel between 220 and 560 px (`noir:panelWidth`). Under 120 px it collapses; back out in
+    the same drag it opens. A panel dragged shut reopens at the width it had before the drag, not the narrowest
+    one it passed.
+  - Collapsed, a 12 px edge with a `›` stays at the left: click it or drag it out.
+  - `PanelLayout`'s header has a hide button. The title bar's toggle stays. Files shares the panel too.
+  - Tested in the VM: widening, dragging shut and reopening by click (back at the earlier width), hiding from the
+    header and dragging out from the edge, the same width in Threads, the title bar toggle, and the state
+    surviving a reload.
 
 ### 37. Bug: the Workspaces list reorders while you use it
 Found 2026-12-18 while testing #32. Projects sort by their latest activity, and the list sorts again whenever it's
