@@ -2,7 +2,7 @@
 
 Running list of planned work. Not in priority order within sections.
 
-**Status (2026-12-20): shipped through v1.5.0** (released on GitHub; a release follows each completed item). Everything through #36 is ✅ done or ✗ won't-do, except #32 and #35. **Open:** #32 (a thread's context: step 1 of 4 shipped in 1.5.0), #35 (bug: caveat titles), #37 (bug: the Workspaces list reorders). **Up next:** the rest of #32, released as 1.6.0. Still deferred: #18.1's leftover (until that code next changes). New ideas go below as they come up.
+**Status (2026-12-20): shipped through v1.6.0** (released on GitHub; a release follows each completed item). Everything through #36 is ✅ done or ✗ won't-do, except #35. **Open:** #35 (bug: caveat titles) and #37 (bug: the Workspaces list reorders; how it should sort is Stephen's call). **Up next:** #35 or #37, Stephen's pick. Still deferred: #18.1's leftover (until that code next changes). New ideas go below as they come up.
 
 ---
 
@@ -702,7 +702,7 @@ Agreed 2026-12-17: noir finds out the id itself.
     - With the poll slowed to 60s for the test, a `/clear` followed by Quit from the tray still reached
       state.json.
 
-### 32. Manage a thread's tokens: delete, trim or cut its messages
+### 32. Manage a thread's tokens: delete, trim or cut its messages — ✅ done
 Logged 2026-12-17, to design in detail later. Manage what a thread sends to the model, message by message, with
 noir's own tools: delete messages, shorten them, or cut the conversation, to save on token costs. Consider how each
 change affects usage and the balance of input vs output tokens.
@@ -784,8 +784,33 @@ Progress:
 - Step 1, the Context view, done 2026-12-18 (commit `85998d2`): a Context button on an open thread shows what its
   next turn sends, turn by turn, with each turn's tool results. It shipped in v1.5.0 with #36, since it was on
   main and complete in itself. The trims, cost and switching come in a later release.
-- Found in testing, to fix before 1.5.0: switching to another conversation goes back to its transcript. Context
-  should stay on.
+- Found in testing, then fixed: switching to another conversation went back to its transcript. Context stays on now.
+- Steps 2 to 4 done 2026-12-20 (commit `532e75b`, v1.6.0):
+  - **Trims** (`domain/trim`), on a copy saved beside the original as "<title> (trimmed)": leave out turns, start
+    from a later one, empty tool results one by one or in bulk (screenshots before the last N turns, results over N
+    thousand tokens). The copy is one straight chain under new uuids and a new session id; a tool call is never
+    parted from its result; the copy is read back before it counts as saved.
+  - **Thinking:** the API binds a thinking block to everything before it and refuses one after an edit (on
+    accounts it enforces; Opus 5.5 enforces it for accounts made since 2026-08-31). So thinking goes from the
+    first changed turn on, the documented safe shape. Turns before the change keep theirs.
+  - **Standing context:** Claude Code attaches CLAUDE.md, the skill list, tool lists and the environment to the
+    first turn, and attaches them again when they're missing. A copy keeps them even from turns it leaves out, so
+    the preview isn't ~10K tokens too optimistic and Claude Code doesn't add them twice.
+  - **Cost** before saving: the next turn's context before and after (and its share of the window), the cache
+    the copy rewrites against what every later turn saves, when that pays back, and dollars at list prices
+    (marked as estimates; usage limits on a subscription). A 1-hour cache write is 2× input; reads are the model's
+    own price (0.05× on Opus 5.5). Once the cache has expired, trimming is free. Each turn reports its thinking
+    and standing context, so the preview counts what goes and what stays.
+  - **Switching:** after saving, the card running the original switches to the copy (the original goes to its
+    history menu) or the copy opens in a new card. A ✂ in an agent card's title bar opens its conversation in
+    Context.
+  - The copy's replies keep their output tokens but not the input the original measured, so its Context says
+    "not measured yet" until its next reply, and Claude Code doesn't read the original's size as the copy's.
+  - Tested against Claude Code 2.1.332 with `claude -p --resume` on a three-turn conversation: a turn removed
+    (the earlier thinking kept and accepted), a result emptied ("REMOVED" back from the model), and a later start
+    (with and without the standing context kept) all resume and answer from what they kept. The copy's unchanged
+    prefix still read from the original's cache. In the app: the card ✂, choosing, the preview, saving, switching
+    the card (it resumed the copy, the original in its history menu), the bulk selects, and Clear.
 
 ## New ideas (2026-12-18)
 
