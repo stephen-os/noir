@@ -2,7 +2,7 @@
 
 Running list of planned work. Not in priority order within sections.
 
-**Status (2026-12-20): shipped through v1.6.0** (released on GitHub; a release follows each completed item). Everything through #36 is ✅ done or ✗ won't-do, except #35. **Open:** #35 (bug: caveat titles) and #37 (bug: the Workspaces list reorders; how it should sort is Stephen's call). **Up next:** #35 or #37, Stephen's pick. Still deferred: #18.1's leftover (until that code next changes). New ideas go below as they come up.
+**Status (2026-12-21): shipped through v1.6.1** (released on GitHub; a release follows each completed item). Everything through #37 is ✅ done or ✗ won't-do, except #35. **Open:** #35 (bug: conversations titled by Claude Code's caveat line). **Up next:** #35. Still deferred: #18.1's leftover (until that code next changes). New ideas go below as they come up.
 
 ---
 
@@ -786,10 +786,11 @@ Progress:
   main and complete in itself. The trims, cost and switching come in a later release.
 - Found in testing, then fixed: switching to another conversation went back to its transcript. Context stays on now.
 - Steps 2 to 4 done 2026-12-20 (commit `532e75b`, v1.6.0):
-  - **Trims** (`domain/trim`), on a copy saved beside the original as "<title> (trimmed)": leave out turns, start
-    from a later one, empty tool results one by one or in bulk (screenshots before the last N turns, results over N
-    thousand tokens). The copy is one straight chain under new uuids and a new session id; a tool call is never
-    parted from its result; the copy is read back before it counts as saved.
+  - **Trims** (`domain/trim`), on a copy saved beside the original as "Trimmed: <title>" (at first "<title>
+    (trimmed)", which a narrow list cut off; renamed in v1.6.1): leave out turns, start from a later one, empty
+    tool results one by one or in bulk (screenshots before the last N turns, results over N thousand tokens).
+    The copy is one straight chain under new uuids and a new session id; a tool call is never parted from its
+    result; the copy is read back before it counts as saved.
   - **Thinking:** the API binds a thinking block to everything before it and refuses one after an edit (on
     accounts it enforces; Opus 5.5 enforces it for accounts made since 2026-08-31). So thinking goes from the
     first changed turn on, the documented safe shape. Turns before the change keep theirs.
@@ -896,12 +897,19 @@ Asked 2026-12-20 by Stephen, for Code and Threads.
     header and dragging out from the edge, the same width in Threads, the title bar toggle, and the state
     surviving a reload.
 
-### 37. Bug: the Workspaces list reorders while you use it
+### 37. Bug: the Workspaces list reorders while you use it — ✅ fixed
 Found 2026-12-18 while testing #32. Projects sort by their latest activity, and the list sorts again whenever it's
 read again (the window regaining focus, a transcript being written). A project with a busy card jumps above
 another between two clicks, so a click lands on the wrong conversation: it happened twice in testing.
 - Ideas: keep the order while the panel is in use and sort again only later, or sort pinned projects first and
   the rest by name. To decide with Stephen.
+- Decided 2026-12-21 (Stephen): A–Z, pinned first. No custom order: it would mean storing positions, and that would be
+  noir's own UI state (beside the pins in `state.json`), not part of `Project`, which is read from `~/.claude`.
+- Fixed 2026-12-21 (commit `c2a9256`, v1.6.1): `panelWorkspaces` sorts by folder name (ignoring case, numbers in
+  order, the full path breaking ties), pinned first; picked folders without history sort in with the rest. The
+  backend's sort by recent activity is gone, with `Project.created_at`, which only served as its tie-breaker.
+  Conversations inside a project stay newest first. Tested in the VM: demo-app stayed above noir across several
+  refreshes while this session wrote to noir, and pinning noir put it first.
 
 ---
 
