@@ -2,7 +2,7 @@
 
 Running list of planned work. Not in priority order within sections.
 
-**Status (2026-12-18): shipped through v1.4.1** (released on GitHub; a release follows each completed item). Everything through #34 is ✅ done or ✗ won't-do, except #32. **Open:** #32 (a thread's context, designed 2026-12-18), in progress. **Up next:** #32, built in several commits and released as 1.5.0. Still deferred: #18.1's leftover (until that code next changes). New ideas go below as they come up.
+**Status (2026-12-18): shipped through v1.4.1** (released on GitHub; a release follows each completed item). Everything through #34 is ✅ done or ✗ won't-do, except #32. **Open:** #32 (a thread's context: step 1 of 4 done), #35 (bug: caveat titles), #36 (collapse and resize the Workspaces panel), #37 (bug: the Workspaces list reorders). **Up next:** #36 (Stephen, 2026-12-20), then the rest of #32, released as 1.5.0. Still deferred: #18.1's leftover (until that code next changes). New ideas go below as they come up.
 
 ---
 
@@ -780,6 +780,12 @@ Notes for building it:
 - **Check before switching a card:** parse the copy back and confirm every tool call still has its result.
 - **If the format is unknown:** refuse to trim rather than write something Claude Code can't load.
 
+Progress:
+- Step 1, the Context view, done 2026-12-18 (commit `85998d2`): a Context button on an open thread shows what its
+  next turn sends, turn by turn, with each turn's tool results. Not released yet: 1.5.0 comes with the trims.
+- Found in testing, to fix before 1.5.0: switching to another conversation goes back to its transcript. Context
+  should stay on.
+
 ## New ideas (2026-12-18)
 
 ### 33. Keep the cards somewhere a WebView reset can't take them — ✅ done
@@ -841,6 +847,26 @@ itself only by their old wording ("Caveat: The messages below were generated…"
   (the dashboard, the card names).
 - **Also seen:** `session_history` reads with `lines().map_while(Result::ok)`, which stops at the first line that
   isn't valid UTF-8, so a transcript with such a line shows only the part before it.
+
+## New ideas (2026-12-20)
+
+### 36. Collapse and resize the Workspaces panel the way VS Code's sidebar works
+Asked 2026-12-20 by Stephen, for Code and Threads.
+- Today the title bar's Toggle panel button hides the left panel completely, in every view at once
+  (`noir:panelCollapsed`), and its width is fixed.
+- Wanted:
+  - Drag the panel's edge to make it wider or narrower. Dragging it far enough left collapses it completely.
+  - Collapsed, it must still be obvious there's a panel to bring back: a thin edge at the left that can be dragged
+    out or clicked. No rail of buttons, which would be overkill.
+  - A collapse control in the panel's own header. The title bar button stays.
+  - The width is remembered. Code and Threads share the state, as today.
+
+### 37. Bug: the Workspaces list reorders while you use it
+Found 2026-12-18 while testing #32. Projects sort by their latest activity, and the list sorts again whenever it's
+read again (the window regaining focus, a transcript being written). A project with a busy card jumps above
+another between two clicks, so a click lands on the wrong conversation: it happened twice in testing.
+- Ideas: keep the order while the panel is in use and sort again only later, or sort pinned projects first and
+  the rest by name. To decide with Stephen.
 
 ---
 
