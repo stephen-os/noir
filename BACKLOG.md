@@ -2,7 +2,7 @@
 
 Running list of planned work. Not in priority order within sections.
 
-**Status (2026-12-21): shipped through v1.6.1** (released on GitHub; a release follows each completed item). Everything through #37 is ✅ done or ✗ won't-do, except #35. **Open:** #35 (bug: conversations titled by Claude Code's caveat line). **Up next:** #35. Still deferred: #18.1's leftover (until that code next changes). New ideas go below as they come up.
+**Status (2026-12-21): shipped through v1.6.2** (released on GitHub; a release follows each completed item). Everything through #37 is ✅ done or ✗ won't-do. **Open:** nothing. Still deferred: #18.1's leftover (until that code next changes). New ideas go below as they come up.
 
 ---
 
@@ -864,7 +864,7 @@ Reported 2026-12-18: opening the floating status widget makes the application fr
   - Tested in the VM after the fix: a first open from the titlebar and, on a fresh start, from the tray; hiding and
     showing again from the titlebar, the widget's × and the tray. Workspace sessions loaded after each.
 
-### 35. Bug: some conversations are titled "<local-command-caveat>The command be…"
+### 35. Bug: some conversations are titled "<local-command-caveat>The command be…" — ✅ fixed
 Found 2026-12-18 while testing #34, in the floating widget and the workspace panel. A conversation without a name
 of its own is titled by its first prompt (`domain/projects::first_prompt`). That skips the lines Claude Code writes
 itself only by their old wording ("Caveat: The messages below were generated…"). Newer Claude Code writes
@@ -874,6 +874,12 @@ itself only by their old wording ("Caveat: The messages below were generated…"
   (the dashboard, the card names).
 - **Also seen:** `session_history` reads with `lines().map_while(Result::ok)`, which stops at the first line that
   isn't valid UTF-8, so a transcript with such a line shows only the part before it.
+- Fixed 2026-12-21 (commit `861f76a`, v1.6.2): `first_prompt`, the one function behind every title (Workspaces,
+  Threads, the history menu, the Dashboard, the floating widget; card names don't come from prompts), skips lines
+  marked `isMeta` and the `<local-command-caveat>` wording too. It and `session_history` read past a line that
+  isn't valid UTF-8 (`session_history` now uses `domain/context::read_records`).
+  - A conversation with only a `/clear` in it has no prompt, so it's titled by its id, as the title rule says. In
+    the VM that's the four that showed the caveat.
 
 ## New ideas (2026-12-20)
 
