@@ -2,7 +2,7 @@
 
 Running list of planned work. Not in priority order within sections.
 
-**Status (2026-12-22): shipped through v1.6.2** (released on GitHub; a release follows each completed item). Everything through #37 is ✅ done or ✗ won't-do. **Open:** #38 (conversation titles that say what it's about; how is Stephen's call, after a test in a real card) and #39 (bug: links don't open in the browser from a card). Still deferred: #18.1's leftover (until that code next changes). New ideas go below as they come up.
+**Status (2026-12-22): shipped through v1.6.2** (released on GitHub; a release follows each completed item). Everything through #37 is ✅ done or ✗ won't-do. **Open:** #38 (conversation titles that say what it's about; how is Stephen's call, after a test in a real card) and #39 (bug: links don't open from a card; Ctrl+click is fixed, the MCP sign-in case doesn't reproduce in the VM and waits on Stephen's details). Still deferred: #18.1's leftover (until that code next changes). New ideas go below as they come up.
 
 ---
 
@@ -942,7 +942,7 @@ three words anyway.
 - The title rule lives in `domain/projects::first_prompt` (Workspaces, Threads, the history menu, the Dashboard and
   the floating widget) and `shared/lib/session::sessionTitle`.
 
-### 39. Bug: links don't open in the browser from a card
+### 39. Bug: links don't open in the browser from a card — Ctrl+click ✅ fixed; the sign-in case not reproduced
 Found 2026-12-22 by Stephen. Claude Code opens the browser itself in some flows, such as connecting an account
 for an MCP server (Gmail's sign-in). In a noir card nothing opens, and no link opens in the browser at all.
 - Also 2026-12-22 (Stephen): Ctrl+click on a link in a card does nothing. Wanted: Ctrl+click opens it in the browser,
@@ -957,6 +957,15 @@ for an MCP server (Gmail's sign-in). In a noir card nothing opens, and no link o
     from a card's shell opens the browser, and what Claude Code runs to open one on Windows.
 - Done when an MCP sign-in from a card opens the browser, and Ctrl+click on a URL in a card (a plain one or an OSC 8
   link) opens it too.
+- **Ctrl+click: fixed** 2026-12-22 (commit `511f899`). `TerminalPane` loads `@xterm/addon-web-links` for plain URLs and sets
+  xterm's `linkHandler` for OSC 8 links; both open through `openUrl`, only with Ctrl held. Tested in the VM: in a
+  Terminal card, Ctrl+click opened a plain URL and an OSC 8 link three times each; plain clicks opened nothing and
+  showed no confirm dialog.
+- **Claude Code opening the browser itself: not reproduced in the VM.** On Windows it runs `rundll32 url,OpenURL <url>`
+  (or `BROWSER` / its `browser` setting, when set). From a noir card, `rundll32 url,OpenURL https://example.com/`
+  opened Edge in front, and `/mcp` › claude.ai Google Calendar › Authenticate opened claude.ai's "Finish connecting
+  a connector?" page. Waiting on Stephen: how his Gmail sign-in went (from `/mcp`, or Claude replying with a link to
+  click, which Ctrl+click now covers) and whether it was the installed noir.
 
 ---
 
