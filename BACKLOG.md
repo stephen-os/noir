@@ -2,7 +2,7 @@
 
 Running list of planned work. Not in priority order within sections.
 
-**Status (2026-12-22): shipped through v1.6.2** (released on GitHub; a release follows each completed item). Everything through #37 is ✅ done or ✗ won't-do. **Open:** #38 (conversation titles that say what it's about; how is Stephen's call, after a test in a real card) and #39 (bug: links don't open from a card; Ctrl+click is fixed, the MCP sign-in case doesn't reproduce in the VM and waits on Stephen's details). Still deferred: #18.1's leftover (until that code next changes). New ideas go below as they come up.
+**Status (2026-12-22): shipped through v1.6.3** (released on GitHub; a release follows each completed item). Everything through #39 is ✅ done or ✗ won't-do, except #38. **Open:** #38 (conversation titles that say what it's about; how is Stephen's call, after a test in a real card). Still deferred: #18.1's leftover (until that code next changes). New ideas go below as they come up.
 
 ---
 
@@ -942,7 +942,7 @@ three words anyway.
 - The title rule lives in `domain/projects::first_prompt` (Workspaces, Threads, the history menu, the Dashboard and
   the floating widget) and `shared/lib/session::sessionTitle`.
 
-### 39. Bug: links don't open in the browser from a card — Ctrl+click ✅ fixed; the sign-in case not reproduced
+### 39. Bug: links don't open in the browser from a card — ✅ fixed
 Found 2026-12-22 by Stephen. Claude Code opens the browser itself in some flows, such as connecting an account
 for an MCP server (Gmail's sign-in). In a noir card nothing opens, and no link opens in the browser at all.
 - Also 2026-12-22 (Stephen): Ctrl+click on a link in a card does nothing. Wanted: Ctrl+click opens it in the browser,
@@ -966,6 +966,12 @@ for an MCP server (Gmail's sign-in). In a noir card nothing opens, and no link o
   opened Edge in front, and `/mcp` › claude.ai Google Calendar › Authenticate opened claude.ai's "Finish connecting
   a connector?" page. Waiting on Stephen: how his Gmail sign-in went (from `/mcp`, or Claude replying with a link to
   click, which Ctrl+click now covers) and whether it was the installed noir.
+- **Closed 2026-12-22 (v1.6.3).** Stephen: the sign-in started from `/mcp`, in the installed noir, and he thinks the
+  browser didn't open in a plain terminal either, so the auto-open isn't noir's. When it doesn't open, Claude Code
+  shows "Browser didn't open? Use the URL below to sign in" with the URL as a link; in the VM, Ctrl+click on it opened
+  the sign-in page 4 times in 5 (the miss was the first click after the test script brought noir forward). If it
+  never opens on his machine, check for a `BROWSER` env var or Claude Code's `browser` setting: Claude Code runs that
+  instead of `rundll32` when either is set.
 
 ---
 
