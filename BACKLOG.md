@@ -2,7 +2,7 @@
 
 Running list of planned work. Not in priority order within sections.
 
-**Status (2026-12-21): shipped through v1.6.2** (released on GitHub; a release follows each completed item). Everything through #37 is ✅ done or ✗ won't-do. **Open:** nothing. Still deferred: #18.1's leftover (until that code next changes). New ideas go below as they come up.
+**Status (2026-12-22): shipped through v1.6.2** (released on GitHub; a release follows each completed item). Everything through #37 is ✅ done or ✗ won't-do. **Open:** #38 (conversation titles that say what it's about; how is Stephen's call, after a test in a real card) and #39 (bug: links don't open in the browser from a card). Still deferred: #18.1's leftover (until that code next changes). New ideas go below as they come up.
 
 ---
 
@@ -916,6 +916,44 @@ another between two clicks, so a click lands on the wrong conversation: it happe
   backend's sort by recent activity is gone, with `Project.created_at`, which only served as its tie-breaker.
   Conversations inside a project stay newest first. Tested in the VM: demo-app stayed above noir across several
   refreshes while this session wrote to noir, and pinning noir put it first.
+
+## New ideas (2026-12-22)
+
+### 38. Conversation titles that say what the conversation is about
+Asked 2026-12-22 by Stephen. Without a name of its own, a conversation is titled by its first prompt. Most of his
+start "Hey, Claude.", so a workspace shows ten rows that all read "Hey, Claude.", and the narrow list only fits about
+three words anyway.
+- **Decided:** a conversation with no prompt yet (only a `/clear`, say) reads "No prompt yet" instead of its session id.
+- **Options for the default title** (a name you give it still wins):
+  1. **Claude Code's own title.** Claude Code writes `{"type":"ai-title","aiTitle":"…"}` records into the transcript,
+     the title its `/resume` list shows ("Latest release availability"). noir would only read it: no model calls or
+     network use of its own. In the VM it's in 4 of 17 transcripts, all interactive and from 2026-12-16 on; `claude -p`
+     runs get none. Not known yet: whether it's taken from the first exchange only (so "Hey, Claude." gives
+     something like "Greeting") or updated once the real task shows up. A test in a real card settles it.
+  2. **The latest prompt instead of the first.** Always there and current, but it changes as you go and is often
+     "yes, do it".
+  3. **When and how big**, e.g. "Today 3:42 PM · 24 turns". Stable and distinct, but says nothing about the topic.
+     Could be a small second piece beside the title instead.
+- Recommended: 1, falling back to the first prompt, then "No prompt yet"; 1 + 3 if the card test shows Claude Code
+  doesn't retitle past a greeting. To decide with Stephen after that test.
+- Also: a title can still show `<pasted_content id="…">` markup (a conversation that began with a paste). #24
+  cleaned it out of transcripts but not out of titles. Goes away with whatever replaces the first-prompt title,
+  except where the first prompt is still the fallback.
+- The title rule lives in `domain/projects::first_prompt` (Workspaces, Threads, the history menu, the Dashboard and
+  the floating widget) and `shared/lib/session::sessionTitle`.
+
+### 39. Bug: links don't open in the browser from a card
+Found 2026-12-22 by Stephen. Claude Code opens the browser itself in some flows, such as connecting an account
+for an MCP server (Gmail's sign-in). In a noir card nothing opens, and no link opens in the browser at all.
+- **Not reproduced yet.** Two likely parts, to check in the VM:
+  - **Clicking a link in a card:** the cards' xterm (`features/agents/terminal/TerminalPane`) loads only the fit
+    addon. There's no web-links addon for plain URLs and no `linkHandler` for the OSC 8 links Claude Code prints,
+    so xterm's default (a `confirm` and `window.open`) runs, which in noir's WebView likely goes nowhere. noir
+    already has `platform/shell::openUrl` (Tauri's shell open, `shell:allow-open`), which the transcript widgets use.
+  - **Claude Code opening the browser itself:** it runs from its own process in the card's PTY, which inherits
+    noir's environment (`commands/terminal.rs`). Why that fails there isn't known: check whether `start <url>`
+    from a card's shell opens the browser, and what Claude Code runs to open one on Windows.
+- Done when an MCP sign-in from a card opens the browser, and clicking a URL in a card opens it too.
 
 ---
 
