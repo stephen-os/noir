@@ -936,6 +936,15 @@ three words anyway.
      Could be a small second piece beside the title instead.
 - Recommended: 1, falling back to the first prompt, then "No prompt yet"; 1 + 3 if the card test shows Claude Code
   doesn't retitle past a greeting. To decide with Stephen after that test.
+- **Card test, 2026-12-22** (Agent cards in demo-app, Claude Code 2.1.332):
+  - "Hey, Claude." sent on its own: titled **"Greeting"** after the first reply. It stayed "Greeting" after a real
+    task in the second turn, a third turn and exit. Claude Code titles from the first exchange only and rewrites
+    that same title after later turns.
+  - "Hey, Claude. I want to add a dark mode toggle…" in one message: titled **"Dark mode toggle in settings"**.
+  - Claude Code also writes `{"type":"last-prompt","lastPrompt":"…"}` after each turn, so option 2 can read the
+    latest prompt from the transcript as well.
+  - So option 1 works when the greeting and the task share the first message (as in Stephen's conversations in the
+    VM), and gives "Greeting" when the greeting is sent alone. To decide with Stephen.
 - Also: a title can still show `<pasted_content id="…">` markup (a conversation that began with a paste). #24
   cleaned it out of transcripts but not out of titles. Goes away with whatever replaces the first-prompt title,
   except where the first prompt is still the fallback.
