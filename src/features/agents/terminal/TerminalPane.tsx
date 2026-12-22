@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
+import { WebLinksAddon } from "@xterm/addon-web-links";
 import "@xterm/xterm/css/xterm.css";
 import "@/assets/terminal.css";
 import { noirTerminalOptions, type TerminalTextOptions } from "@/shared/theme/terminalTheme";
 import { logError } from "@/shared/lib/logError";
 import { createChannel, ipc, type TerminalEvent } from "@/platform/ipc";
 import { onFileDrag } from "@/platform/window";
+import { openUrl } from "@/platform/shell";
 import { dropText } from "../model";
 import { clipboardShortcut } from "./clipboard";
 
@@ -93,9 +95,19 @@ export function TerminalPane({
     const container = containerRef.current;
     if (!container) return;
 
-    const term = new Terminal({ ...noirTerminalOptions, ...textOptions });
+    // Ctrl+click opens a link in the browser, as in VS Code; a plain click still
+    // selects. The addon finds plain URLs, linkHandler takes OSC 8 links (Claude Code's).
+    const openLink = (event: MouseEvent, uri: string) => {
+      if (event.ctrlKey) openUrl(uri).catch(logError("open link"));
+    };
+    const term = new Terminal({
+      ...noirTerminalOptions,
+      ...textOptions,
+      linkHandler: { activate: openLink },
+    });
     const fit = new FitAddon();
     term.loadAddon(fit);
+    term.loadAddon(new WebLinksAddon(openLink));
     term.open(container);
     fitIfShown(fit, container);
     termRef.current = term;
