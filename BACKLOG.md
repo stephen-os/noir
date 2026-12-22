@@ -945,6 +945,8 @@ three words anyway.
 ### 39. Bug: links don't open in the browser from a card
 Found 2026-12-22 by Stephen. Claude Code opens the browser itself in some flows, such as connecting an account
 for an MCP server (Gmail's sign-in). In a noir card nothing opens, and no link opens in the browser at all.
+- Also 2026-12-22 (Stephen): Ctrl+click on a link in a card does nothing. Wanted: Ctrl+click opens it in the browser,
+  as in VS Code and Windows Terminal; a plain click doesn't, so selecting text still works.
 - **Not reproduced yet.** Two likely parts, to check in the VM:
   - **Clicking a link in a card:** the cards' xterm (`features/agents/terminal/TerminalPane`) loads only the fit
     addon. There's no web-links addon for plain URLs and no `linkHandler` for the OSC 8 links Claude Code prints,
@@ -953,7 +955,8 @@ for an MCP server (Gmail's sign-in). In a noir card nothing opens, and no link o
   - **Claude Code opening the browser itself:** it runs from its own process in the card's PTY, which inherits
     noir's environment (`commands/terminal.rs`). Why that fails there isn't known: check whether `start <url>`
     from a card's shell opens the browser, and what Claude Code runs to open one on Windows.
-- Done when an MCP sign-in from a card opens the browser, and clicking a URL in a card opens it too.
+- Done when an MCP sign-in from a card opens the browser, and Ctrl+click on a URL in a card (a plain one or an OSC 8
+  link) opens it too.
 
 ---
 
